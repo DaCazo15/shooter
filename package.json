@@ -25,11 +25,15 @@
     "@tailwindcss/vite": "^4.3.3",
     "bootstrap-icons": "^1.13.1",
     "gsap": "^3.15.0",
+    "html5-qrcode": "^2.3.9",
+    "jspdf": "^4.2.1",
     "pinia": "^4.0.3",
     "pinia-plugin-persistedstate": "^4.7.1",
+    "qrcode": "^1.5.4",
     "tailwindcss": "^4.3.3",
     "vue": "^3.5.42",
-    "vue-router": "^4.6.4"
+    "vue-router": "^4.6.4",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
