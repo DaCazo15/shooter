@@ -2,7 +2,6 @@
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useAuthStore } from '../../../stores/authStore'
 import { useCatalogo } from '../../../composables/useCatalogo'
-import { useStorage } from '../../../composables/useStorage'
 import { useTaller } from '../../../composables/useTaller'
 import { useToast } from '../../../composables/useToast'
 import { crearElementoBase, generarPlantillasTaller } from './tallerConstants'
@@ -10,18 +9,19 @@ import TallerToolbar from './TallerToolbar.vue'
 import TallerCanvas from './TallerCanvas.vue'
 import TallerInspector from './TallerInspector.vue'
 import TallerSavedModal from './TallerSavedModal.vue'
+import TallerAssetModals from './TallerAssetModals.vue'
 
 const authStore = useAuthStore()
 const toast = useToast()
 const { catalogo, iniciarEscuchaCatalogo, detenerEscucha: detenerCatalogo } = useCatalogo()
-const { subirArchivo } = useStorage()
 const {
   disenos,
   iniciarEscuchaTaller,
   detenerEscucha: detenerTaller,
   guardarDiseno,
   eliminarDiseno,
-  exportarPng
+  exportarPng,
+  exportarPdf
 } = useTaller()
 
 const plantillas = computed(() =>
@@ -45,6 +45,12 @@ const history = ref([])
 const guardando = ref(false)
 const exportando = ref(false)
 const galeriaAbierta = ref(false)
+const assetModalMode = ref('')
+const showRulers = ref(false)
+const showGuides = ref(true)
+const brushActive = ref(false)
+const brushSize = ref(6)
+const brushColor = ref('#C96A3B')
 
 const elementoSeleccionado = computed(
   () => disenoActual.elementos.find(el => el.id === selectedId.value) || null
@@ -57,7 +63,7 @@ const pushHistory = () => {
     fondoGradiente: disenoActual.fondoGradiente,
     elementos: clone(disenoActual.elementos)
   })
-  if (history.value.length > 25) history.value.shift()
+  if (history.value.length > 30) history.value.shift()
 }
 
 const undo = () => {
@@ -70,11 +76,22 @@ const undo = () => {
   selectedId.value = ''
 }
 
-const addElement = (tipo) => {
+const addElement = (tipo, overrides = {}) => {
+  brushActive.value = false
   pushHistory()
-  const el = crearElementoBase(tipo)
+  const el = crearElementoBase(tipo, overrides)
   disenoActual.elementos.push(el)
   selectedId.value = el.id
+}
+
+const handleAddStroke = (points) => {
+  pushHistory()
+  const trazo = crearElementoBase('trazo', {
+    points,
+    color: brushColor.value,
+    strokeWidth: brushSize.value
+  })
+  disenoActual.elementos.push(trazo)
 }
 
 const updateElement = (id, patch) => {
@@ -117,40 +134,15 @@ const deleteSelected = () => {
   selectedId.value = ''
 }
 
-const handleUploadImage = async (file) => {
-  try {
-    pushHistory()
-    const uid = authStore.user.uid
-    let src = ''
-    if (uid && !String(uid).startsWith('demo_')) {
-      src = await subirArchivo(file, `${uid}/taller/${Date.now()}_${file.name}`).catch(() => '')
-    }
-    if (!src) {
-      src = await new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(String(reader.result || ''))
-        reader.onerror = reject
-        reader.readAsDataURL(file)
-      })
-    }
-    const imgEl = crearElementoBase('imagen', { src })
-    disenoActual.elementos.push(imgEl)
-    selectedId.value = imgEl.id
-    toast.success('Imagen añadida al lienzo')
-  } catch (err) {
-    toast.error(err?.message || 'No se pudo cargar la imagen')
-  }
-}
-
 const insertProduct = (prod) => {
   pushHistory()
-  const imgUrl = prod.imagen_url || prod.imagenUrl || ''
-  const precio = Number(prod.precio_venta ?? prod.precioVenta ?? 0).toFixed(2)
+  const imgUrl = prod.imagen || ''
+  const precio = Number(prod.precio ?? 0).toFixed(2)
   if (imgUrl) {
     disenoActual.elementos.push(crearElementoBase('imagen', { src: imgUrl, x: 24, y: 18, width: 52, height: 42 }))
   }
   const badge = crearElementoBase('badge', {
-    contenido: `${prod.nombre} · $${precio}`,
+    contenido: `${prod.titulo || 'Producto'} · $${precio}`,
     x: 16,
     y: 68,
     width: 68,
@@ -158,7 +150,7 @@ const insertProduct = (prod) => {
   })
   disenoActual.elementos.push(badge)
   selectedId.value = badge.id
-  toast.success(`Producto "${prod.nombre}" insertado`)
+  toast.success(`Producto "${prod.titulo}" insertado`)
 }
 
 const loadTemplate = (tpl) => {
@@ -198,13 +190,18 @@ const handleSave = async () => {
   }
 }
 
-const handleExportPng = async () => {
+const handleExport = async (tipo) => {
   exportando.value = true
   try {
-    await exportarPng(clone(disenoActual))
-    toast.success('Tarjeta descargada en PNG')
+    if (tipo === 'pdf') {
+      await exportarPdf(clone(disenoActual))
+      toast.success('Tarjeta exportada en PDF')
+    } else {
+      await exportarPng(clone(disenoActual))
+      toast.success('Tarjeta descargada en PNG')
+    }
   } catch (err) {
-    toast.error(err?.message || 'Error exportando PNG')
+    toast.error(err?.message || 'Error exportando tarjeta')
   } finally {
     exportando.value = false
   }
@@ -222,28 +219,39 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="space-y-5">
+  <section class="space-y-4">
     <!-- Barra superior -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div>
         <h2 class="text-2xl font-extrabold text-brand-ink flex items-center gap-2.5">
           <span class="w-10 h-10 rounded-2xl bg-brand-accent-soft text-brand-accent flex items-center justify-center">
             <i class="bi bi-palette2"></i>
           </span>
-          Taller · Editor de Tarjetas
+          Taller · Estudio de Imágenes
         </h2>
         <p class="text-xs text-gray-500 mt-1">
-          Diseña tarjetas promocionales, estados de WhatsApp, etiquetas y agradecimientos en segundos.
+          Crea tarjetas, edita imágenes por URL, dibuja con pincel, genera QR con tu logo y exporta a PNG o PDF.
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <!-- Checkboxes mesa de trabajo -->
+        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-brand-border text-xs font-bold text-brand-ink cursor-pointer">
+          <input v-model="showRulers" type="checkbox" class="accent-brand-primary" />
+          <span>Ver reglas</span>
+        </label>
+
+        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-brand-border text-xs font-bold text-brand-ink cursor-pointer">
+          <input v-model="showGuides" type="checkbox" class="accent-brand-primary" />
+          <span>Líneas guía</span>
+        </label>
+
         <button
           type="button"
           @click="galeriaAbierta = true"
           class="px-3.5 py-2 rounded-2xl bg-white border border-brand-border text-xs font-bold text-brand-ink hover:bg-brand-surface-alt transition cursor-pointer"
         >
-          <i class="bi bi-collection-fill text-brand-primary mr-1.5"></i>Plantillas &amp; Guardados ({{ disenos.length }})
+          <i class="bi bi-collection-fill text-brand-primary mr-1.5"></i>Plantillas ({{ disenos.length }})
         </button>
 
         <button
@@ -258,10 +266,19 @@ onBeforeUnmount(() => {
         <button
           type="button"
           :disabled="exportando"
-          @click="handleExportPng"
-          class="px-4 py-2 rounded-2xl bg-brand-ink hover:bg-brand-ink-soft text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer"
+          @click="handleExport('png')"
+          class="px-3.5 py-2 rounded-2xl bg-brand-ink hover:bg-brand-ink-soft text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer"
         >
-          <i class="bi bi-download mr-1.5"></i>{{ exportando ? 'Generando...' : 'Descargar PNG' }}
+          <i class="bi bi-file-earmark-image mr-1"></i>PNG
+        </button>
+
+        <button
+          type="button"
+          :disabled="exportando"
+          @click="handleExport('pdf')"
+          class="px-3.5 py-2 rounded-2xl bg-brand-accent hover:opacity-90 text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer"
+        >
+          <i class="bi bi-file-earmark-pdf-fill mr-1"></i>PDF
         </button>
       </div>
     </div>
@@ -275,12 +292,18 @@ onBeforeUnmount(() => {
           :fondo-gradiente="disenoActual.fondoGradiente"
           :catalogo="catalogo"
           :can-undo="history.length > 0"
+          :brush-active="brushActive"
+          :brush-size="brushSize"
+          :brush-color="brushColor"
           @add-element="addElement"
-          @upload-image="handleUploadImage"
+          @open-modal="assetModalMode = $event"
           @insert-product="insertProduct"
           @change-format="(fmt) => { pushHistory(); disenoActual.formato = fmt }"
           @change-background="({ color, gradiente }) => { pushHistory(); disenoActual.fondoColor = color; disenoActual.fondoGradiente = gradiente }"
           @undo="undo"
+          @toggle-brush="brushActive = !brushActive"
+          @update-brush-size="brushSize = $event"
+          @update-brush-color="brushColor = $event"
         />
       </div>
 
@@ -288,9 +311,15 @@ onBeforeUnmount(() => {
         <TallerCanvas
           :diseno="disenoActual"
           :selected-id="selectedId"
+          :show-rulers="showRulers"
+          :show-guides="showGuides"
+          :brush-active="brushActive"
+          :brush-size="brushSize"
+          :brush-color="brushColor"
           @select="selectedId = $event"
           @update-element="updateElement"
           @commit-history="pushHistory"
+          @add-stroke="handleAddStroke"
         />
       </div>
 
@@ -298,6 +327,7 @@ onBeforeUnmount(() => {
         <TallerInspector
           :elemento="elementoSeleccionado"
           :titulo-diseno="disenoActual.titulo"
+          :formato="disenoActual.formato"
           @update-title="disenoActual.titulo = $event"
           @update-element="updateSelectedElement"
           @commit-history="pushHistory"
@@ -316,6 +346,15 @@ onBeforeUnmount(() => {
       @load-template="loadTemplate"
       @load-design="loadDesign"
       @delete-design="eliminarDiseno"
+    />
+
+    <TallerAssetModals
+      :mode="assetModalMode"
+      :business-logo="authStore.user.avatarUrl || '/logo.png'"
+      @close="assetModalMode = ''"
+      @insert-image-url="addElement('imagen', { src: $event })"
+      @insert-sticker="addElement('sticker', { stickerId: $event })"
+      @insert-qr="addElement('qr', { qrData: $event.qrData, src: $event.src })"
     />
   </section>
 </template>

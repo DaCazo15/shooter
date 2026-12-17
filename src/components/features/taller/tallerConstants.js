@@ -27,9 +27,13 @@ export const FONDOS_TALLER = [
 ]
 
 export const FUENTES_TALLER = [
-  { id: 'Plus Jakarta Sans', label: 'Moderna (Sans)' },
-  { id: 'Playfair Display', label: 'Editorial (Serif)' },
-  { id: 'monospace', label: 'Monospace' }
+  { id: 'Plus Jakarta Sans', label: 'Plus Jakarta Sans (Moderna)' },
+  { id: 'Playfair Display', label: 'Playfair Display (Editorial)' },
+  { id: 'Montserrat', label: 'Montserrat (Geométrica)' },
+  { id: 'Lora', label: 'Lora (Clásica)' },
+  { id: 'Bebas Neue', label: 'Bebas Neue (Impacto)' },
+  { id: 'Dancing Script', label: 'Dancing Script (Manuscrita)' },
+  { id: 'Space Mono', label: 'Space Mono (Técnica)' }
 ]
 
 export const COLORES_RAPIDOS = [
@@ -43,6 +47,88 @@ export const COLORES_RAPIDOS = [
   '#6B7280'
 ]
 
+export const TIPOS_RECORTE = [
+  { id: 'rect', label: 'Rectangular / Libre' },
+  { id: 'circle', label: 'Circular' },
+  { id: 'diamond', label: 'Rombo' },
+  { id: 'arch', label: 'Arco' }
+]
+
+export const STICKERS_SVG = [
+  {
+    id: 'estrella',
+    label: 'Estrella',
+    viewBox: '0 0 24 24',
+    path: 'M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 7.1-1.01L12 2z'
+  },
+  {
+    id: 'corazon',
+    label: 'Corazón',
+    viewBox: '0 0 24 24',
+    path: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'
+  },
+  {
+    id: 'destello',
+    label: 'Destello',
+    viewBox: '0 0 24 24',
+    path: 'M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z'
+  },
+  {
+    id: 'sello',
+    label: 'Sello Calidad',
+    viewBox: '0 0 24 24',
+    path: 'M12 1l3 2.5 3.8-.5 1.1 3.7 3.3 2-1.2 3.6 1.2 3.6-3.3 2-1.1 3.7-3.8-.5L12 23l-3-2.5-3.8.5-1.1-3.7-3.3-2 1.2-3.6-1.2-3.6 3.3-2 1.1-3.7 3.8.5L12 1zm-1.2 14.5l5.4-5.4-1.4-1.4-4 4-1.8-1.8-1.4 1.4 3.2 3.2z'
+  },
+  {
+    id: 'regalo',
+    label: 'Regalo',
+    viewBox: '0 0 24 24',
+    path: 'M20 7h-2.18A3 3 0 0 0 12 4.35 3 3 0 0 0 6.18 7H4a2 2 0 0 0-2 2v3h9V7h2v5h9V9a2 2 0 0 0-2-2zM11 14H3v6a2 2 0 0 0 2 2h6v-8zm2 0v8h6a2 2 0 0 0 2-2v-6h-8z'
+  },
+  {
+    id: 'corona',
+    label: 'Corona VIP',
+    viewBox: '0 0 24 24',
+    path: 'M3 18h18v2H3v-2zm0-2L1 6l6 5 5-7 5 7 6-5-2 10H3z'
+  },
+  {
+    id: 'bolsa',
+    label: 'Bolsa Shop',
+    viewBox: '0 0 24 24',
+    path: 'M18 6h-2a4 4 0 0 0-8 0H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-6-2a2 2 0 0 1 2 2h-4a2 2 0 0 1 2-2zm4 8h-8v-2h8v2z'
+  },
+  {
+    id: 'flecha',
+    label: 'Flecha Promo',
+    viewBox: '0 0 24 24',
+    path: 'M13 5l7 7-7 7v-4H4v-6h9V5z'
+  },
+  {
+    id: 'rayo',
+    label: 'Oferta Flash',
+    viewBox: '0 0 24 24',
+    path: 'M13 2L4 14h6l-1 8 9-12h-6l1-8z'
+  },
+  {
+    id: 'etiqueta',
+    label: 'Etiqueta',
+    viewBox: '0 0 24 24',
+    path: 'M21.41 11.58l-9-9A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 .59 1.42l9 9a2 2 0 0 0 2.82 0l7-7a2 2 0 0 0 0-2.84zM6.5 8A1.5 1.5 0 1 1 8 6.5 1.5 1.5 0 0 1 6.5 8z'
+  },
+  {
+    id: 'envio',
+    label: 'Envío',
+    viewBox: '0 0 24 24',
+    path: 'M20 8h-3V4H3a2 2 0 0 0-2 2v11h2a3 3 0 0 0 6 0h6a3 3 0 0 0 6 0h2v-5l-3-4zM6 18.5A1.5 1.5 0 1 1 7.5 17 1.5 1.5 0 0 1 6 18.5zm12 0A1.5 1.5 0 1 1 19.5 17 1.5 1.5 0 0 1 18 18.5zM17 12V9.5h2.5l1.96 2.5H17z'
+  },
+  {
+    id: 'check',
+    label: 'Verificado',
+    viewBox: '0 0 24 24',
+    path: 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm-1.2 14.5l-4.2-4.2 1.4-1.4 2.8 2.8 5.8-5.8 1.4 1.4-7.2 7.2z'
+  }
+]
+
 export function crearElementoBase(tipo, overrides = {}) {
   const id = `el_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
   const base = {
@@ -54,6 +140,13 @@ export function crearElementoBase(tipo, overrides = {}) {
     height: 14,
     rotation: 0,
     opacity: 100,
+    flipX: false,
+    flipY: false,
+    cropShape: 'rect',
+    cropTop: 0,
+    cropRight: 0,
+    cropBottom: 0,
+    cropLeft: 0,
     contenido: '',
     fontSize: 22,
     fontFamily: 'Plus Jakarta Sans',
@@ -62,7 +155,11 @@ export function crearElementoBase(tipo, overrides = {}) {
     bgColor: 'transparent',
     borderRadius: 12,
     align: 'center',
-    src: ''
+    src: '',
+    stickerId: '',
+    qrData: '',
+    points: [],
+    strokeWidth: 4
   }
 
   if (tipo === 'titulo') {
@@ -138,8 +235,49 @@ export function crearElementoBase(tipo, overrides = {}) {
       y: 22,
       width: 56,
       height: 44,
-      borderRadius: 18,
+      borderRadius: 12,
       bgColor: '#F2F1EC',
+      ...overrides
+    }
+  }
+
+  if (tipo === 'sticker') {
+    return {
+      ...base,
+      x: 38,
+      y: 38,
+      width: 22,
+      height: 22,
+      color: '#C96A3B',
+      stickerId: overrides.stickerId || 'estrella',
+      borderRadius: 0,
+      ...overrides
+    }
+  }
+
+  if (tipo === 'qr') {
+    return {
+      ...base,
+      x: 32,
+      y: 32,
+      width: 36,
+      height: 36,
+      borderRadius: 14,
+      bgColor: '#FFFFFF',
+      ...overrides
+    }
+  }
+
+  if (tipo === 'trazo') {
+    return {
+      ...base,
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 100,
+      color: '#C96A3B',
+      strokeWidth: 4,
+      borderRadius: 0,
       ...overrides
     }
   }
