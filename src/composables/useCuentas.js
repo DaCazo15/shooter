@@ -23,6 +23,11 @@ const mapRowToMovimiento = (row) => ({
   monto: Number(row.monto) || 0,
   concepto: row.concepto || '',
   categoria: row.categoria || 'General',
+  categoriaTributaria: row.categoria_tributaria ?? row.categoriaTributaria ?? 'general',
+  ivaPorcentaje: Number(row.iva_porcentaje ?? row.ivaPorcentaje) || 0,
+  ivaMonto: Number(row.iva_monto ?? row.ivaMonto) || 0,
+  subtotal: Number(row.subtotal) || Number(row.monto) || 0,
+  comprobanteNro: row.comprobante_nro ?? row.comprobanteNro ?? '',
   fecha: row.fecha
 })
 
@@ -75,7 +80,7 @@ export function useCuentas() {
       .select('*')
       .eq('user_id', uid)
       .order('fecha', { ascending: false })
-      .limit(30)
+      .limit(200)
 
     if (!error) {
       movimientos.value = (data || []).map(mapRowToMovimiento)
@@ -204,7 +209,18 @@ export function useCuentas() {
     }
   }
 
-  const registrarMovimiento = async ({ cuentaId, tipo, monto, concepto, categoria = 'General' }) => {
+  const registrarMovimiento = async ({
+    cuentaId,
+    tipo,
+    monto,
+    concepto,
+    categoria = 'General',
+    categoriaTributaria = 'general',
+    ivaPorcentaje = 0,
+    ivaMonto = null,
+    subtotal = null,
+    comprobanteNro = ''
+  }) => {
     const uid = getUid()
     if (!uid) throw new Error('Usuario no autenticado')
 
@@ -213,6 +229,18 @@ export function useCuentas() {
 
     const cuenta = cuentas.value.find(c => c.id === cuentaId)
     if (!cuenta) throw new Error('Cuenta no encontrada')
+
+    const ivaPctNum = Math.max(0, Number(ivaPorcentaje) || 0)
+    const calcSubtotal =
+      subtotal !== null && subtotal !== undefined
+        ? Number(subtotal)
+        : ivaPctNum > 0
+          ? Math.round((montoNum / (1 + ivaPctNum / 100)) * 100) / 100
+          : montoNum
+    const calcIva =
+      ivaMonto !== null && ivaMonto !== undefined
+        ? Number(ivaMonto)
+        : Math.round((montoNum - calcSubtotal) * 100) / 100
 
     const delta = tipo === 'ingreso' ? montoNum : -montoNum
     const nuevoMovimiento = {
@@ -223,6 +251,11 @@ export function useCuentas() {
       monto: montoNum,
       concepto: concepto?.trim() || (tipo === 'ingreso' ? 'Venta rápida' : 'Gasto operativo'),
       categoria,
+      categoria_tributaria: categoriaTributaria,
+      iva_porcentaje: ivaPctNum,
+      iva_monto: calcIva,
+      subtotal: calcSubtotal,
+      comprobante_nro: String(comprobanteNro || '').trim(),
       fecha: new Date().toISOString()
     }
 

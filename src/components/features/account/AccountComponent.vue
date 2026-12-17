@@ -5,6 +5,8 @@ import { useToast } from '../../../composables/useToast'
 import CuentaModal from './AccountModal.vue'
 import AccountMovimientoModal from './AccountMovimientoModal.vue'
 import AccountMovimientosList from './AccountMovimientosList.vue'
+import AccountPosPanel from './AccountPosPanel.vue'
+import AccountContabilidadPanel from './AccountContabilidadPanel.vue'
 
 const {
   cuentas,
@@ -22,6 +24,7 @@ const modalAbierto = ref(false)
 const cuentaSeleccionada = ref(null)
 const modalMovAbierto = ref(false)
 const tipoMovInicial = ref('ingreso')
+const subTab = ref('caja') // 'caja' | 'pos' | 'contabilidad'
 
 let unsubCuentas = null
 let unsubMovs = null
@@ -128,8 +131,49 @@ const colorMoneda = (moneda) => {
       </div>
     </div>
 
+    <!-- Sub-tabs: Caja | POS Rápido | Contabilidad Formal -->
+    <div class="inline-flex flex-wrap p-1 rounded-2xl bg-white border border-brand-border">
+      <button
+        type="button"
+        @click="subTab = 'caja'"
+        class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer"
+        :class="subTab === 'caja' ? 'bg-brand-primary text-white' : 'text-gray-600'"
+      >
+        <i class="bi bi-wallet2 mr-1.5"></i>Cuentas &amp; Movimientos
+      </button>
+      <button
+        type="button"
+        @click="subTab = 'pos'"
+        class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer"
+        :class="subTab === 'pos' ? 'bg-brand-primary text-white' : 'text-gray-600'"
+      >
+        <i class="bi bi-upc-scan mr-1.5"></i>POS Rápido (Scanner)
+      </button>
+      <button
+        type="button"
+        @click="subTab = 'contabilidad'"
+        class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer"
+        :class="subTab === 'contabilidad' ? 'bg-brand-primary text-white' : 'text-gray-600'"
+      >
+        <i class="bi bi-graph-up-arrow mr-1.5"></i>Contabilidad &amp; Reportes
+      </button>
+    </div>
+
+    <AccountPosPanel
+      v-if="subTab === 'pos'"
+      :cuentas="cuentas"
+      :registrar-movimiento="registrarMovimiento"
+    />
+
+    <AccountContabilidadPanel
+      v-else-if="subTab === 'contabilidad'"
+      :cuentas="cuentas"
+      :movimientos="movimientos"
+      :registrar-movimiento="registrarMovimiento"
+    />
+
     <!-- Estado Vacío -->
-    <div v-if="!cuentas.length && !cargando" class="text-center py-16 bg-white rounded-2xl border border-dashed border-brand-border space-y-3">
+    <div v-else-if="!cuentas.length && !cargando" class="text-center py-16 bg-white rounded-2xl border border-dashed border-brand-border space-y-3">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-surface-alt text-brand-primary flex items-center justify-center text-2xl">
         <i class="bi bi-wallet2"></i>
       </div>

@@ -73,6 +73,7 @@ export function useCatalogo(initialUid = null) {
       precio: parseFloat(producto.precio) || 0,
       costo: parseFloat(producto.costo) || 0,
       stock: parseInt(producto.stock, 10) || 0,
+      codigo_barras: String(producto.codigo_barras ?? producto.codigoBarras ?? '').trim(),
       destacado: !!producto.destacado
     }
 
@@ -104,6 +105,7 @@ export function useCatalogo(initialUid = null) {
       precio: parseFloat(datosActualizados.precio) || 0,
       costo: parseFloat(datosActualizados.costo) || 0,
       stock: parseInt(datosActualizados.stock, 10) || 0,
+      codigo_barras: String(datosActualizados.codigo_barras ?? datosActualizados.codigoBarras ?? '').trim(),
       destacado: !!datosActualizados.destacado
     }
 

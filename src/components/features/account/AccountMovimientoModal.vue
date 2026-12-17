@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
+import { CATEGORIAS_TRIBUTARIAS } from '../../../composables/useContabilidad'
 
 const props = defineProps({
   mostrar: Boolean,
@@ -21,6 +22,9 @@ const cuentaId = ref('')
 const monto = ref('')
 const concepto = ref('')
 const categoria = ref('Venta')
+const categoriaTributaria = ref('gravada_iva')
+const ivaPorcentaje = ref(0)
+const comprobanteNro = ref('')
 
 const categoriasPorTipo = {
   ingreso: ['Venta', 'Abono de pedido', 'Servicio / Diseño', 'Otro ingreso'],
@@ -34,11 +38,15 @@ watch(() => props.mostrar, (open) => {
     monto.value = ''
     concepto.value = ''
     categoria.value = categoriasPorTipo[tipo.value][0]
+    categoriaTributaria.value = tipo.value === 'ingreso' ? 'gravada_iva' : 'gasto_deducible'
+    ivaPorcentaje.value = 0
+    comprobanteNro.value = ''
   }
 })
 
 watch(tipo, (nuevoTipo) => {
   categoria.value = categoriasPorTipo[nuevoTipo][0]
+  categoriaTributaria.value = nuevoTipo === 'ingreso' ? 'gravada_iva' : 'gasto_deducible'
 })
 
 const handleSubmit = () => {
@@ -48,7 +56,10 @@ const handleSubmit = () => {
     tipo: tipo.value,
     monto: Number(monto.value),
     concepto: concepto.value,
-    categoria: categoria.value
+    categoria: categoria.value,
+    categoriaTributaria: categoriaTributaria.value,
+    ivaPorcentaje: Number(ivaPorcentaje.value) || 0,
+    comprobanteNro: comprobanteNro.value
   })
 }
 </script>
@@ -140,6 +151,40 @@ const handleSubmit = () => {
             :placeholder="tipo === 'ingreso' ? 'Ej. Venta collar perlas' : 'Ej. Compra de empaques y cintas'"
             class="w-full px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-primary"
           />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 border-t border-brand-border">
+          <div>
+            <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Cat. Tributaria</label>
+            <select
+              v-model="categoriaTributaria"
+              class="w-full px-2.5 py-2 text-[11px] bg-brand-surface border border-brand-border rounded-xl font-bold"
+            >
+              <option v-for="ct in CATEGORIAS_TRIBUTARIAS" :key="ct.id" :value="ct.id">
+                {{ ct.label }}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">% IVA</label>
+            <input
+              v-model.number="ivaPorcentaje"
+              type="number"
+              min="0"
+              max="50"
+              step="0.5"
+              class="w-full px-2.5 py-2 text-[11px] bg-brand-surface border border-brand-border rounded-xl font-bold"
+            />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Factura / Ref</label>
+            <input
+              v-model="comprobanteNro"
+              type="text"
+              placeholder="#0012"
+              class="w-full px-2.5 py-2 text-[11px] bg-brand-surface border border-brand-border rounded-xl"
+            />
+          </div>
         </div>
 
         <div class="flex justify-end gap-2 pt-2">

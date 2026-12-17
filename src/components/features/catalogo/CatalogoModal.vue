@@ -47,6 +47,7 @@ const form = ref({
   precio: 0,
   costo: 0,
   stock: 1,
+  codigo_barras: '',
   destacado: false
 })
 
@@ -73,6 +74,7 @@ watch(
         precio: nuevo.precio || 0,
         costo: nuevo.costo || 0,
         stock: nuevo.stock ?? 1,
+        codigo_barras: nuevo.codigo_barras || '',
         destacado: !!nuevo.destacado
       }
     } else {
@@ -84,6 +86,7 @@ watch(
         precio: 0,
         costo: 0,
         stock: 1,
+        codigo_barras: '',
         destacado: false
       }
       mostrarCalculadora.value = false
@@ -167,6 +170,17 @@ const handleSubmit = () => {
               min="0"
               required
               class="w-full px-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-bold"
+            />
+          </div>
+
+          <!-- Código de barras / SKU para POS -->
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Código de Barras / SKU (POS)</label>
+            <input
+              v-model="form.codigo_barras"
+              type="text"
+              placeholder="Ej: 7591234567890 o SKU-001"
+              class="w-full px-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-mono"
             />
           </div>
 
