@@ -10,6 +10,8 @@ const navItems = [
   { name: 'dashboard-catalogo', path: '/dashboard/catalogo', label: 'Catálogo', icon: 'bi bi-grid-fill' },
   { name: 'dashboard-inventario', path: '/dashboard/inventario', label: 'Inventario', icon: 'bi bi-box-seam-fill' },
   { name: 'dashboard-clientes', path: '/dashboard/clientes', label: 'Clientes', icon: 'bi bi-people-fill' },
+  { name: 'dashboard-agenda', path: '/dashboard/agenda', label: 'Agenda & To-Do', icon: 'bi bi-calendar2-check-fill' },
+  { name: 'dashboard-taller', path: '/dashboard/taller', label: 'Taller', icon: 'bi bi-palette2' },
   { name: 'dashboard-builder', path: '/dashboard/builder', label: 'CMD Builder', icon: 'bi bi-window-stack' }
 ]
 

@@ -88,6 +88,18 @@ const router = createRouter({
           meta: { requiresAuth: true }
         },
         {
+          path: 'agenda',
+          name: 'dashboard-agenda',
+          component: () => import('../components/features/agenda/AgendaComponent.vue'),
+          meta: { requiresAuth: true }
+        },
+        {
+          path: 'taller',
+          name: 'dashboard-taller',
+          component: () => import('../components/features/taller/TallerComponent.vue'),
+          meta: { requiresAuth: true }
+        },
+        {
           path: 'inventario',
           name: 'dashboard-inventario',
           component: () => import('../components/features/inventario/InventarioComponent.vue'),

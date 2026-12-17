@@ -13,6 +13,8 @@ const primaryTabs = [
 ]
 
 const extraTabs = [
+  { name: 'dashboard-agenda', path: '/dashboard/agenda', label: 'Agenda, Calendario & To-Do', icon: 'bi-calendar2-check-fill' },
+  { name: 'dashboard-taller', path: '/dashboard/taller', label: 'Taller · Editor de Tarjetas', icon: 'bi-palette2' },
   { name: 'dashboard-inventario', path: '/dashboard/inventario', label: 'Inventario & Proveedores', icon: 'bi-box-seam-fill' },
   { name: 'dashboard-clientes', path: '/dashboard/clientes', label: 'Clientes', icon: 'bi-people-fill' },
   { name: 'dashboard-builder', path: '/dashboard/builder', label: 'Constructor Web & Linktree', icon: 'bi-window-stack' }
