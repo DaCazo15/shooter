@@ -27,7 +27,7 @@ vi.mock('@capacitor/push-notifications', () => ({
   }
 }))
 
-import { useAgenda, calcularRecordatorioAt } from '../src/composables/useAgenda'
+import { useAgenda, calcularRecordatorioAt, expandirTareasEnRango } from '../src/composables/useAgenda'
 
 describe('useAgenda', () => {
   beforeEach(() => {
@@ -65,5 +65,27 @@ describe('useAgenda', () => {
 
     await agenda.eliminarTarea(tarea.id)
     expect(agenda.tareas.value).toHaveLength(0)
+  })
+
+  it('expande eventos recurrentes semanales y permite marcar items de checklists', async () => {
+    const agenda = useAgenda()
+    const tarea = await agenda.agregarTarea({
+      titulo: 'Revisión lunes',
+      fecha: '2026-12-07',
+      hora: '09:00',
+      recurrencia: 'semanal',
+      checklists: [
+        { id: 'c1', titulo: 'Pasos', items: [{ id: 'i1', texto: 'Revisar stock', hecho: false }] }
+      ]
+    })
+
+    const mapa = expandirTareasEnRango(agenda.tareas.value, '2026-12-01', '2026-12-31')
+    expect(mapa['2026-12-07']).toHaveLength(1)
+    expect(mapa['2026-12-14']).toHaveLength(1)
+    expect(mapa['2026-12-21']).toHaveLength(1)
+    expect(mapa['2026-12-28']).toHaveLength(1)
+
+    await agenda.toggleChecklistItem(tarea.id, 'c1', 'i1')
+    expect(agenda.tareas.value[0].checklists[0].items[0].hecho).toBe(true)
   })
 })
