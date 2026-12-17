@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "377187929332",
+    "project_id": "cuenta-a33d9",
+    "storage_bucket": "cuenta-a33d9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:377187929332:android:39548be18998084fe4e2a1",
+        "android_client_info": {
+          "package_name": "com.wanter.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWGe65K6N8t7ce3O9cWCO7HH-YUFUnbZU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
