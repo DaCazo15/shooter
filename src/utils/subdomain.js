@@ -22,7 +22,7 @@ const SUBDOMINIOS_RESERVADOS = [
   'dashboard',
   'preview',
   'shooter',
-  'pandibuy',
+  'wanter',
   'auth',
   'mail',
   'static'
@@ -50,15 +50,15 @@ export function getHostnameSubdomain() {
     return null
   }
 
-  // Si está desplegado en una plataforma de hosting (ej. proyecto.vercel.app)
+  // Si está desplegado en una plataforma de hosting (proyecto.vercel.app)
   const platformMatch = PLATFORM_HOSTS.find(p => hostname.endsWith('.' + p) || hostname === p)
   if (platformMatch) {
-    // Si es exactamente la plataforma o subdominio de 1er nivel del hosting (ej. mi-app.vercel.app)
+    // Si es exactamente la plataforma o subdominio de 1er nivel del hosting (mi-app.vercel.app)
     const hostWithoutPlatform = hostname.slice(0, -(platformMatch.length + 1))
     if (!hostWithoutPlatform) return null
 
     const parts = hostWithoutPlatform.split('.')
-    // Solo si hay un subdominio adicional ANTES del nombre del proyecto (ej: tienda.mi-app.vercel.app)
+    // Solo si hay un subdominio adicional ANTES del nombre del proyecto (tienda.mi-app.vercel.app)
     if (parts.length > 1) {
       const sub = parts[0].toLowerCase()
       if (!SUBDOMINIOS_RESERVADOS.includes(sub)) {
@@ -68,7 +68,7 @@ export function getHostnameSubdomain() {
     return null
   }
 
-  // Para dominios personalizados estándar (ej: tienda.pandibuy.com)
+  // Para dominios personalizados estándar (tienda.wanter.com)
   const parts = hostname.split('.')
   if (parts.length >= 3) {
     const sub = parts[0].toLowerCase()

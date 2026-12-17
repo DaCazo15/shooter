@@ -1,3 +1,6 @@
+import { DEFAULT_AVATAR_URL } from '../utils/constants'
+import { DEFAULT_STORE_THEME_ID } from '../config/storeThemes'
+
 export const MODOS_CMD = {
   WEB: 'web',
   LINKTREE: 'linktree'
@@ -12,14 +15,14 @@ export const BLOQUES_WEB_DEFECTO = [
 ]
 
 export const CONFIG_LINKTREE_DEFECTO = {
-  titulo: 'Pandibuy Atelier',
-  tituloPerfil: 'Pandibuy Atelier',
+  titulo: 'Wanter Atelier',
+  tituloPerfil: 'Wanter Atelier',
   bio: 'Joyería y piezas de diseño  hechas con amor.',
   biografia: 'Joyería y piezas de diseño  hechas con amor.',
-  avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-  colorFondo: '#1F1824',
-  colorBoton: '#9E5A78',
-  colorTextoBoton: '#FAF8F6',
+  avatarUrl: DEFAULT_AVATAR_URL,
+  colorFondo: '#18181B',
+  colorBoton: '#2D5A4C',
+  colorTextoBoton: '#F9F9F6',
   enlaces: [
     { id: 'wa', red: 'whatsapp', icono: 'bi bi-whatsapp', etiqueta: 'WhatsApp Directo', url: 'https://wa.me/', activo: true },
     { id: 'ig', red: 'instagram', icono: 'bi bi-instagram', etiqueta: 'Instagram Oficial', url: 'https://instagram.com/', activo: true },
@@ -31,6 +34,7 @@ export const CONFIG_LINKTREE_DEFECTO = {
 
 export const CONFIG_CMD_INICIAL = {
   modoActivo: MODOS_CMD.WEB,
+  temaId: DEFAULT_STORE_THEME_ID,
   subdominio: '',
   tituloSitio: '',
   descripcion: '',

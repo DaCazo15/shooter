@@ -1,5 +1,5 @@
 /**
- * Motor Generador de Consejos y Respuestas de Pandi Copilot.
+ * Motor Generador de Consejos y Respuestas de Wanter Copilot.
  * 
  * Regla de negocio fundamental: Siempre formula consejos prácticos, cálidos y accionables,
  * e incluye respuestas basadas en datos reales del negocio (contextoNegocio).
@@ -8,19 +8,148 @@
 import { INTENTS } from './dataset.js'
 
 export function generarConsejoConversacional(intent, textoUsuario, contextoNegocio = {}) {
-  let respuestaPrincipal = ''
+  let respuestaPrincipal
   const textoNorm = (textoUsuario || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
   switch (intent) {
-    case INTENTS.PRECIOS_MARGENES:
-      respuestaPrincipal = `¡Excelente pregunta! Para fijar precios justos y rentables en creaciones artesanales, te recomiendo aplicar la fórmula de 3 pilares:
+    case INTENTS.PRECIOS_MARGENES: {
+      const isReposteria = /\b(reposteria|pasteleria|torta|pastel|cupcake|postre|galleta|panaderia|dulce)\b/.test(textoNorm)
+      const isBisuteria = /\b(bisuteria|joyeria|pulsera|collar|dije|zarcillo|arete|anillo|perla)\b/.test(textoNorm)
+      const isRosasEternas = /\b(rosa(s)?\s+eterna(s)?|flores?\s+de\s+liston|liston|cinta\s+satinada)\b/.test(textoNorm)
+      const isFloristeria = /\b(floristeria|flores?\s+naturales?|ramo|bouquet|arreglo\s+floral)\b/.test(textoNorm)
+      const isVelasJabones = /\b(vela(s)?|jabon(es)?|cera|aromatica|esencia|pabilo)\b/.test(textoNorm)
+      const isCostura = /\b(costura|confeccion|textil|tela|bolso|scrunchie|ropa|costurera)\b/.test(textoNorm)
+      const isPapeleria = /\b(papeleria|topper|cajas?\s+shaker|fiesta|decoracion\s+de\s+fiesta|cartulina)\b/.test(textoNorm)
+      const isExplicacionCalculadora = /\b(calculadora|como\s+funciona|como\s+se\s+usa|como\s+usar|explicame|diferencia|por\s+paquete|gasto\s+fijo|costo\s+directo|opciones)\b/.test(textoNorm)
 
-1. **Costo Total de Materiales + Merma:** Suma todos los insumos directos agregando un 5% a 10% por concepto de merma o desperdicio en el taller.
-2. **Tu Mano de Obra (Horas de Trabajo):** Asígnate un sueldo por hora justo. Si tardas 2 horas y tu hora vale $5, el costo de mano de obra es $10.
-3. **Margen de Ganancia del Negocio (30% al 50%):** Es lo que le queda a tu empresa para reinvertir, marketing y crecimiento después de pagar materiales y tu sueldo.
+      if (isReposteria) {
+        respuestaPrincipal = `🎂 **¿Cómo calcular el precio de una Torta en Repostería?**
 
-🎯 **Regla de oro:** Nunca compitas por ser el más barato; compite por acabados impecables, empaque especial y valor de marca.`
+En **"Cantidad a Elaborar"** colocas: **1** (para 1 torta completa).
+
+1. **📦 Por Paquete / Granel (Ingredientes fraccionados):**
+   • **Harina:** Costó $1.50 (trae 1000g) ➡️ Usas 250g = **$0.38**
+   • **Azúcar:** Costó $1.20 (trae 1000g) ➡️ Usas 200g = **$0.24**
+   • **Huevos:** Costó $3.50 (cartón de 30) ➡️ Usas 4 huevos = **$0.47**
+   • **Cacao / Chocolate:** Costó $4.00 (trae 500g) ➡️ Usas 100g = **$0.80**
+2. **🎯 Gasto Fijo del Lote:**
+   • **Gas / Horneado / Electricidad:** $1.00 para la torta = **$1.00**
+3. **🏷️ Costo Directo por Pieza:**
+   • **Domo plástico + Base de torta:** $1.50 = **$1.50**
+
+📊 **Resumen:** Costo base: **$4.39** + Mano de obra (1h $3.00) = **$7.39**.
+👉 **Con margen 50%:** Precio de venta (PVP) = **$11.09** *(Tu ganancia neta: +$3.70 por torta)*.
+✨ *Tip:* Pulsa *"Convertir a Producto de Catálogo"* para publicarla en tu tienda con 1 clic.`
+      } else if (isBisuteria) {
+        respuestaPrincipal = `💎 **¿Cómo calcular el precio de una Pulsera o Collar en Bisutería?**
+
+En **"Cantidad a Elaborar"** colocas: **1** (o el número de pulseras que hiciste).
+
+1. **📦 Por Paquete / Granel:**
+   • **Hilo elástico / Alambre:** Costó $2.00 (rollo de 10m) ➡️ Usas 0.25m = **$0.05**
+   • **Bolsa de Perlas / Cristales:** Costó $4.00 (trae 100 unidades) ➡️ Usas 22 perlas = **$0.88**
+2. **🏷️ Costo Directo por Pieza:**
+   • **Dije de Acero Inoxidable:** $1.20 c/u = **$1.20**
+   • **Bolsita de Organza / Empaque:** $0.40 c/u = **$0.40**
+
+📊 **Resumen:** Costo total de materiales: **$2.53**.
+👉 **Margen recomendado en Bisutería: 100% (Duplicar x2).**
+💰 **Precio de venta sugerido:** **$5.06** *(Ganancia limpia: +$2.53 por pulsera)*.`
+      } else if (isRosasEternas) {
+        respuestaPrincipal = `🌹 **¿Cómo calcular un Ramo de Rosas Eternas / Flores de Listón?**
+
+Ejemplo para **1 arreglo de 6 rosas eternas**:
+
+1. **📦 Por Paquete / Granel:**
+   • **Cinta / Listón satinado (3.8cm):** Costó $7.50 (rollo de 20m) ➡️ Usas 9 metros (1.5m por flor) = **$3.38**
+   • **Silicones:** Costó $3.00 (paquete de 15 barras) ➡️ Usas 1.1 barras = **$0.22**
+   • **Palillos de altura:** Costó $1.00 (paquete de 100) ➡️ Usas 6 palillos = **$0.06**
+2. **🎯 Gasto Fijo del Lote:**
+   • **Papel coreano y lazo:** $1.50 para el arreglo = **$1.50**
+   • **Lámina de anime / Base:** $0.50 = **$0.50**
+
+📊 **Resumen:** Costo de materiales: **$5.66** + Mano de obra de armado: **$2.50**.
+👉 **Con margen 50%:** Precio de venta al cliente = **$12.24** *(Ganancia limpia: +$4.08)*.`
+      } else if (isFloristeria) {
+        respuestaPrincipal = `💐 **¿Cómo calcular un Ramo en Floristería Natural?**
+
+1. **📦 Por Paquete / Paquete de Flores:**
+   • **Paquete de Rosas / Girasoles:** Costó $12.00 (paquete de 24 flores) ➡️ Usas 12 flores = **$6.00**
+   • **Follaje / Eucalipto (Paquete):** Costó $4.00 (trae 10 ramas) ➡️ Usas 3 ramas = **$1.20**
+2. **🎯 Gasto Fijo o Directo:**
+   • **Papel Kraft / Coreano impermeable:** $1.50 = **$1.50**
+   • **Cinta decorativa + Conservante floral:** $0.80 = **$0.80**
+
+📊 **Resumen:** Costo de flores y empaque: **$9.50** + Mano de obra de diseño ($3.00).
+👉 **Con margen 40% a 50%:** PVP sugerido = **$17.50 a $18.75**.`
+      } else if (isVelasJabones) {
+        respuestaPrincipal = `🕯️ **¿Cómo calcular Costos en Velas o Jabones Artesanales?**
+
+Ejemplo para **1 Vela Aromática de Cera de Soya (200g)**:
+
+1. **📦 Por Paquete / Granel:**
+   • **Cera de Soya:** Costó $10.00 (bolsa de 1000g) ➡️ Usas 200g = **$2.00**
+   • **Aceite Esencial / Fragancia:** Costó $6.00 (frasco de 50ml) ➡️ Usas 15ml = **$1.80**
+   • **Mechas / Pabilos:** Costó $3.00 (paquete de 20 mechas) ➡️ Usas 1 mecha = **$0.15**
+2. **🏷️ Costo Directo:**
+   • **Frasco de vidrio ámbar con tapa:** $1.20 = **$1.20**
+   • **Etiqueta personalizada:** $0.35 = **$0.35**
+
+📊 **Resumen:** Costo total por vela: **$5.50**.
+👉 **Margen recomendado en Velas: 100% (Duplicar x2).**
+💰 **Precio de venta:** **$11.00** *(Ganancia limpia: +$5.50 por vela)*.`
+      } else if (isCostura) {
+        respuestaPrincipal = `✂️ **¿Cómo calcular Costos en Confección & Costura (Bolso Tote o Scrunchie)?**
+
+1. **📦 Por Paquete / Granel (Telas y Cintas por metro):**
+   • **Tela Lino / Drill:** Costó $8.00 (metro de 1.5m ancho) ➡️ Usas 0.40m = **$3.20**
+   • **Cinta de algodón para asas:** Costó $3.00 (rollo de 5m) ➡️ Usas 1.2m = **$0.72**
+   • **Hilo:** Costo estimado por costura = **$0.20**
+2. **🏷️ Costo Directo:**
+   • **Etiqueta tejida de marca + Empaque:** $0.50 = **$0.50**
+
+📊 **Resumen:** Costo de materiales: **$4.62** + Tiempo de costura (45 min $3.00) = **$7.62**.
+👉 **Con margen 50%:** PVP sugerido = **$11.43**.`
+      } else if (isPapeleria) {
+        respuestaPrincipal = `🎨 **¿Cómo calcular Costos en Papelería Creativa & Toppers 3D?**
+
+1. **🎯 Gasto Fijo del Lote:**
+   • **Cartulinas (Metalizada, Glitter y Lisa):** 3 pliegos a $0.80 = **$2.40**
+   • **Impresión en papel fotográfico:** $1.00 = **$1.00**
+   • **Acetato y Shaker (Lentejuelas/Perlitas):** $0.60 = **$0.60**
+2. **🏷️ Costo Directo:**
+   • **Palito acrílico transparente:** $0.50 = **$0.50**
+
+📊 **Resumen:** Costo de insumos: **$4.50** + Tiempo de diseño y corte (1h $4.00) = **$8.50**.
+👉 **Con margen 40% a 50%:** PVP sugerido = **$11.90 a $12.75**.`
+      } else if (isExplicacionCalculadora) {
+        respuestaPrincipal = `💡 **¿Cómo funciona la Calculadora de Precios? (Guía sin tecnicismos)**
+
+Nuestra calculadora te ayuda a saber exactamente cuánto gastas, cuánto invertir en la tienda y cuánto cobrarle a tu cliente sin perder dinero.
+
+### 1. Los 3 Tipos de Compra:
+• **📦 Por Paquete / Granel:** Lo usas cuando compras un rollo, saco de harina, paquete de 100 palillos o bolsa de perlas y solo gastas una porción. Te pide: *¿Cuánto costó el paquete?*, *¿Cuánto trae?* y *¿Cuánto usas en 1 pieza?*.
+• **🎯 Gasto Fijo del Lote:** Lo usas para materiales que compraste completos para todo el pedido (una lámina de anime de $4 o una hoja de etiquetas de $2). La calculadora divide el costo automáticamente entre todas las unidades.
+• **🏷️ Costo Directo por Pieza:** Lo usas para piezas individuales (un dije de $1.20, una base de torta de $1.50 o una caja de regalo).
+
+### 2. Margen de Ganancia:
+Puedes elegir con 1 solo clic: **[30%]**, **[40%]**, **[50% Recomendado]** o **[100% Duplicar x2]**.
+
+### 3. Publicación Directa:
+Al pulsar **"Convertir a Producto de Catálogo ✨"**, el precio y costo se transfieren a tu tienda online automáticamente.`
+      } else {
+        respuestaPrincipal = `¡Excelente pregunta! Para fijar precios justos y rentables en creaciones artesanales, te recomiendo aplicar la fórmula de 3 pilares:
+
+1. **Costo Total de Materiales:** Registra tus insumos en la calculadora usando los 3 modos (*Por Paquete*, *Gasto Fijo* o *Costo Directo*).
+2. **Tu Mano de Obra (Horas de Trabajo):** Asígnate un sueldo por hora justo. Tu tiempo y talento valen.
+3. **Margen de Ganancia del Negocio (30% al 50% o 100% en bisutería):** Es la ganancia limpia de tu empresa para reinvertir y crecer.
+
+🎯 **Regla de oro:** Nunca compitas por ser el más barato; compite por acabados impecables, empaque especial y valor de marca.
+
+💡 *Si quieres un ejemplo paso a paso para tu rubro (Repostería, Bisutería, Rosas Eternas, Floristería, Velas, etc.), solo dime qué producto quieres calcular!*`
+      }
       break
+    }
 
     case INTENTS.STOCK_INVENTARIO: {
       const pideProveedores = /\bproveedor(es)?\b/.test(textoNorm)
@@ -158,7 +287,7 @@ ${nombresMuestra}${total > 4 ? `\n• *... y ${total - 4} clientes más.*` : ''}
         respuestaPrincipal = `¡Tu vitrina digital y redes son tu mejor canal de ventas! Aquí tienes ideas clave:
 
 1. **Muestra el Proceso de Creación:** El contenido del taller (selección de materiales, armado y pruebas de calidad) genera mucha más confianza y ventas que fotos estáticas.
-2. **Colecciones Limitadas:** Anuncia fechas de lanzamiento con cupos o piezas limitadas (ej. *"Solo 8 piezas exclusivas este fin de semana"*).
+2. **Colecciones Limitadas:** Anuncia fechas de lanzamiento con cupos o piezas limitadas (*"Solo 8 piezas exclusivas este fin de semana"*).
 3. **Aprovecha tu Tienda Web y Linktree:** Mantén tus productos destacados actualizados en tu catálogo para que tus seguidores de redes compren en un clic por WhatsApp.`
       }
       break
@@ -267,7 +396,7 @@ ${prodsMuestra}${total > 4 ? `\n• *... y ${total - 4} artículos más.*` : ''}
     }
 
     case INTENTS.SALUDO_AYUDA:
-      return `¡Hola! Soy **Pandi Copilot** 🐼, tu asistente inteligente del taller. 
+      return `¡Hola! Soy **Wanter Copilot** 🐼, tu asistente inteligente del taller. 
 
 Puedo ayudarte con:
 • **Cálculo y revisión de precios y márgenes** 💰

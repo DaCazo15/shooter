@@ -1,158 +1,328 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { auth, db } from '../config/firestore'
-import {
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged,
-  GoogleAuthProvider,
-  signInWithPopup
-} from 'firebase/auth'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { supabase, isSupabaseConfigured } from '../config/supabase'
+import { isNativeMobile } from '../utils/platform'
 
-/**
- * Determina si el modo demo está explícitamente habilitado
- * mediante la variable de entorno VITE_DEMO_MODE=true.
- * Nunca se activa como fallback silencioso.
- */
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 
-/**
- * Verifica si Firebase Auth está correctamente configurado
- * (apiKey presente y objeto auth inicializado).
- */
-function isFirebaseConfigured() {
-  return !!(auth && auth.app && auth.app.options && auth.app.options.apiKey)
+const crearUsuarioVacio = () => ({
+  uid: '',
+  email: '',
+  displayName: 'Usuario',
+  businessName: 'Mi Negocio',
+  bio: '',
+  phone: '',
+  currency: 'USD',
+  currencySymbol: '$',
+  avatarUrl: '',
+  instagram: '',
+  whatsapp: ''
+})
+
+function mapPerfilRowToUser(row = {}, fallback = {}) {
+  return {
+    ...crearUsuarioVacio(),
+    ...fallback,
+    uid: row.id || fallback.uid || '',
+    email: row.email || fallback.email || '',
+    displayName: row.display_name || fallback.displayName || 'Usuario',
+    businessName: row.business_name || fallback.businessName || 'Mi Negocio',
+    bio: row.bio || '',
+    phone: row.phone || '',
+    currency: row.currency || fallback.currency || 'USD',
+    currencySymbol: row.currency_symbol || fallback.currencySymbol || '$',
+    avatarUrl: row.avatar_url || '',
+    instagram: row.instagram || '',
+    whatsapp: row.whatsapp || ''
+  }
 }
 
-export const useAuthStore = defineStore('auth', () => {
-  const user = ref({
-    uid: '',
-    email: '',
-    displayName: 'Usuario',
-    businessName: 'Mi Negocio',
-    bio: '',
-    phone: '',
-    currency: 'USD',
-    currencySymbol: '$',
-    avatarUrl: '',
-    instagram: '',
-    whatsapp: ''
-  })
+function traducirErrorAuth(error) {
+  const msg = (error?.message || '').toLowerCase()
+  if (msg.includes('invalid login credentials')) return 'Correo o contraseña incorrectos.'
+  if (msg.includes('email not confirmed')) return 'Confirma tu correo electrónico antes de iniciar sesión.'
+  if (msg.includes('user already registered')) return 'Este correo ya está registrado. Intenta iniciar sesión.'
+  if (msg.includes('password should be at least')) return 'La contraseña debe tener al menos 6 caracteres.'
+  if (msg.includes('rate limit')) return 'Demasiados intentos. Espera un momento e intenta de nuevo.'
+  return error?.message || 'Error de autenticación.'
+}
 
+let authInitPromise = null
+
+export const useAuthStore = defineStore('auth', () => {
+  const user = ref(crearUsuarioVacio())
   const isAuthenticated = ref(false)
   const isLoading = ref(false)
+  const authReady = ref(false)
+  const onboardingCompletado = ref(false)
   const errorMessage = ref('')
+  const infoMessage = ref('')
 
-  /** Indica si la sesión actual opera en modo demo */
   const isDemoMode = computed(() => DEMO_MODE)
 
-  // Iniciar sesión con email y contraseña
+  const completarOnboarding = (preferencias = {}) => {
+    onboardingCompletado.value = true
+    if (preferencias && typeof preferencias === 'object') {
+      user.value = {
+        ...user.value,
+        ...(preferencias.businessName ? { businessName: preferencias.businessName } : {}),
+        ...(preferencias.displayName ? { displayName: preferencias.displayName } : {}),
+        ...(preferencias.currency ? { currency: preferencias.currency } : {}),
+        ...(preferencias.currencySymbol ? { currencySymbol: preferencias.currencySymbol } : {})
+      }
+    }
+  }
+
+  const cargarPerfilSupabase = async (sbUser) => {
+    if (!supabase || !sbUser?.id) return
+    try {
+      const { data, error } = await supabase
+        .from('perfiles')
+        .select('*')
+        .eq('id', sbUser.id)
+        .maybeSingle()
+
+      if (error) throw error
+
+      const fallback = {
+        uid: sbUser.id,
+        email: sbUser.email || '',
+        displayName: sbUser.user_metadata?.display_name || user.value.displayName,
+        businessName: sbUser.user_metadata?.business_name || user.value.businessName,
+        avatarUrl: sbUser.user_metadata?.avatar_url || user.value.avatarUrl
+      }
+
+      if (data) {
+        user.value = mapPerfilRowToUser(data, fallback)
+      } else {
+        user.value = { ...crearUsuarioVacio(), ...fallback }
+      }
+    } catch (err) {
+      console.warn('No se pudo cargar perfil de Supabase:', err.message)
+    }
+  }
+
+  /**
+   * Sincroniza Pinia con la sesión real de Supabase Auth.
+   */
+  const initAuth = () => {
+    if (authInitPromise) return authInitPromise
+
+    authInitPromise = (async () => {
+      if (!isSupabaseConfigured() || !supabase) {
+        if (!DEMO_MODE) {
+          isAuthenticated.value = false
+          user.value = crearUsuarioVacio()
+        }
+        authReady.value = true
+        return
+      }
+
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (session?.user) {
+          isAuthenticated.value = true
+          onboardingCompletado.value = true
+          await cargarPerfilSupabase(session.user)
+        } else {
+          isAuthenticated.value = false
+          if (onboardingCompletado.value) {
+            user.value = crearUsuarioVacio()
+          }
+        }
+
+        supabase.auth.onAuthStateChange(async (_event, nextSession) => {
+          if (nextSession?.user) {
+            isAuthenticated.value = true
+            onboardingCompletado.value = true
+            await cargarPerfilSupabase(nextSession.user)
+          } else {
+            isAuthenticated.value = false
+            if (onboardingCompletado.value) {
+              user.value = crearUsuarioVacio()
+            }
+          }
+        })
+      } catch (err) {
+        console.warn('Error inicializando Supabase Auth:', err.message)
+      } finally {
+        authReady.value = true
+      }
+    })()
+
+    return authInitPromise
+  }
+
   const login = async (email, password) => {
     isLoading.value = true
     errorMessage.value = ''
+    infoMessage.value = ''
     try {
-      if (isFirebaseConfigured()) {
-        const userCredential = await signInWithEmailAndPassword(auth, email, password)
-        const fbUser = userCredential.user
-        user.value = {
-          ...user.value,
-          uid: fbUser.uid,
-          email: fbUser.email,
-          displayName: fbUser.displayName || user.value.displayName
+      if (isSupabaseConfigured() && supabase) {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+        if (error) throw error
+        if (data.user) {
+          isAuthenticated.value = true
+          onboardingCompletado.value = true
+          await cargarPerfilSupabase(data.user)
         }
-        isAuthenticated.value = true
         return true
       } else if (DEMO_MODE) {
-        // Modo demostración explícito (VITE_DEMO_MODE=true)
-        console.info('[Auth] Modo demo activado explícitamente. Sesión simulada.')
-        user.value = {
-          ...user.value,
-          uid: 'demo-user-1',
-          email: email
-        }
+        user.value = { ...user.value, uid: 'demo-user-1', email }
         isAuthenticated.value = true
+        onboardingCompletado.value = true
         return true
       } else {
-        // Firebase no configurado y modo demo no habilitado → error claro
         throw new Error(
-          'Firebase Auth no está configurado correctamente (falta apiKey). ' +
-          'Configura las variables de entorno de Firebase o activa el modo demo con VITE_DEMO_MODE=true.'
+          'Supabase no está configurado correctamente. Configura VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY o activa VITE_DEMO_MODE=true.'
         )
       }
     } catch (error) {
       console.error('Error de autenticación:', error)
-      errorMessage.value = error.message || 'Error al iniciar sesión. Revisa tus credenciales.'
+      errorMessage.value = traducirErrorAuth(error)
       return false
     } finally {
       isLoading.value = false
     }
   }
 
-  // Iniciar sesión con Google
-  const loginWithGoogle = async () => {
+  const register = async ({ email, password, displayName, businessName }) => {
     isLoading.value = true
     errorMessage.value = ''
+    infoMessage.value = ''
     try {
-      if (isFirebaseConfigured()) {
-        const provider = new GoogleAuthProvider()
-        const result = await signInWithPopup(auth, provider)
-        const fbUser = result.user
-        user.value = {
-          ...user.value,
-          uid: fbUser.uid,
-          email: fbUser.email,
-          displayName: fbUser.displayName || user.value.displayName,
-          avatarUrl: fbUser.photoURL || user.value.avatarUrl
+      if (isSupabaseConfigured() && supabase) {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              display_name: displayName || user.value.displayName,
+              business_name: businessName || user.value.businessName
+            }
+          }
+        })
+        if (error) throw error
+
+        const uid = data.user?.id || ''
+        if (uid) {
+          const perfil = {
+            ...user.value,
+            uid,
+            email,
+            displayName: displayName || user.value.displayName,
+            businessName: businessName || user.value.businessName
+          }
+          user.value = perfil
+          onboardingCompletado.value = true
+
+          if (data.session) {
+            isAuthenticated.value = true
+            await supabase.from('perfiles').upsert({
+              id: uid,
+              email: perfil.email,
+              display_name: perfil.displayName,
+              business_name: perfil.businessName,
+              currency: perfil.currency,
+              currency_symbol: perfil.currencySymbol
+            })
+            return { ok: true, needsConfirmation: false }
+          }
+
+          infoMessage.value = 'Cuenta creada. Revisa tu correo para confirmarla y luego inicia sesión.'
+          return { ok: true, needsConfirmation: true }
         }
-        isAuthenticated.value = true
-        return true
+        return { ok: false, needsConfirmation: false }
       } else if (DEMO_MODE) {
-        console.info('[Auth] Modo demo activado explícitamente. Sesión Google simulada.')
         user.value = {
           ...user.value,
           uid: 'demo-user-1',
-          email: 'demo@pandibuy.local'
+          email,
+          displayName: displayName || user.value.displayName,
+          businessName: businessName || user.value.businessName
         }
         isAuthenticated.value = true
+        onboardingCompletado.value = true
+        return { ok: true, needsConfirmation: false }
+      } else {
+        throw new Error('Supabase no está configurado correctamente.')
+      }
+    } catch (error) {
+      console.error('Error al registrar cuenta:', error)
+      errorMessage.value = traducirErrorAuth(error)
+      return { ok: false, needsConfirmation: false }
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  const loginWithGoogle = async () => {
+    isLoading.value = true
+    errorMessage.value = ''
+    infoMessage.value = ''
+    try {
+      if (isSupabaseConfigured() && supabase) {
+        if (isNativeMobile()) {
+          throw new Error('En la app móvil inicia sesión con tu correo y contraseña.')
+        }
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: window.location.origin + '/dashboard/calculadora' }
+        })
+        if (error) throw error
+        return true
+      } else if (DEMO_MODE) {
+        user.value = { ...user.value, uid: 'demo-user-1', email: 'demo@wanter.local' }
+        isAuthenticated.value = true
+        onboardingCompletado.value = true
         return true
       } else {
-        throw new Error(
-          'Firebase Auth no está configurado correctamente (falta apiKey). ' +
-          'Configura las variables de entorno de Firebase o activa el modo demo con VITE_DEMO_MODE=true.'
-        )
+        throw new Error('Supabase no está configurado correctamente.')
       }
     } catch (error) {
       console.error('Error de autenticación con Google:', error)
-      errorMessage.value = error.message || 'No se pudo iniciar sesión con Google.'
+      errorMessage.value = traducirErrorAuth(error)
       return false
     } finally {
       isLoading.value = false
     }
   }
 
-  // Cerrar sesión
   const logout = async () => {
     try {
-      if (isFirebaseConfigured()) {
-        await signOut(auth)
+      if (isSupabaseConfigured() && supabase) {
+        await supabase.auth.signOut()
       }
     } catch (e) {
       console.error(e)
     } finally {
       isAuthenticated.value = false
+      user.value = crearUsuarioVacio()
     }
   }
 
-  // Actualizar perfil de usuario
   const updateProfile = async (newData) => {
     user.value = { ...user.value, ...newData }
     try {
-      if (db && user.value.uid) {
-        await setDoc(doc(db, 'usuarios', user.value.uid), user.value, { merge: true })
+      if (supabase && user.value.uid && !DEMO_MODE) {
+        const { error } = await supabase.from('perfiles').upsert({
+          id: user.value.uid,
+          email: user.value.email,
+          display_name: user.value.displayName,
+          business_name: user.value.businessName,
+          bio: user.value.bio,
+          phone: user.value.phone,
+          currency: user.value.currency,
+          currency_symbol: user.value.currencySymbol,
+          avatar_url: user.value.avatarUrl,
+          instagram: user.value.instagram,
+          whatsapp: user.value.whatsapp,
+          updated_at: new Date().toISOString()
+        })
+        if (error) throw error
       }
     } catch (err) {
-      console.warn('Error guardando perfil en Firestore, guardado localmente:', err)
+      console.warn('Error guardando perfil en Supabase, guardado localmente:', err.message)
     }
   }
 
@@ -160,13 +330,23 @@ export const useAuthStore = defineStore('auth', () => {
     user,
     isAuthenticated,
     isLoading,
+    authReady,
+    onboardingCompletado,
     isDemoMode,
     errorMessage,
+    infoMessage,
+    initAuth,
+    completarOnboarding,
     login,
+    register,
     loginWithGoogle,
     logout,
     updateProfile
   }
 }, {
-  persist: true
+  persist: {
+    pick: DEMO_MODE
+      ? ['user', 'isAuthenticated', 'onboardingCompletado']
+      : ['user', 'onboardingCompletado']
+  }
 })

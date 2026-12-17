@@ -1,5 +1,5 @@
 /**
- * Motor de Red Neuronal y Clasificación de Lenguaje Natural para Pandi Copilot.
+ * Motor de Red Neuronal y Clasificación de Lenguaje Natural para Wanter Copilot.
  * Inferencia 100% en el cliente, cero latencia, sin llamadas a APIs externas.
  */
 
@@ -78,7 +78,7 @@ class CopilotNeuralEngine {
       if (index !== -1) {
         vector[index] += 1
       } else if (t.length >= 4) {
-        // Búsqueda difusa para tolerar errores ortográficos (ej. "cliuentes" -> "clientes")
+        // Búsqueda difusa para tolerar errores ortográficos ("cliuentes" -> "clientes")
         let mejorMatchIdx = -1
         let menorDistancia = Infinity
 

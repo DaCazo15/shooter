@@ -1,5 +1,5 @@
 /**
- * Dataset de entrenamiento para el clasificador de intenciones conversacionales de Pandi Copilot.
+ * Dataset de entrenamiento para el clasificador de intenciones conversacionales de Wanter Copilot.
  * Especializado en talleres de artesanía, joyería, confección y pequeños comercios.
  */
 
@@ -21,8 +21,17 @@ export const INTENTS = {
 }
 
 export const TRAINING_DATA = [
-  // --- PRECIOS Y MÁRGENES (10 ejemplos) ---
+  // --- PRECIOS Y MÁRGENES (Incluye uso de calculadora y ejemplos por rubro) ---
   { text: '¿Cómo calculo el precio de mis productos?', intent: INTENTS.PRECIOS_MARGENES },
+  { text: '¿Cómo funciona la calculadora de precios y costos?', intent: INTENTS.PRECIOS_MARGENES },
+  { text: 'explícame cómo se usa la calculadora de gastos', intent: INTENTS.PRECIOS_MARGENES },
+  { text: 'dame un ejemplo de cómo calcular una torta de repostería', intent: INTENTS.PRECIOS_MARGENES },
+  { text: 'ejemplo para calcular pulseras y collares de bisutería', intent: INTENTS.PRECIOS_MARGENES },
+  { text: 'cómo calculo un arreglo de rosas eternas o flores de listón', intent: INTENTS.PRECIOS_MARGENES },
+  { text: 'ejemplo para arreglos de floristería y flores naturales', intent: INTENTS.PRECIOS_MARGENES },
+  { text: 'ejemplo de costeo para velas artesanales y jabones', intent: INTENTS.PRECIOS_MARGENES },
+  { text: 'cómo calcular costos en costura, bolsos o confección', intent: INTENTS.PRECIOS_MARGENES },
+  { text: 'ejemplo de calculadora para papelería creativa y toppers de fiesta', intent: INTENTS.PRECIOS_MARGENES },
   { text: '¿Cuánto margen de ganancia debería tener en artesanías?', intent: INTENTS.PRECIOS_MARGENES },
   { text: 'Siento que estoy cobrando muy barato', intent: INTENTS.PRECIOS_MARGENES },
   { text: '¿Cómo sé si estoy ganando o perdiendo dinero?', intent: INTENTS.PRECIOS_MARGENES },
@@ -32,6 +41,7 @@ export const TRAINING_DATA = [
   { text: 'Los clientes me piden mucho descuento y rebajas en precios', intent: INTENTS.PRECIOS_MARGENES },
   { text: '¿Qué porcentaje de ganancia es recomendable?', intent: INTENTS.PRECIOS_MARGENES },
   { text: '¿Cómo cobrar pedidos personalizados sin perder dinero?', intent: INTENTS.PRECIOS_MARGENES },
+  { text: 'qué diferencia hay entre por paquete, gasto fijo y costo directo', intent: INTENTS.PRECIOS_MARGENES },
 
   // --- STOCK E INVENTARIO (Incluye consultas de insumos, materiales y proveedores) ---
   { text: '¿Qué materiales se me están agotando?', intent: INTENTS.STOCK_INVENTARIO },
@@ -162,7 +172,7 @@ export const TRAINING_DATA = [
 
   // --- SALUDO Y AYUDA (11 ejemplos) ---
   { text: 'Hola, ¿qué puedes hacer?', intent: INTENTS.SALUDO_AYUDA },
-  { text: 'Buenos días Pandi Copilot', intent: INTENTS.SALUDO_AYUDA },
+  { text: 'Buenos días Wanter Copilot', intent: INTENTS.SALUDO_AYUDA },
   { text: 'Buenas tardes, necesito ayuda', intent: INTENTS.SALUDO_AYUDA },
   { text: '¿En qué me puedes colaborar hoy?', intent: INTENTS.SALUDO_AYUDA },
   { text: 'Hola amigo pandi', intent: INTENTS.SALUDO_AYUDA },
