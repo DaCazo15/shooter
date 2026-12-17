@@ -27,6 +27,31 @@ export const RECORDATORIO_OPCIONES = [
   { value: 1440, label: '1 día antes' }
 ]
 
+export const RECURRENCIA_OPCIONES = [
+  { value: 'ninguna', label: 'No se repite' },
+  { value: 'diaria', label: 'Todos los días' },
+  { value: 'semanal', label: 'Cada semana (mismo día, ej. cada lunes)' },
+  { value: 'mensual', label: 'Cada mes (mismo día del mes)' }
+]
+
+export const HORAS_DIA = Array.from({ length: 17 }, (_, i) => `${String(i + 6).padStart(2, '0')}:00`)
+
+export const TIPOS_DOCUMENTO = [
+  { id: 'nota', label: 'Nota libre', icon: 'bi-journal-text' },
+  { id: 'sop', label: 'SOP del Taller', icon: 'bi-diagram-3' },
+  { id: 'recetario', label: 'Recetario / Ficha', icon: 'bi-book' },
+  { id: 'acuerdo', label: 'Acuerdo / Pedido', icon: 'bi-file-earmark-check' }
+]
+
+export const TIPOS_BLOQUE = [
+  { id: 'h2', label: 'Encabezado', icon: 'bi-type-h2' },
+  { id: 'parrafo', label: 'Párrafo', icon: 'bi-text-paragraph' },
+  { id: 'lista', label: 'Lista', icon: 'bi-list-ul' },
+  { id: 'checklist', label: 'Checklist', icon: 'bi-check2-square' },
+  { id: 'callout', label: 'Destacado / Tip', icon: 'bi-lightbulb' },
+  { id: 'separador', label: 'Separador', icon: 'bi-hr' }
+]
+
 export const DIAS_SEMANA_CORTOS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
 export const MESES_ES = [

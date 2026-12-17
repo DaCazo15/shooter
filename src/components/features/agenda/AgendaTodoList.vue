@@ -12,6 +12,7 @@ const emit = defineEmits([
   'edit-task',
   'toggle-done',
   'change-status',
+  'toggle-checklist-item',
   'remove-date',
   'delete-task'
 ])
@@ -19,6 +20,8 @@ const emit = defineEmits([
 const quickTitle = ref('')
 const filtroEstado = ref('todas')
 const filtroEtiqueta = ref('todas')
+const draggingTaskId = ref('')
+const dragOverCol = ref('')
 
 const submitQuick = () => {
   const titulo = quickTitle.value.trim()
@@ -39,6 +42,35 @@ const tareasFiltradas = computed(() => {
   })
 })
 
+const onDragStart = (tareaId, event) => {
+  draggingTaskId.value = tareaId
+  if (event?.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', tareaId)
+  }
+}
+
+const onDropColumn = (colId, event) => {
+  const id = draggingTaskId.value || event?.dataTransfer?.getData('text/plain')
+  dragOverCol.value = ''
+  draggingTaskId.value = ''
+  if (id) {
+    emit('change-status', id, colId)
+  }
+}
+
+const checklistProgress = (checklists = []) => {
+  let total = 0
+  let done = 0
+  for (const c of checklists) {
+    for (const it of c.items || []) {
+      total += 1
+      if (it.hecho) done += 1
+    }
+  }
+  return { total, done }
+}
+
 const prioridadMeta = (id) =>
   AGENDA_PRIORIDADES.find(p => p.id === id) || AGENDA_PRIORIDADES[1]
 
@@ -48,7 +80,6 @@ const etiquetaMeta = (id) =>
 
 <template>
   <div class="space-y-4">
-    <!-- Barra rápida tipo Notion / To-Do -->
     <form
       @submit.prevent="submitQuick"
       class="bg-white rounded-2xl border border-brand-border p-2.5 flex items-center gap-2 shadow-xs"
@@ -68,7 +99,6 @@ const etiquetaMeta = (id) =>
       </button>
     </form>
 
-    <!-- Filtros -->
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div v-if="!modoTablero" class="flex flex-wrap gap-1.5">
         <button
@@ -91,6 +121,10 @@ const etiquetaMeta = (id) =>
         </button>
       </div>
 
+      <p v-else class="text-[11px] font-bold text-gray-500">
+        <i class="bi bi-arrows-move text-brand-primary mr-1"></i>Arrastra las tarjetas entre columnas para moverlas de estado
+      </p>
+
       <select
         v-model="filtroEtiqueta"
         aria-label="Filtrar por etiqueta"
@@ -103,12 +137,16 @@ const etiquetaMeta = (id) =>
       </select>
     </div>
 
-    <!-- Vista Tablero Kanban (tipo Trello) -->
+    <!-- Tablero Kanban con Drag-and-Drop y Checklists múltiples -->
     <div v-if="modoTablero" class="grid grid-cols-1 md:grid-cols-3 gap-4">
       <div
         v-for="col in AGENDA_ESTADOS"
         :key="col.id"
-        class="bg-white rounded-3xl border border-brand-border p-4 flex flex-col gap-3"
+        @dragover.prevent="dragOverCol = col.id"
+        @dragleave="dragOverCol = ''"
+        @drop="onDropColumn(col.id, $event)"
+        class="bg-white rounded-3xl border p-4 flex flex-col gap-3 min-h-64 transition"
+        :class="dragOverCol === col.id ? 'border-brand-primary ring-2 ring-brand-primary/25 bg-brand-primary-soft/20' : 'border-brand-border'"
       >
         <div class="flex items-center justify-between">
           <span class="px-2.5 py-1 rounded-full text-xs font-extrabold" :class="col.badgeClass">
@@ -123,7 +161,9 @@ const etiquetaMeta = (id) =>
           <div
             v-for="tarea in tareasFiltradas.filter(t => t.estado === col.id)"
             :key="tarea.id"
-            class="p-3 rounded-2xl border border-brand-border bg-brand-surface/70 space-y-2"
+            draggable="true"
+            @dragstart="onDragStart(tarea.id, $event)"
+            class="p-3 rounded-2xl border border-brand-border bg-brand-surface/70 space-y-2 cursor-grab active:cursor-grabbing hover:border-brand-primary/60 transition"
           >
             <div class="flex items-start justify-between gap-2">
               <p class="text-xs font-extrabold text-brand-ink">{{ tarea.titulo }}</p>
@@ -134,17 +174,44 @@ const etiquetaMeta = (id) =>
                 {{ prioridadMeta(tarea.prioridad).label }}
               </span>
             </div>
+
             <p v-if="tarea.descripcion" class="text-[11px] text-gray-500 line-clamp-2">
               {{ tarea.descripcion }}
             </p>
+
+            <!-- Checklists múltiples dentro de la tarjeta -->
+            <div v-if="(tarea.checklists || []).length > 0" class="space-y-2 pt-1">
+              <div
+                v-for="chk in tarea.checklists"
+                :key="chk.id"
+                class="p-2 rounded-xl bg-white border border-brand-border/80 space-y-1"
+              >
+                <p class="text-[10px] font-extrabold text-brand-primary uppercase">{{ chk.titulo }}</p>
+                <label
+                  v-for="it in chk.items"
+                  :key="it.id"
+                  class="flex items-center gap-1.5 text-[11px] text-brand-ink cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    :checked="it.hecho"
+                    @change="$emit('toggle-checklist-item', tarea.id, chk.id, it.id)"
+                    class="accent-brand-primary"
+                  />
+                  <span :class="it.hecho ? 'line-through text-gray-400' : ''">{{ it.texto }}</span>
+                </label>
+              </div>
+            </div>
+
             <div class="flex flex-wrap items-center gap-2 text-[10px] font-bold text-gray-500">
               <span v-if="tarea.fecha" class="inline-flex items-center gap-1 text-brand-primary">
                 <i class="bi bi-calendar-event"></i> {{ tarea.fecha }} {{ tarea.hora }}
               </span>
-              <span v-if="tarea.recordatorioAt" class="inline-flex items-center gap-1 text-brand-accent">
-                <i class="bi bi-bell-fill"></i> Alerta
+              <span v-if="tarea.recurrencia && tarea.recurrencia !== 'ninguna'" class="text-brand-accent">
+                <i class="bi bi-arrow-repeat"></i> {{ tarea.recurrencia }}
               </span>
             </div>
+
             <div class="flex items-center justify-between gap-1 pt-2 border-t border-brand-border/60">
               <select
                 :value="tarea.estado"
@@ -214,6 +281,13 @@ const etiquetaMeta = (id) =>
                 <i :class="['bi', etiquetaMeta(tarea.etiqueta).icon]"></i>
                 {{ etiquetaMeta(tarea.etiqueta).label }}
               </span>
+              <span
+                v-if="checklistProgress(tarea.checklists).total > 0"
+                class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-primary-soft text-brand-primary"
+              >
+                <i class="bi bi-check2-square mr-0.5"></i>
+                {{ checklistProgress(tarea.checklists).done }}/{{ checklistProgress(tarea.checklists).total }}
+              </span>
             </div>
 
             <p v-if="tarea.descripcion" class="text-xs text-gray-500 mt-1">
@@ -225,8 +299,11 @@ const etiquetaMeta = (id) =>
                 <i class="bi bi-calendar3"></i> {{ tarea.fecha }}{{ tarea.hora ? ` · ${tarea.hora}` : '' }}
               </span>
               <span v-else class="text-gray-400">Sin fecha en calendario</span>
+              <span v-if="tarea.recurrencia && tarea.recurrencia !== 'ninguna'" class="inline-flex items-center gap-1 text-brand-accent">
+                <i class="bi bi-arrow-repeat"></i> {{ tarea.recurrencia }}
+              </span>
               <span v-if="tarea.recordatorioAt" class="inline-flex items-center gap-1 text-brand-accent">
-                <i class="bi bi-bell-fill"></i> Recordatorio activo
+                <i class="bi bi-bell-fill"></i> Recordatorio
               </span>
             </div>
           </div>
@@ -238,7 +315,6 @@ const etiquetaMeta = (id) =>
             type="button"
             @click="$emit('remove-date', tarea.id)"
             class="px-2.5 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-[11px] font-bold hover:bg-amber-100 transition cursor-pointer"
-            title="Quitar fecha asignada"
           >
             <i class="bi bi-calendar-x mr-1"></i>Quitar fecha
           </button>

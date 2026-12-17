@@ -2,22 +2,25 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useAgenda } from '../../../composables/useAgenda'
 import { usePedidos } from '../../../composables/usePedidos'
+import { useClientes } from '../../../composables/useClientes'
+import { useDocumentos } from '../../../composables/useDocumentos'
 import { useNotificaciones } from '../../../composables/useNotificaciones'
 import { useToast } from '../../../composables/useToast'
 import AgendaCalendarGrid from './AgendaCalendarGrid.vue'
 import AgendaTodoList from './AgendaTodoList.vue'
 import AgendaTaskModal from './AgendaTaskModal.vue'
+import AgendaDocumentsPanel from './AgendaDocumentsPanel.vue'
 
 const toast = useToast()
 const {
   tareas,
-  tareasPorFecha,
   stats,
   iniciarEscuchaAgenda,
   detenerEscucha,
   agregarTarea,
   actualizarTarea,
   cambiarEstadoTarea,
+  toggleChecklistItem,
   quitarFechaTarea,
   eliminarTarea
 } = useAgenda()
@@ -28,6 +31,16 @@ const {
   detenerEscucha: detenerPedidos
 } = usePedidos()
 
+const { clientes } = useClientes()
+
+const {
+  documentos,
+  iniciarEscuchaDocumentos,
+  detenerEscucha: detenerDocs,
+  guardarDocumento,
+  eliminarDocumento
+} = useDocumentos()
+
 const { solicitarPermisoNotificaciones } = useNotificaciones()
 
 const vistaActiva = ref('calendario')
@@ -35,6 +48,7 @@ const selectedDate = ref(new Date().toISOString().slice(0, 10))
 const modalAbierto = ref(false)
 const tareaEditando = ref(null)
 const defaultModalDate = ref('')
+const defaultModalTime = ref('')
 
 const pedidosPorFecha = computed(() => {
   const map = {}
@@ -46,15 +60,17 @@ const pedidosPorFecha = computed(() => {
   return map
 })
 
-const abrirNueva = (fecha = '') => {
+const abrirNueva = (fecha = '', hora = '') => {
   tareaEditando.value = null
   defaultModalDate.value = fecha
+  defaultModalTime.value = hora
   modalAbierto.value = true
 }
 
 const abrirEditar = (tarea) => {
   tareaEditando.value = tarea
   defaultModalDate.value = tarea.fecha || ''
+  defaultModalTime.value = tarea.hora || ''
   modalAbierto.value = true
 }
 
@@ -100,35 +116,45 @@ const handleDelete = async (id) => {
   toast.info('Tarea eliminada')
 }
 
+const handleSaveDoc = async (doc) => {
+  try {
+    await guardarDocumento(doc)
+    toast.success('Documento guardado')
+  } catch (err) {
+    toast.error(err?.message || 'No se pudo guardar el documento')
+  }
+}
+
 onMounted(() => {
   iniciarEscuchaAgenda()
   iniciarEscuchaPedidos()
+  iniciarEscuchaDocumentos()
 })
 
 onBeforeUnmount(() => {
   detenerEscucha()
   detenerPedidos()
+  detenerDocs()
 })
 </script>
 
 <template>
   <section class="space-y-6">
-    <!-- Cabecera -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div>
         <h2 class="text-2xl font-extrabold text-brand-ink flex items-center gap-2.5">
           <span class="w-10 h-10 rounded-2xl bg-brand-primary-soft text-brand-primary flex items-center justify-center">
             <i class="bi bi-calendar2-check-fill"></i>
           </span>
-          Agenda, To-Do &amp; Recordatorios
+          Agenda, Tablero &amp; Documentos
         </h2>
         <p class="text-xs text-gray-500 mt-1">
-          Organiza tareas pendientes, fechas del calendario, recordatorios y entregas en un solo lugar.
+          Calendario por horas y recurrencias, To-Do, Kanban drag-and-drop y notas por bloques vinculadas.
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <div class="inline-flex p-1 rounded-2xl bg-white border border-brand-border">
+        <div class="inline-flex flex-wrap p-1 rounded-2xl bg-white border border-brand-border">
           <button
             type="button"
             @click="vistaActiva = 'calendario'"
@@ -143,7 +169,7 @@ onBeforeUnmount(() => {
             class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer"
             :class="vistaActiva === 'lista' ? 'bg-brand-primary text-white' : 'text-gray-600'"
           >
-            <i class="bi bi-list-check mr-1"></i>To-Do List
+            <i class="bi bi-list-check mr-1"></i>To-Do
           </button>
           <button
             type="button"
@@ -152,6 +178,14 @@ onBeforeUnmount(() => {
             :class="vistaActiva === 'tablero' ? 'bg-brand-primary text-white' : 'text-gray-600'"
           >
             <i class="bi bi-kanban mr-1"></i>Tablero
+          </button>
+          <button
+            type="button"
+            @click="vistaActiva = 'documentos'"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer"
+            :class="vistaActiva === 'documentos' ? 'bg-brand-primary text-white' : 'text-gray-600'"
+          >
+            <i class="bi bi-journal-richtext mr-1"></i>Documentos ({{ documentos.length }})
           </button>
         </div>
 
@@ -186,10 +220,9 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Contenido principal -->
     <AgendaCalendarGrid
       v-if="vistaActiva === 'calendario'"
-      :tareas-por-fecha="tareasPorFecha"
+      :tareas="tareas"
       :pedidos-por-fecha="pedidosPorFecha"
       :selected-date="selectedDate"
       @select-date="selectedDate = $event"
@@ -200,6 +233,15 @@ onBeforeUnmount(() => {
       @delete-task="handleDelete"
     />
 
+    <AgendaDocumentsPanel
+      v-else-if="vistaActiva === 'documentos'"
+      :documentos="documentos"
+      :pedidos="pedidos"
+      :clientes="clientes"
+      @save-doc="handleSaveDoc"
+      @delete-doc="eliminarDocumento"
+    />
+
     <AgendaTodoList
       v-else
       :tareas="tareas"
@@ -208,6 +250,7 @@ onBeforeUnmount(() => {
       @edit-task="abrirEditar"
       @toggle-done="handleToggleDone"
       @change-status="cambiarEstadoTarea"
+      @toggle-checklist-item="toggleChecklistItem"
       @remove-date="handleRemoveDate"
       @delete-task="handleDelete"
     />
@@ -216,6 +259,7 @@ onBeforeUnmount(() => {
       :open="modalAbierto"
       :tarea="tareaEditando"
       :default-date="defaultModalDate"
+      :default-time="defaultModalTime"
       @close="modalAbierto = false"
       @save="guardarTarea"
     />

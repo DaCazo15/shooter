@@ -17,6 +17,61 @@ export function calcularRecordatorioAt(fecha, hora, minutosAntes) {
   return new Date(ms).toISOString()
 }
 
+export function expandirTareasEnRango(tareasList, startIso, endIso) {
+  const map = {}
+  const addToDate = (iso, item) => {
+    if (!map[iso]) map[iso] = []
+    map[iso].push(item)
+  }
+
+  const startMs = new Date(`${startIso}T00:00:00`).getTime()
+  const endMs = new Date(`${endIso}T00:00:00`).getTime()
+  if (Number.isNaN(startMs) || Number.isNaN(endMs)) return map
+
+  for (const t of tareasList || []) {
+    if (!t.fecha) continue
+    const rec = t.recurrencia || 'ninguna'
+    const baseDate = new Date(`${t.fecha}T00:00:00`)
+    if (Number.isNaN(baseDate.getTime())) continue
+
+    if (rec === 'ninguna') {
+      if (baseDate.getTime() >= startMs && baseDate.getTime() <= endMs) {
+        addToDate(t.fecha, t)
+      }
+      continue
+    }
+
+    const finMs = t.recurrenciaFin
+      ? Math.min(endMs, new Date(`${t.recurrenciaFin}T00:00:00`).getTime())
+      : endMs
+
+    const cursor = new Date(baseDate)
+    let safety = 0
+    while (cursor.getTime() <= finMs && safety < 400) {
+      safety += 1
+      if (cursor.getTime() >= startMs) {
+        const iso = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`
+        addToDate(iso, {
+          ...t,
+          fechaOcurrencia: iso,
+          esOcurrenciaVirtual: iso !== t.fecha
+        })
+      }
+      if (rec === 'diaria') {
+        cursor.setDate(cursor.getDate() + 1)
+      } else if (rec === 'semanal') {
+        cursor.setDate(cursor.getDate() + 7)
+      } else if (rec === 'mensual') {
+        cursor.setMonth(cursor.getMonth() + 1)
+      } else {
+        break
+      }
+    }
+  }
+
+  return map
+}
+
 const mapRowToTarea = (row = {}) => ({
   id: row.id,
   titulo: row.titulo || '',
@@ -26,6 +81,9 @@ const mapRowToTarea = (row = {}) => ({
   estado: row.estado || 'pendiente',
   prioridad: row.prioridad || 'media',
   etiqueta: row.etiqueta || 'general',
+  recurrencia: row.recurrencia || 'ninguna',
+  recurrenciaFin: row.recurrencia_fin ?? row.recurrenciaFin ?? '',
+  checklists: Array.isArray(row.checklists) ? row.checklists : [],
   recordatorioMinutos:
     row.recordatorio_minutos === null || row.recordatorio_minutos === undefined
       ? null
@@ -58,40 +116,41 @@ export function useAgenda() {
             titulo: 'Comprar perlas y broches dorados',
             descripcion: 'Revisar cotización en proveedor centro antes del mediodía.',
             fecha: hoy,
-            hora: '10:30',
+            hora: '10:00',
             estado: 'pendiente',
             prioridad: 'alta',
             etiqueta: 'compra',
+            recurrencia: 'semanal',
+            recurrenciaFin: '',
+            checklists: [
+              {
+                id: 'chk_1',
+                titulo: 'Materiales prioritarios',
+                items: [
+                  { id: 'i_1', texto: 'Perlas 6mm', hecho: true },
+                  { id: 'i_2', texto: 'Broches acero dorado', hecho: false }
+                ]
+              }
+            ],
             recordatorioMinutos: 15,
-            recordatorioAt: calcularRecordatorioAt(hoy, '10:30', 15),
+            recordatorioAt: calcularRecordatorioAt(hoy, '10:00', 15),
             notificado: false,
             createdAt: new Date().toISOString()
           },
           {
             id: 'demo_ag_2',
-            titulo: 'Publicar tarjeta de nueva colección en Instagram',
+            titulo: 'Publicar tarjeta en Instagram',
             descripcion: 'Crear pieza en Taller y enlazar el catálogo público.',
             fecha: manana,
             hora: '17:00',
             estado: 'en_curso',
             prioridad: 'media',
             etiqueta: 'contenido',
+            recurrencia: 'ninguna',
+            recurrenciaFin: '',
+            checklists: [],
             recordatorioMinutos: 60,
             recordatorioAt: calcularRecordatorioAt(manana, '17:00', 60),
-            notificado: false,
-            createdAt: new Date().toISOString()
-          },
-          {
-            id: 'demo_ag_3',
-            titulo: 'Actualizar precios de envío en calculadora',
-            descripcion: '',
-            fecha: '',
-            hora: '',
-            estado: 'pendiente',
-            prioridad: 'baja',
-            etiqueta: 'general',
-            recordatorioMinutos: null,
-            recordatorioAt: null,
             notificado: false,
             createdAt: new Date().toISOString()
           }
@@ -165,6 +224,9 @@ export function useAgenda() {
       estado: payload?.estado || 'pendiente',
       prioridad: payload?.prioridad || 'media',
       etiqueta: payload?.etiqueta || 'general',
+      recurrencia: fecha ? (payload?.recurrencia || 'ninguna') : 'ninguna',
+      recurrencia_fin: fecha && payload?.recurrenciaFin ? payload.recurrenciaFin : null,
+      checklists: Array.isArray(payload?.checklists) ? payload.checklists : [],
       recordatorio_minutos: recordatorioMinutos,
       recordatorio_at: recordatorioAt
     }
@@ -232,6 +294,9 @@ export function useAgenda() {
       ...(cambios.estado !== undefined ? { estado: cambios.estado } : {}),
       ...(cambios.prioridad !== undefined ? { prioridad: cambios.prioridad } : {}),
       ...(cambios.etiqueta !== undefined ? { etiqueta: cambios.etiqueta } : {}),
+      recurrencia: !fecha ? 'ninguna' : (cambios.recurrencia !== undefined ? cambios.recurrencia : actual.recurrencia),
+      recurrencia_fin: !fecha ? null : ((cambios.recurrenciaFin !== undefined ? cambios.recurrenciaFin : actual.recurrenciaFin) || null),
+      ...(cambios.checklists !== undefined ? { checklists: cambios.checklists } : {}),
       recordatorio_minutos: recordatorioMinutos,
       recordatorio_at: recordatorioAt
     }
@@ -272,8 +337,27 @@ export function useAgenda() {
     return actualizarTarea(id, { estado })
   }
 
+  const toggleChecklistItem = async (tareaId, checklistId, itemId) => {
+    const tarea = tareas.value.find(t => t.id === tareaId)
+    if (!tarea) return
+    const nextChecklists = (tarea.checklists || []).map(chk => {
+      if (chk.id !== checklistId) return chk
+      return {
+        ...chk,
+        items: (chk.items || []).map(it => (it.id === itemId ? { ...it, hecho: !it.hecho } : it))
+      }
+    })
+    return actualizarTarea(tareaId, { checklists: nextChecklists })
+  }
+
   const quitarFechaTarea = async (id) => {
-    return actualizarTarea(id, { fecha: '', hora: '', recordatorioMinutos: null })
+    return actualizarTarea(id, {
+      fecha: '',
+      hora: '',
+      recurrencia: 'ninguna',
+      recurrenciaFin: '',
+      recordatorioMinutos: null
+    })
   }
 
   const eliminarTarea = async (id) => {
@@ -317,6 +401,7 @@ export function useAgenda() {
     agregarTarea,
     actualizarTarea,
     cambiarEstadoTarea,
+    toggleChecklistItem,
     quitarFechaTarea,
     eliminarTarea
   }

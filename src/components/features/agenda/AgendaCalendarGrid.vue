@@ -1,9 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { DIAS_SEMANA_CORTOS, MESES_ES, AGENDA_PRIORIDADES } from './agendaConstants'
+import { DIAS_SEMANA_CORTOS, MESES_ES, HORAS_DIA, AGENDA_PRIORIDADES } from './agendaConstants'
+import { expandirTareasEnRango } from '../../../composables/useAgenda'
 
 const props = defineProps({
-  tareasPorFecha: { type: Object, default: () => ({}) },
+  tareas: { type: Array, default: () => [] },
   pedidosPorFecha: { type: Object, default: () => ({}) },
   selectedDate: { type: String, required: true }
 })
@@ -18,27 +19,90 @@ const emit = defineEmits([
 ])
 
 const todayIso = new Date().toISOString().slice(0, 10)
+const subVista = ref('mes') // 'mes' | 'semana' | 'dia'
 const cursorYear = ref(Number(props.selectedDate.slice(0, 4)) || new Date().getFullYear())
 const cursorMonth = ref((Number(props.selectedDate.slice(5, 7)) || new Date().getMonth() + 1) - 1)
 
+const toIso = (dt) =>
+  `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+
 const monthLabel = computed(() => `${MESES_ES[cursorMonth.value]} ${cursorYear.value}`)
 
-const prevMonth = () => {
-  if (cursorMonth.value === 0) {
-    cursorMonth.value = 11
-    cursorYear.value -= 1
-  } else {
-    cursorMonth.value -= 1
-  }
-}
+const calendarDays = computed(() => {
+  const firstDay = new Date(cursorYear.value, cursorMonth.value, 1)
+  const startOffset = (firstDay.getDay() + 6) % 7
+  const daysInMonth = new Date(cursorYear.value, cursorMonth.value + 1, 0).getDate()
+  const prevMonthDays = new Date(cursorYear.value, cursorMonth.value, 0).getDate()
 
-const nextMonth = () => {
-  if (cursorMonth.value === 11) {
-    cursorMonth.value = 0
-    cursorYear.value += 1
-  } else {
-    cursorMonth.value += 1
+  const cells = []
+  for (let i = startOffset - 1; i >= 0; i--) {
+    const d = prevMonthDays - i
+    const dt = new Date(cursorYear.value, cursorMonth.value - 1, d)
+    cells.push({ iso: toIso(dt), day: d, inMonth: false })
   }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dt = new Date(cursorYear.value, cursorMonth.value, d)
+    cells.push({ iso: toIso(dt), day: d, inMonth: true })
+  }
+  while (cells.length % 7 !== 0) {
+    const d = cells.length - (startOffset + daysInMonth) + 1
+    const dt = new Date(cursorYear.value, cursorMonth.value + 1, d)
+    cells.push({ iso: toIso(dt), day: d, inMonth: false })
+  }
+  return cells
+})
+
+const weekDays = computed(() => {
+  const base = new Date(`${props.selectedDate}T00:00:00`)
+  const offset = (base.getDay() + 6) % 7
+  const monday = new Date(base)
+  monday.setDate(base.getDate() - offset)
+
+  return Array.from({ length: 7 }, (_, i) => {
+    const dt = new Date(monday)
+    dt.setDate(monday.getDate() + i)
+    return {
+      iso: toIso(dt),
+      label: DIAS_SEMANA_CORTOS[i],
+      dayNum: dt.getDate()
+    }
+  })
+})
+
+const rangeStart = computed(() => {
+  if (subVista.value === 'semana') return weekDays.value[0]?.iso || todayIso
+  if (subVista.value === 'dia') return props.selectedDate
+  return calendarDays.value[0]?.iso || todayIso
+})
+
+const rangeEnd = computed(() => {
+  if (subVista.value === 'semana') return weekDays.value[6]?.iso || todayIso
+  if (subVista.value === 'dia') return props.selectedDate
+  return calendarDays.value[calendarDays.value.length - 1]?.iso || todayIso
+})
+
+const tareasPorFecha = computed(() =>
+  expandirTareasEnRango(props.tareas, rangeStart.value, rangeEnd.value)
+)
+
+const navegar = (dir) => {
+  if (subVista.value === 'mes') {
+    if (cursorMonth.value + dir < 0) {
+      cursorMonth.value = 11
+      cursorYear.value -= 1
+    } else if (cursorMonth.value + dir > 11) {
+      cursorMonth.value = 0
+      cursorYear.value += 1
+    } else {
+      cursorMonth.value += dir
+    }
+    return
+  }
+  const dt = new Date(`${props.selectedDate}T00:00:00`)
+  dt.setDate(dt.getDate() + (subVista.value === 'semana' ? dir * 7 : dir))
+  cursorYear.value = dt.getFullYear()
+  cursorMonth.value = dt.getMonth()
+  emit('select-date', toIso(dt))
 }
 
 const irHoy = () => {
@@ -48,143 +112,208 @@ const irHoy = () => {
   emit('select-date', todayIso)
 }
 
-const calendarDays = computed(() => {
-  const firstDay = new Date(cursorYear.value, cursorMonth.value, 1)
-  const startOffset = (firstDay.getDay() + 6) % 7 // Lunes = 0
-  const daysInMonth = new Date(cursorYear.value, cursorMonth.value + 1, 0).getDate()
-  const prevMonthDays = new Date(cursorYear.value, cursorMonth.value, 0).getDate()
-
-  const cells = []
-  for (let i = startOffset - 1; i >= 0; i--) {
-    const d = prevMonthDays - i
-    const dt = new Date(cursorYear.value, cursorMonth.value - 1, d)
-    cells.push({
-      iso: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
-      day: d,
-      inMonth: false
-    })
-  }
-  for (let d = 1; d <= daysInMonth; d++) {
-    const iso = `${cursorYear.value}-${String(cursorMonth.value + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
-    cells.push({ iso, day: d, inMonth: true })
-  }
-  while (cells.length % 7 !== 0) {
-    const d = cells.length - (startOffset + daysInMonth) + 1
-    const dt = new Date(cursorYear.value, cursorMonth.value + 1, d)
-    cells.push({
-      iso: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
-      day: d,
-      inMonth: false
-    })
-  }
-  return cells
-})
-
-const selectedTasks = computed(() => props.tareasPorFecha[props.selectedDate] || [])
+const selectedTasks = computed(() => tareasPorFecha.value[props.selectedDate] || [])
 const selectedOrders = computed(() => props.pedidosPorFecha[props.selectedDate] || [])
 
-const priorityDot = (prioridad) => {
-  return AGENDA_PRIORIDADES.find(p => p.id === prioridad)?.dotClass || 'bg-gray-400'
+const tasksForHour = (iso, hourStr) => {
+  const prefix = hourStr.slice(0, 2)
+  return (tareasPorFecha.value[iso] || []).filter(t => (t.hora || '09:00').startsWith(prefix))
 }
+
+const priorityDot = (prioridad) =>
+  AGENDA_PRIORIDADES.find(p => p.id === prioridad)?.dotClass || 'bg-gray-400'
 </script>
 
 <template>
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-    <!-- Cuadrícula del calendario -->
-    <div class="lg:col-span-7 bg-white rounded-3xl border border-brand-border p-4 sm:p-5 shadow-xs">
-      <div class="flex items-center justify-between gap-2 mb-4">
+    <!-- Panel izquierdo: Calendario Mensual / Semanal / Diario -->
+    <div class="lg:col-span-8 bg-white rounded-3xl border border-brand-border p-4 sm:p-5 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <button
             type="button"
-            @click="prevMonth"
-            aria-label="Mes anterior"
+            @click="navegar(-1)"
+            aria-label="Anterior"
             class="w-9 h-9 rounded-xl border border-brand-border hover:bg-brand-surface-alt flex items-center justify-center text-brand-ink transition cursor-pointer"
           >
             <i class="bi bi-chevron-left"></i>
           </button>
-          <h3 class="text-base sm:text-lg font-extrabold text-brand-ink min-w-36 text-center">
-            {{ monthLabel }}
+          <h3 class="text-sm sm:text-base font-extrabold text-brand-ink min-w-36 text-center">
+            {{ subVista === 'dia' ? selectedDate : monthLabel }}
           </h3>
           <button
             type="button"
-            @click="nextMonth"
-            aria-label="Mes siguiente"
+            @click="navegar(1)"
+            aria-label="Siguiente"
             class="w-9 h-9 rounded-xl border border-brand-border hover:bg-brand-surface-alt flex items-center justify-center text-brand-ink transition cursor-pointer"
           >
             <i class="bi bi-chevron-right"></i>
           </button>
+          <button
+            type="button"
+            @click="irHoy"
+            class="px-3 py-1.5 rounded-xl bg-brand-primary-soft text-brand-primary text-xs font-bold hover:bg-brand-primary hover:text-white transition cursor-pointer"
+          >
+            Hoy
+          </button>
         </div>
 
-        <button
-          type="button"
-          @click="irHoy"
-          class="px-3 py-1.5 rounded-xl bg-brand-primary-soft text-brand-primary text-xs font-bold hover:bg-brand-primary hover:text-white transition cursor-pointer"
-        >
-          Hoy
-        </button>
+        <!-- Selector Mes / Semana / Día -->
+        <div class="inline-flex p-1 rounded-xl bg-brand-surface border border-brand-border">
+          <button
+            v-for="v in [
+              { id: 'mes', label: 'Mes' },
+              { id: 'semana', label: 'Semana' },
+              { id: 'dia', label: 'Día (horas)' }
+            ]"
+            :key="v.id"
+            type="button"
+            @click="subVista = v.id"
+            class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer"
+            :class="subVista === v.id ? 'bg-brand-primary text-white' : 'text-gray-600'"
+          >
+            {{ v.label }}
+          </button>
+        </div>
       </div>
 
-      <div class="grid grid-cols-7 gap-1 mb-1">
+      <!-- Vista Mes -->
+      <template v-if="subVista === 'mes'">
+        <div class="grid grid-cols-7 gap-1 mb-1">
+          <div
+            v-for="dia in DIAS_SEMANA_CORTOS"
+            :key="dia"
+            class="text-center text-[11px] font-bold uppercase tracking-wider text-gray-400 py-1.5"
+          >
+            {{ dia }}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1.5">
+          <button
+            v-for="cell in calendarDays"
+            :key="cell.iso"
+            type="button"
+            @click="$emit('select-date', cell.iso)"
+            class="relative min-h-14 sm:min-h-18 p-1.5 rounded-2xl border text-left transition flex flex-col justify-between cursor-pointer"
+            :class="[
+              cell.iso === selectedDate
+                ? 'border-brand-primary bg-brand-primary-soft/60 ring-2 ring-brand-primary/25'
+                : cell.inMonth
+                  ? 'border-brand-border/70 bg-white hover:border-brand-primary/50 hover:bg-brand-surface'
+                  : 'border-transparent bg-brand-surface/50 text-gray-400'
+            ]"
+          >
+            <div class="flex items-center justify-between w-full">
+              <span
+                class="text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center"
+                :class="cell.iso === todayIso ? 'bg-brand-accent text-white' : ''"
+              >
+                {{ cell.day }}
+              </span>
+              <span
+                v-if="(pedidosPorFecha[cell.iso] || []).length > 0"
+                class="text-[9px] font-extrabold px-1 rounded bg-emerald-100 text-emerald-700"
+                title="Entregas programadas"
+              >
+                <i class="bi bi-bag-check-fill"></i>
+              </span>
+            </div>
+
+            <div class="flex flex-wrap gap-1 mt-1">
+              <span
+                v-for="(t, i) in (tareasPorFecha[cell.iso] || []).slice(0, 3)"
+                :key="`${t.id}_${i}`"
+                class="w-2 h-2 rounded-full"
+                :class="t.estado === 'completada' ? 'bg-emerald-500' : priorityDot(t.prioridad)"
+              ></span>
+              <span
+                v-if="(tareasPorFecha[cell.iso] || []).length > 3"
+                class="text-[9px] font-bold text-gray-500 leading-none"
+              >
+                +{{ (tareasPorFecha[cell.iso] || []).length - 3 }}
+              </span>
+            </div>
+          </button>
+        </div>
+      </template>
+
+      <!-- Vista Semanal por franjas horarias -->
+      <div v-else-if="subVista === 'semana'" class="overflow-x-auto">
+        <div class="min-w-150">
+          <div class="grid grid-cols-8 gap-1 border-b border-brand-border pb-2 mb-2">
+            <div class="text-[10px] font-bold text-gray-400 uppercase px-1">Hora</div>
+            <button
+              v-for="wd in weekDays"
+              :key="wd.iso"
+              type="button"
+              @click="$emit('select-date', wd.iso)"
+              class="p-1.5 rounded-xl text-center transition cursor-pointer"
+              :class="wd.iso === selectedDate ? 'bg-brand-primary text-white' : wd.iso === todayIso ? 'bg-brand-accent-soft text-brand-accent' : 'hover:bg-brand-surface'"
+            >
+              <span class="block text-[10px] font-bold uppercase">{{ wd.label }}</span>
+              <span class="text-xs font-extrabold">{{ wd.dayNum }}</span>
+            </button>
+          </div>
+
+          <div class="max-h-96 overflow-y-auto divide-y divide-brand-border/50">
+            <div v-for="hr in HORAS_DIA" :key="hr" class="grid grid-cols-8 gap-1 min-h-11 py-1">
+              <span class="text-[10px] font-mono text-gray-400 px-1 pt-1">{{ hr }}</span>
+              <div
+                v-for="wd in weekDays"
+                :key="`${wd.iso}_${hr}`"
+                @click="$emit('create-on-date', wd.iso, hr)"
+                class="rounded-lg p-1 hover:bg-brand-surface cursor-pointer space-y-1"
+              >
+                <div
+                  v-for="t in tasksForHour(wd.iso, hr)"
+                  :key="`${t.id}_${wd.iso}`"
+                  @click.stop="$emit('edit-task', t)"
+                  class="px-1.5 py-0.5 rounded bg-brand-primary-soft text-brand-primary text-[10px] font-bold truncate"
+                >
+                  <i v-if="t.recurrencia && t.recurrencia !== 'ninguna'" class="bi bi-arrow-repeat mr-0.5"></i>
+                  {{ t.titulo }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista Diaria por franjas horarias -->
+      <div v-else class="max-h-104 overflow-y-auto divide-y divide-brand-border/60">
         <div
-          v-for="dia in DIAS_SEMANA_CORTOS"
-          :key="dia"
-          class="text-center text-[11px] font-bold uppercase tracking-wider text-gray-400 py-1.5"
+          v-for="hr in HORAS_DIA"
+          :key="`day_${hr}`"
+          class="flex items-stretch gap-3 py-2 hover:bg-brand-surface/50 px-2 rounded-xl"
         >
-          {{ dia }}
+          <span class="w-12 text-xs font-mono font-bold text-gray-400 pt-1 shrink-0">{{ hr }}</span>
+          <div
+            class="flex-1 min-h-9 flex flex-wrap items-center gap-2 cursor-pointer"
+            @click="$emit('create-on-date', selectedDate, hr)"
+          >
+            <div
+              v-for="t in tasksForHour(selectedDate, hr)"
+              :key="`d_${t.id}`"
+              @click.stop="$emit('edit-task', t)"
+              class="px-3 py-1.5 rounded-xl bg-brand-primary text-white text-xs font-bold flex items-center gap-2 shadow-xs"
+            >
+              <i v-if="t.recurrencia && t.recurrencia !== 'ninguna'" class="bi bi-arrow-repeat"></i>
+              <span>{{ t.hora || hr }} · {{ t.titulo }}</span>
+            </div>
+            <span
+              v-if="tasksForHour(selectedDate, hr).length === 0"
+              class="text-[11px] text-gray-300 hover:text-brand-primary"
+            >
+              + Agendar a las {{ hr }}
+            </span>
+          </div>
         </div>
-      </div>
-
-      <div class="grid grid-cols-7 gap-1.5">
-        <button
-          v-for="cell in calendarDays"
-          :key="cell.iso"
-          type="button"
-          @click="$emit('select-date', cell.iso)"
-          class="relative min-h-14 sm:min-h-18 p-1.5 rounded-2xl border text-left transition flex flex-col justify-between cursor-pointer"
-          :class="[
-            cell.iso === selectedDate
-              ? 'border-brand-primary bg-brand-primary-soft/60 ring-2 ring-brand-primary/25'
-              : cell.inMonth
-                ? 'border-brand-border/70 bg-white hover:border-brand-primary/50 hover:bg-brand-surface'
-                : 'border-transparent bg-brand-surface/50 text-gray-400'
-          ]"
-        >
-          <div class="flex items-center justify-between w-full">
-            <span
-              class="text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center"
-              :class="cell.iso === todayIso ? 'bg-brand-accent text-white' : ''"
-            >
-              {{ cell.day }}
-            </span>
-            <span
-              v-if="(pedidosPorFecha[cell.iso] || []).length > 0"
-              class="text-[9px] font-extrabold px-1 rounded bg-emerald-100 text-emerald-700"
-              title="Entregas programadas"
-            >
-              <i class="bi bi-bag-check-fill"></i>
-            </span>
-          </div>
-
-          <div class="flex flex-wrap gap-1 mt-1">
-            <span
-              v-for="t in (tareasPorFecha[cell.iso] || []).slice(0, 3)"
-              :key="t.id"
-              class="w-2 h-2 rounded-full"
-              :class="t.estado === 'completada' ? 'bg-emerald-500' : priorityDot(t.prioridad)"
-            ></span>
-            <span
-              v-if="(tareasPorFecha[cell.iso] || []).length > 3"
-              class="text-[9px] font-bold text-gray-500 leading-none"
-            >
-              +{{ (tareasPorFecha[cell.iso] || []).length - 3 }}
-            </span>
-          </div>
-        </button>
       </div>
     </div>
 
     <!-- Detalle del día seleccionado -->
-    <div class="lg:col-span-5 bg-white rounded-3xl border border-brand-border p-4 sm:p-5 shadow-xs flex flex-col">
+    <div class="lg:col-span-4 bg-white rounded-3xl border border-brand-border p-4 sm:p-5 shadow-xs flex flex-col">
       <div class="flex items-center justify-between gap-2 pb-3 border-b border-brand-border">
         <div>
           <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Agenda del día</p>
@@ -192,16 +321,15 @@ const priorityDot = (prioridad) => {
         </div>
         <button
           type="button"
-          @click="$emit('create-on-date', selectedDate)"
+          @click="$emit('create-on-date', selectedDate, '09:00')"
           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold transition cursor-pointer"
         >
           <i class="bi bi-plus-lg"></i>
-          <span>Agendar aquí</span>
+          <span>Agendar</span>
         </button>
       </div>
 
       <div class="mt-4 space-y-3 flex-1 overflow-y-auto max-h-104">
-        <!-- Entregas de pedidos vinculadas -->
         <div
           v-for="ped in selectedOrders"
           :key="`ped_${ped.id}`"
@@ -214,15 +342,11 @@ const priorityDot = (prioridad) => {
             </p>
             <p class="text-[11px] text-emerald-700 truncate">{{ ped.descripcion }}</p>
           </div>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-emerald-700 border border-emerald-200">
-            Pedido
-          </span>
         </div>
 
-        <!-- Tareas y recordatorios de la fecha -->
         <div
-          v-for="tarea in selectedTasks"
-          :key="tarea.id"
+          v-for="(tarea, idx) in selectedTasks"
+          :key="`${tarea.id}_${idx}`"
           class="p-3 rounded-2xl border border-brand-border bg-brand-surface/60 hover:bg-brand-surface transition space-y-2"
         >
           <div class="flex items-start gap-2.5">
@@ -233,7 +357,6 @@ const priorityDot = (prioridad) => {
               :class="tarea.estado === 'completada'
                 ? 'bg-emerald-600 border-emerald-600 text-white'
                 : 'border-gray-300 bg-white hover:border-brand-primary'"
-              :aria-label="tarea.estado === 'completada' ? 'Reabrir tarea' : 'Completar tarea'"
             >
               <i v-if="tarea.estado === 'completada'" class="bi bi-check text-xs"></i>
             </button>
@@ -245,15 +368,13 @@ const priorityDot = (prioridad) => {
               >
                 {{ tarea.titulo }}
               </p>
-              <p v-if="tarea.descripcion" class="text-[11px] text-gray-500 mt-0.5">
-                {{ tarea.descripcion }}
-              </p>
-              <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[10px] font-bold text-gray-500">
-                <span v-if="tarea.hora" class="inline-flex items-center gap-1">
-                  <i class="bi bi-clock"></i> {{ tarea.hora }}
+              <div class="flex flex-wrap items-center gap-2 mt-1 text-[10px] font-bold text-gray-500">
+                <span v-if="tarea.hora"><i class="bi bi-clock"></i> {{ tarea.hora }}</span>
+                <span v-if="tarea.recurrencia && tarea.recurrencia !== 'ninguna'" class="text-brand-primary">
+                  <i class="bi bi-arrow-repeat"></i> {{ tarea.recurrencia }}
                 </span>
-                <span v-if="tarea.recordatorioAt" class="inline-flex items-center gap-1 text-brand-accent">
-                  <i class="bi bi-bell-fill"></i> Con recordatorio
+                <span v-if="tarea.recordatorioAt" class="text-brand-accent">
+                  <i class="bi bi-bell-fill"></i> Alerta
                 </span>
               </div>
             </div>
@@ -263,10 +384,9 @@ const priorityDot = (prioridad) => {
             <button
               type="button"
               @click="$emit('remove-date', tarea.id)"
-              class="text-[11px] font-bold text-amber-700 hover:text-amber-900 px-2 py-1 rounded-lg hover:bg-amber-50 transition cursor-pointer"
-              title="Quitar fecha del calendario y mover al listado general"
+              class="text-[11px] font-bold text-amber-700 hover:bg-amber-50 px-2 py-1 rounded-lg cursor-pointer"
             >
-              <i class="bi bi-calendar-x mr-1"></i>Quitar fecha
+              Quitar fecha
             </button>
             <button
               type="button"
@@ -290,7 +410,7 @@ const priorityDot = (prioridad) => {
           class="py-10 text-center text-gray-400"
         >
           <i class="bi bi-calendar2-week text-3xl block mb-2"></i>
-          <p class="text-xs font-semibold">No hay actividades para esta fecha.</p>
+          <p class="text-xs font-semibold">Sin actividades para esta fecha.</p>
         </div>
       </div>
     </div>
