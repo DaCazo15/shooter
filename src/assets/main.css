@@ -1,26 +1,49 @@
 @import "tailwindcss";
 @import "bootstrap-icons/font/bootstrap-icons.css";
 
-@layer base {
-  :root {
-    --brand-plum: #1F1824;
-    --brand-plum-light: #2D2334;
-    --brand-rose: #9E5A78;
-    --brand-rose-hover: #864662;
-    --brand-rose-soft: #F4E8EE;
-    --brand-mauve: #D99FB4;
-    --brand-champagne: #F7EFE9;
-    --brand-champagne-dark: #EADCD2;
-    --brand-surface: #FAF8F6;
-    --brand-border: #EADBDE;
-    --brand-emerald: #2D6A4F;
-    --brand-gold: #C5A059;
-  }
+@theme {
+  /* =====================================================================
+   * Dashboard & App Core — Craft-Tech Limpio: Papel, Tinta & Bosque
+   * Cambiar un token aquí actualiza toda la plataforma administrativa.
+   * ===================================================================== */
+  --color-brand-ink: #18181B;
+  --color-brand-ink-soft: #27272A;
+  --color-brand-ink-border: #3F3F46;
 
+  --color-brand-primary: #2D5A4C;
+  --color-brand-primary-hover: #23473C;
+  --color-brand-primary-soft: #EBF3F0;
+  --color-brand-primary-light: #A7C7BC;
+
+  --color-brand-accent: #C96A3B;
+  --color-brand-accent-soft: #FDF2EC;
+
+  --color-brand-surface: #F9F9F6;
+  --color-brand-surface-alt: #F2F1EC;
+  --color-brand-border: #E5E5DF;
+  --color-brand-gold: #C5A059;
+
+  /* =====================================================================
+   * Tienda Pública & Vitrina — Tokens dinámicos sobrescritos por tema
+   * PublicWebView y PublicLinktreeView inyectan el preset seleccionado.
+   * ===================================================================== */
+  --color-store-bg: #F9F9F6;
+  --color-store-surface: #FFFFFF;
+  --color-store-surface-alt: #F2F1EC;
+  --color-store-ink: #18181B;
+  --color-store-ink-soft: #27272A;
+  --color-store-primary: #2D5A4C;
+  --color-store-primary-hover: #23473C;
+  --color-store-primary-soft: #EBF3F0;
+  --color-store-primary-light: #A7C7BC;
+  --color-store-border: #E5E5DF;
+}
+
+@layer base {
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: var(--brand-surface);
-    color: var(--brand-plum);
+    background-color: var(--color-brand-surface);
+    color: var(--color-brand-ink);
     margin: 0;
     padding: 0;
   }
@@ -28,21 +51,28 @@
   .font-serif-title {
     font-family: 'Playfair Display', Georgia, serif;
   }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
 
-/* Custom Scrollbar for sleek corporate vibe */
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1ebeb;
+  background: var(--color-brand-surface-alt);
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbb4bc;
+  background: #C4C4BC;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9E5A78;
+  background: var(--color-brand-primary);
 }
-
