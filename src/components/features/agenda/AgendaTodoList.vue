@@ -1,0 +1,269 @@
+<script setup>
+import { ref, computed } from 'vue'
+import { AGENDA_ESTADOS, AGENDA_ETIQUETAS, AGENDA_PRIORIDADES } from './agendaConstants'
+
+const props = defineProps({
+  tareas: { type: Array, default: () => [] },
+  modoTablero: { type: Boolean, default: false }
+})
+
+const emit = defineEmits([
+  'quick-add',
+  'edit-task',
+  'toggle-done',
+  'change-status',
+  'remove-date',
+  'delete-task'
+])
+
+const quickTitle = ref('')
+const filtroEstado = ref('todas')
+const filtroEtiqueta = ref('todas')
+
+const submitQuick = () => {
+  const titulo = quickTitle.value.trim()
+  if (!titulo) return
+  emit('quick-add', titulo)
+  quickTitle.value = ''
+}
+
+const tareasFiltradas = computed(() => {
+  return props.tareas.filter(t => {
+    if (!props.modoTablero && filtroEstado.value !== 'todas' && t.estado !== filtroEstado.value) {
+      return false
+    }
+    if (filtroEtiqueta.value !== 'todas' && t.etiqueta !== filtroEtiqueta.value) {
+      return false
+    }
+    return true
+  })
+})
+
+const prioridadMeta = (id) =>
+  AGENDA_PRIORIDADES.find(p => p.id === id) || AGENDA_PRIORIDADES[1]
+
+const etiquetaMeta = (id) =>
+  AGENDA_ETIQUETAS.find(e => e.id === id) || AGENDA_ETIQUETAS[0]
+</script>
+
+<template>
+  <div class="space-y-4">
+    <!-- Barra rápida tipo Notion / To-Do -->
+    <form
+      @submit.prevent="submitQuick"
+      class="bg-white rounded-2xl border border-brand-border p-2.5 flex items-center gap-2 shadow-xs"
+    >
+      <i class="bi bi-plus-circle-fill text-brand-primary text-lg pl-2"></i>
+      <input
+        v-model="quickTitle"
+        type="text"
+        placeholder="Agregar tarea rápida al To-Do list... (Enter para guardar)"
+        class="flex-1 bg-transparent text-sm text-brand-ink placeholder:text-gray-400 focus:outline-none py-1.5"
+      />
+      <button
+        type="submit"
+        class="px-4 py-2 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold transition cursor-pointer"
+      >
+        Añadir
+      </button>
+    </form>
+
+    <!-- Filtros -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div v-if="!modoTablero" class="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          @click="filtroEstado = 'todas'"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer"
+          :class="filtroEstado === 'todas' ? 'bg-brand-ink text-white' : 'bg-white border border-brand-border text-gray-600'"
+        >
+          Todas ({{ tareas.length }})
+        </button>
+        <button
+          v-for="est in AGENDA_ESTADOS"
+          :key="est.id"
+          type="button"
+          @click="filtroEstado = est.id"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer"
+          :class="filtroEstado === est.id ? 'bg-brand-primary text-white' : 'bg-white border border-brand-border text-gray-600'"
+        >
+          {{ est.label }}
+        </button>
+      </div>
+
+      <select
+        v-model="filtroEtiqueta"
+        aria-label="Filtrar por etiqueta"
+        class="px-3 py-1.5 rounded-xl bg-white border border-brand-border text-xs font-bold text-brand-ink focus:outline-none"
+      >
+        <option value="todas">Todas las etiquetas</option>
+        <option v-for="et in AGENDA_ETIQUETAS" :key="et.id" :value="et.id">
+          {{ et.label }}
+        </option>
+      </select>
+    </div>
+
+    <!-- Vista Tablero Kanban (tipo Trello) -->
+    <div v-if="modoTablero" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div
+        v-for="col in AGENDA_ESTADOS"
+        :key="col.id"
+        class="bg-white rounded-3xl border border-brand-border p-4 flex flex-col gap-3"
+      >
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold" :class="col.badgeClass">
+            {{ col.label }}
+          </span>
+          <span class="text-xs font-bold text-gray-400">
+            {{ tareasFiltradas.filter(t => t.estado === col.id).length }}
+          </span>
+        </div>
+
+        <div class="space-y-2.5">
+          <div
+            v-for="tarea in tareasFiltradas.filter(t => t.estado === col.id)"
+            :key="tarea.id"
+            class="p-3 rounded-2xl border border-brand-border bg-brand-surface/70 space-y-2"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-extrabold text-brand-ink">{{ tarea.titulo }}</p>
+              <span
+                class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
+                :class="prioridadMeta(tarea.prioridad).badgeClass"
+              >
+                {{ prioridadMeta(tarea.prioridad).label }}
+              </span>
+            </div>
+            <p v-if="tarea.descripcion" class="text-[11px] text-gray-500 line-clamp-2">
+              {{ tarea.descripcion }}
+            </p>
+            <div class="flex flex-wrap items-center gap-2 text-[10px] font-bold text-gray-500">
+              <span v-if="tarea.fecha" class="inline-flex items-center gap-1 text-brand-primary">
+                <i class="bi bi-calendar-event"></i> {{ tarea.fecha }} {{ tarea.hora }}
+              </span>
+              <span v-if="tarea.recordatorioAt" class="inline-flex items-center gap-1 text-brand-accent">
+                <i class="bi bi-bell-fill"></i> Alerta
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-1 pt-2 border-t border-brand-border/60">
+              <select
+                :value="tarea.estado"
+                @change="$emit('change-status', tarea.id, $event.target.value)"
+                class="text-[10px] font-bold bg-white border border-brand-border rounded-lg px-2 py-1"
+              >
+                <option v-for="opt in AGENDA_ESTADOS" :key="opt.id" :value="opt.id">
+                  {{ opt.label }}
+                </option>
+              </select>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  @click="$emit('edit-task', tarea)"
+                  class="text-[11px] font-bold text-brand-primary hover:underline cursor-pointer"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  @click="$emit('delete-task', tarea.id)"
+                  class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vista Lista To-Do -->
+    <div v-else class="bg-white rounded-3xl border border-brand-border divide-y divide-brand-border overflow-hidden">
+      <div
+        v-for="tarea in tareasFiltradas"
+        :key="tarea.id"
+        class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-brand-surface/50 transition"
+      >
+        <div class="flex items-start gap-3 min-w-0">
+          <button
+            type="button"
+            @click="$emit('toggle-done', tarea)"
+            class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition cursor-pointer"
+            :class="tarea.estado === 'completada'
+              ? 'bg-emerald-600 border-emerald-600 text-white'
+              : 'border-gray-300 bg-white hover:border-brand-primary'"
+          >
+            <i v-if="tarea.estado === 'completada'" class="bi bi-check text-xs"></i>
+          </button>
+
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <p
+                class="text-sm font-bold text-brand-ink"
+                :class="tarea.estado === 'completada' ? 'line-through text-gray-400' : ''"
+              >
+                {{ tarea.titulo }}
+              </p>
+              <span
+                class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                :class="prioridadMeta(tarea.prioridad).badgeClass"
+              >
+                {{ prioridadMeta(tarea.prioridad).label }}
+              </span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-surface-alt text-gray-600">
+                <i :class="['bi', etiquetaMeta(tarea.etiqueta).icon]"></i>
+                {{ etiquetaMeta(tarea.etiqueta).label }}
+              </span>
+            </div>
+
+            <p v-if="tarea.descripcion" class="text-xs text-gray-500 mt-1">
+              {{ tarea.descripcion }}
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] font-semibold text-gray-500">
+              <span v-if="tarea.fecha" class="inline-flex items-center gap-1 text-brand-primary">
+                <i class="bi bi-calendar3"></i> {{ tarea.fecha }}{{ tarea.hora ? ` · ${tarea.hora}` : '' }}
+              </span>
+              <span v-else class="text-gray-400">Sin fecha en calendario</span>
+              <span v-if="tarea.recordatorioAt" class="inline-flex items-center gap-1 text-brand-accent">
+                <i class="bi bi-bell-fill"></i> Recordatorio activo
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+          <button
+            v-if="tarea.fecha"
+            type="button"
+            @click="$emit('remove-date', tarea.id)"
+            class="px-2.5 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-[11px] font-bold hover:bg-amber-100 transition cursor-pointer"
+            title="Quitar fecha asignada"
+          >
+            <i class="bi bi-calendar-x mr-1"></i>Quitar fecha
+          </button>
+          <button
+            type="button"
+            @click="$emit('edit-task', tarea)"
+            class="px-2.5 py-1.5 rounded-xl border border-brand-border text-xs font-bold text-brand-ink hover:bg-brand-surface-alt transition cursor-pointer"
+          >
+            Editar
+          </button>
+          <button
+            type="button"
+            @click="$emit('delete-task', tarea.id)"
+            class="p-2 rounded-xl text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+            aria-label="Eliminar tarea"
+          >
+            <i class="bi bi-trash"></i>
+          </button>
+        </div>
+      </div>
+
+      <div v-if="tareasFiltradas.length === 0" class="p-10 text-center text-gray-400">
+        <i class="bi bi-check2-square text-3xl block mb-2"></i>
+        <p class="text-xs font-semibold">No hay tareas con este filtro. ¡Agrega una arriba!</p>
+      </div>
+    </div>
+  </div>
+</template>

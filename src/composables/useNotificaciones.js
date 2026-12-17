@@ -180,6 +180,49 @@ export function useNotificaciones() {
     }
   }
 
+  const hashNumericId = (raw) =>
+    Math.abs(
+      String(raw || 'wanter')
+        .split('')
+        .reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) | 0, 7)
+    ) % 2147483647 || 1
+
+  const programarRecordatorioAgenda = async (tarea) => {
+    if (!tarea?.recordatorioAt) return
+    try {
+      const targetDate = new Date(tarea.recordatorioAt)
+      if (Number.isNaN(targetDate.getTime()) || targetDate.getTime() <= Date.now()) return
+
+      if (isNativeMobile()) {
+        const perm = await LocalNotifications.checkPermissions()
+        if (perm.display !== 'granted') return
+        await LocalNotifications.schedule({
+          notifications: [
+            {
+              id: hashNumericId(`agenda_${tarea.id || tarea.titulo}`),
+              title: `Recordatorio: ${tarea.titulo}`,
+              body: tarea.descripcion || `Programado para ${tarea.fecha || 'hoy'}${tarea.hora ? ` a las ${tarea.hora}` : ''}.`,
+              schedule: { at: targetDate }
+            }
+          ]
+        })
+      }
+    } catch (err) {
+      console.warn('No se pudo programar recordatorio de agenda:', err.message)
+    }
+  }
+
+  const cancelarRecordatorioAgenda = async (tareaId) => {
+    if (!tareaId || !isNativeMobile()) return
+    try {
+      await LocalNotifications.cancel?.({
+        notifications: [{ id: hashNumericId(`agenda_${tareaId}`) }]
+      })
+    } catch (err) {
+      console.warn('No se pudo cancelar recordatorio de agenda:', err.message)
+    }
+  }
+
   const cargarNotificaciones = async (uid) => {
     if (!supabase || !UUID_REGEX.test(uid)) {
       if (DEMO_MODE && notificaciones.value.length === 0) {
@@ -344,6 +387,8 @@ export function useNotificaciones() {
     solicitarPermisoNotificaciones,
     registrarPushSiAutorizado,
     programarRecordatorioEntrega,
+    programarRecordatorioAgenda,
+    cancelarRecordatorioAgenda,
     iniciarEscuchaNotificaciones,
     detenerEscucha,
     marcarComoLeida,
