@@ -1,6 +1,8 @@
 <script setup>
-import { onMounted, nextTick } from 'vue'
-import { useWhatsApp } from '../../composable/useWhatsApp'
+import { onMounted, nextTick, computed } from 'vue'
+import { useWhatsApp } from '../../composables/useWhatsApp'
+import { useCmdStore } from '../../stores/cmdStore'
+import { getStoreTheme } from '../../config/storeThemes'
 import gsap from 'gsap'
 
 defineProps({
@@ -10,7 +12,9 @@ defineProps({
   }
 })
 
+const cmdStore = useCmdStore()
 const { contactarWhatsApp } = useWhatsApp()
+const heroOverlay = computed(() => getStoreTheme(cmdStore.temaId).colors.heroOverlay)
 
 onMounted(() => {
   nextTick(() => {
@@ -45,13 +49,13 @@ onMounted(() => {
     v-if="bloque && bloque.activo"
     class="relative py-20 sm:py-28 px-4 sm:px-6 overflow-hidden flex items-center justify-center text-center text-white"
     :style="{
-      backgroundImage: `linear-gradient(rgba(31, 24, 36, 0.72), rgba(31, 24, 36, 0.78)), url(${bloque.contenido.imagenFondo})`,
+      backgroundImage: `linear-gradient(${heroOverlay}, ${heroOverlay}), url(${bloque.contenido.imagenFondo})`,
       backgroundSize: 'cover',
       backgroundPosition: 'center'
     }"
   >
     <div class="max-w-3xl mx-auto space-y-6 relative z-10">
-      <span class="px-3.5 py-1 rounded-full bg-[#FAF8F6]/15 backdrop-blur-md text-[#D99FB4] text-xs uppercase font-bold tracking-widest border border-[#FAF8F6]/20">
+      <span class="px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-store-primary-light text-xs uppercase font-bold tracking-widest border border-white/20">
         Colección Oficial &amp; Confección 
       </span>
       <h1 class="gsap-hero-title text-3xl sm:text-5xl lg:text-6xl font-serif-title font-bold leading-tight">
@@ -63,7 +67,7 @@ onMounted(() => {
       <div class="gsap-hero-btn flex flex-wrap justify-center items-center gap-4 pt-4">
         <a
           href="#catalogo"
-          class="px-7 py-3.5 bg-[#9E5A78] hover:bg-[#864662] text-white font-bold text-xs rounded-full shadow-lg hover:shadow-xl transition transform hover:-translate-y-0.5"
+          class="px-7 py-3.5 bg-store-primary hover:bg-store-primary-hover text-white font-bold text-xs rounded-full shadow-lg hover:shadow-xl transition transform hover:-translate-y-0.5"
         >
           {{ bloque.contenido.textoBoton || 'Explorar Colección' }}
         </a>

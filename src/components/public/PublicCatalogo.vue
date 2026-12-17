@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { useCatalogo } from '../../composable/useCatalogo'
-import { useWhatsApp } from '../../composable/useWhatsApp'
+import { useCatalogo } from '../../composables/useCatalogo'
+import { useWhatsApp } from '../../composables/useWhatsApp'
 import gsap from 'gsap'
 
 const props = defineProps({
@@ -67,7 +67,7 @@ defineExpose({ detenerEscucha })
 <template>
   <section v-if="bloque && bloque.activo" id="catalogo" class="max-w-6xl mx-auto px-4 sm:px-6 py-16 w-full">
     <div class="text-center max-w-2xl mx-auto mb-10 space-y-2">
-      <h2 class="text-2xl sm:text-3xl font-serif-title font-bold text-[#1F1824]">
+      <h2 class="text-2xl sm:text-3xl font-serif-title font-bold text-store-ink">
         {{ bloque.contenido.titulo || 'Catálogo de Productos' }}
       </h2>
       <p class="text-xs text-gray-500">Selecciona el producto que deseas y contáctanos directamente por WhatsApp para concretar tu pedido.</p>
@@ -83,7 +83,7 @@ defineExpose({ detenerEscucha })
           v-model="busqueda"
           type="text"
           placeholder="Buscar por nombre de producto..."
-          class="w-full pl-10 pr-4 py-2.5 bg-white border border-[#EADBDE] rounded-full text-xs text-[#1F1824] placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#9E5A78]"
+          class="w-full pl-10 pr-4 py-2.5 bg-store-surface border border-store-border rounded-full text-xs text-store-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-store-primary"
         />
       </div>
 
@@ -93,7 +93,7 @@ defineExpose({ detenerEscucha })
           :key="cat"
           @click="categoriaSeleccionada = cat"
           class="px-4 py-1.5 rounded-full text-xs font-semibold transition"
-          :class="categoriaSeleccionada === cat ? 'bg-[#9E5A78] text-white shadow-sm' : 'bg-white text-gray-600 border border-[#EADBDE] hover:bg-[#F7EFE9]'"
+          :class="categoriaSeleccionada === cat ? 'bg-store-primary text-white shadow-sm' : 'bg-store-surface text-gray-600 border border-store-border hover:bg-store-surface-alt'"
         >
           {{ cat }}
         </button>
@@ -101,17 +101,17 @@ defineExpose({ detenerEscucha })
     </div>
 
     <!-- Estado Vacío -->
-    <div v-if="listaProductos.length === 0" class="text-center py-16 bg-white rounded-3xl border border-dashed border-[#EADBDE] p-8 space-y-3">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-[#F7EFE9] text-[#9E5A78] flex items-center justify-center text-2xl">
+    <div v-if="listaProductos.length === 0" class="text-center py-16 bg-store-surface rounded-3xl border border-dashed border-store-border p-8 space-y-3">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-store-surface-alt text-store-primary flex items-center justify-center text-2xl">
         <i class="bi bi-bag"></i>
       </div>
-      <h3 class="font-bold text-sm text-[#1F1824]">Próximamente nuevas creaciones</h3>
+      <h3 class="font-bold text-sm text-store-ink">Próximamente nuevas creaciones</h3>
       <p class="text-xs text-gray-500 max-w-sm mx-auto">
         Estamos preparando piezas exclusivas para nuestro catálogo. Puedes consultarnos vía WhatsApp para pedidos bajo encargo.
       </p>
       <button
         @click="contactarWhatsApp()"
-        class="mt-2 px-5 py-2 bg-[#9E5A78] text-white text-xs font-bold rounded-xl shadow-xs hover:bg-[#864662] transition inline-flex items-center gap-1.5"
+        class="mt-2 px-5 py-2 bg-store-primary text-white text-xs font-bold rounded-xl shadow-xs hover:bg-store-primary-hover transition inline-flex items-center gap-1.5"
       >
         <i class="bi bi-whatsapp"></i>
         <span>Consultar por WhatsApp</span>
@@ -123,7 +123,7 @@ defineExpose({ detenerEscucha })
       <div
         v-for="prod in listaProductos"
         :key="prod.id"
-        class="gsap-card bg-white rounded-2xl border border-[#EADBDE] shadow-xs overflow-hidden hover:shadow-md transition duration-200 flex flex-col group"
+        class="gsap-card bg-store-surface rounded-2xl border border-store-border shadow-xs overflow-hidden hover:shadow-md transition duration-200 flex flex-col group"
       >
         <div class="h-48 overflow-hidden relative bg-gray-100">
           <img
@@ -132,18 +132,18 @@ defineExpose({ detenerEscucha })
             :alt="prod.titulo"
             class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
           />
-          <div v-else class="w-full h-full bg-[#FAF8F6] flex flex-col items-center justify-center text-gray-400">
+          <div v-else class="w-full h-full bg-store-bg flex flex-col items-center justify-center text-gray-400">
             <i class="bi bi-image text-3xl text-gray-300"></i>
-            <span class="text-[11px] mt-1">Pandibuy Atelier</span>
+            <span class="text-[11px] mt-1">Wanter Atelier</span>
           </div>
-          <span class="absolute top-2.5 right-2.5 px-2.5 py-1 bg-white/90 backdrop-blur-sm text-[10px] font-bold text-[#9E5A78] rounded-full shadow-xs">
+          <span class="absolute top-2.5 right-2.5 px-2.5 py-1 bg-white/90 backdrop-blur-sm text-[10px] font-bold text-store-primary rounded-full shadow-xs">
             {{ prod.categoria || 'Colección' }}
           </span>
         </div>
 
         <div class="p-4 flex-1 flex flex-col justify-between">
           <div>
-            <h3 class="font-bold text-sm text-[#1F1824] group-hover:text-[#9E5A78] transition">
+            <h3 class="font-bold text-sm text-store-ink group-hover:text-store-primary transition">
               {{ prod.titulo }}
             </h3>
             <p class="text-xs text-gray-500 mt-1 line-clamp-2 leading-relaxed">
@@ -151,13 +151,13 @@ defineExpose({ detenerEscucha })
             </p>
           </div>
 
-          <div class="pt-4 border-t border-[#FAF8F6] mt-4 flex items-center justify-between">
-            <span class="text-lg font-black text-[#1F1824]">
+          <div class="pt-4 border-t border-store-bg mt-4 flex items-center justify-between">
+            <span class="text-lg font-black text-store-ink">
               ${{ Number(prod.precio || 0).toFixed(2) }}
             </span>
             <button
               @click="contactarWhatsApp(prod)"
-              class="px-3.5 py-1.5 bg-[#9E5A78] hover:bg-[#864662] text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-sm"
+              class="px-3.5 py-1.5 bg-store-primary hover:bg-store-primary-hover text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-sm"
             >
               <i class="bi bi-bag-plus"></i> Pedir
             </button>

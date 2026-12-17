@@ -3,10 +3,15 @@ import { onMounted, computed, nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useCmdStore } from '../../stores/cmdStore'
 import { getHostnameSubdomain } from '../../utils/subdomain'
+import { getStoreTheme, getStoreThemeCssVars } from '../../config/storeThemes'
+import { DEFAULT_AVATAR_URL } from '../../utils/constants'
 import gsap from 'gsap'
 
 const route = useRoute()
 const cmdStore = useCmdStore()
+
+const storeTheme = computed(() => getStoreTheme(cmdStore.temaId))
+const storeThemeVars = computed(() => getStoreThemeCssVars(cmdStore.temaId))
 
 const enlacesActivos = computed(() => {
   if (!cmdStore.linktree?.enlaces) return []
@@ -37,7 +42,7 @@ const animarEntrada = () => {
 }
 
 const cargarLinktree = async () => {
-  const sub = route.params.subdominio || getHostnameSubdomain() || 'pandibuy'
+  const sub = route.params.subdominio || getHostnameSubdomain() || 'wanter'
   if (sub) {
     await cmdStore.cargarDeFirestore(sub)
   }
@@ -74,7 +79,7 @@ const getUrlDestino = (url) => {
 <template>
   <div
     class="min-h-screen flex flex-col items-center justify-between p-6 antialiased transition-colors duration-300"
-    :style="{ backgroundColor: cmdStore.linktree?.colorFondo || '#1F1824' }"
+    :style="{ ...storeThemeVars, backgroundColor: cmdStore.linktree?.colorFondo || storeTheme.linktree.colorFondo }"
   >
     <!-- Contenedor Central -->
     <div class="w-full max-w-md mx-auto pt-8 pb-12 flex flex-col items-center text-center space-y-6">
@@ -82,25 +87,25 @@ const getUrlDestino = (url) => {
       <div class="gsap-linktree-header space-y-3 flex flex-col items-center">
         <div class="relative">
           <img
-            :src="cmdStore.linktree?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80'"
+            :src="cmdStore.linktree?.avatarUrl || DEFAULT_AVATAR_URL"
             alt="Avatar"
-            class="w-24 h-24 rounded-full object-cover border-4 border-[#D99FB4] shadow-xl"
+            class="w-24 h-24 rounded-full object-cover border-4 border-store-primary-light shadow-xl"
           />
-          <span class="absolute bottom-1 right-1 w-5 h-5 bg-emerald-500 border-2 border-[#1F1824] rounded-full"></span>
+          <span class="absolute bottom-1 right-1 w-5 h-5 bg-emerald-500 border-2 border-store-ink rounded-full"></span>
         </div>
 
         <div>
-          <h1 class="text-xl font-bold font-serif-title text-[#FAF8F6]">
-            {{ cmdStore.linktree?.titulo || cmdStore.linktree?.tituloPerfil || cmdStore.tituloSitio || 'Pandibuy Store' }}
+          <h1 class="text-xl font-bold font-serif-title text-store-bg">
+            {{ cmdStore.linktree?.titulo || cmdStore.linktree?.tituloPerfil || cmdStore.tituloSitio || 'Wanter Store' }}
           </h1>
-          <p class="text-xs text-[#FAF8F6]/70 mt-1.5 max-w-xs mx-auto leading-relaxed">
+          <p class="text-xs text-store-bg/70 mt-1.5 max-w-xs mx-auto leading-relaxed">
             {{ cmdStore.linktree?.bio || cmdStore.linktree?.biografia || 'Accede a nuestro catálogo exclusivo, pedidos personalizados y canales de atención.' }}
           </p>
         </div>
       </div>
 
       <!-- Spinner si está cargando de red -->
-      <div v-if="cmdStore.cargando" class="py-8 flex justify-center items-center text-[#FAF8F6]">
+      <div v-if="cmdStore.cargando" class="py-8 flex justify-center items-center text-store-bg">
         <i class="bi bi-arrow-repeat animate-spin text-2xl"></i>
       </div>
 
@@ -114,8 +119,8 @@ const getUrlDestino = (url) => {
           rel="noopener noreferrer"
           class="gsap-link-item group w-full p-4 rounded-2xl flex items-center justify-between transition-all duration-300 transform hover:-translate-y-1 hover:shadow-lg"
           :style="{
-            backgroundColor: cmdStore.linktree?.colorBoton || '#9E5A78',
-            color: cmdStore.linktree?.colorTextoBoton || '#FAF8F6'
+            backgroundColor: cmdStore.linktree?.colorBoton || storeTheme.linktree.colorBoton,
+            color: cmdStore.linktree?.colorTextoBoton || storeTheme.linktree.colorTextoBoton
           }"
         >
           <div class="flex items-center gap-3">
@@ -130,8 +135,8 @@ const getUrlDestino = (url) => {
 
         <!-- Botón Ver Web Principal -->
         <RouterLink
-          :to="{ name: 'public-web', params: { subdominio: route.params.subdominio || cmdStore.subdominio || 'pandibuy' } }"
-          class="gsap-link-item block w-full p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-[#FAF8F6] text-xs font-bold transition text-center border border-white/10"
+          :to="{ name: 'public-web', params: { subdominio: route.params.subdominio || cmdStore.subdominio || 'wanter' } }"
+          class="gsap-link-item block w-full p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-store-bg text-xs font-bold transition text-center border border-white/10"
         >
           <i class="bi bi-globe me-1.5"></i> Visitar Tienda Completa
         </RouterLink>
@@ -140,9 +145,9 @@ const getUrlDestino = (url) => {
 
     <!-- Pie / Footer con GSAP -->
     <div class="text-center py-4">
-      <RouterLink to="/" class="text-[11px] font-bold text-[#FAF8F6]/50 hover:text-[#FAF8F6] transition flex items-center justify-center gap-1.5">
+      <RouterLink to="/" class="text-[11px] font-bold text-store-bg/50 hover:text-store-bg transition flex items-center justify-center gap-1.5">
         <span>Powered by</span>
-        <span class="font-serif-title text-[#D99FB4]">Pandibuy</span>
+        <span class="font-serif-title text-store-primary-light">Wanter</span>
       </RouterLink>
     </div>
   </div>

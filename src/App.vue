@@ -1,10 +1,10 @@
 <script setup>
-// Pandibuy Root Application Component
+import ToastContainer from './components/layout/ToastContainer.vue'
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#FAF8F6] text-[#1F1824] flex flex-col selection:bg-[#9E5A78] selection:text-white">
+  <div class="min-h-screen bg-brand-surface text-brand-ink antialiased">
+    <ToastContainer />
     <router-view />
   </div>
 </template>
-

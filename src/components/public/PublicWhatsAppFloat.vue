@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, nextTick } from 'vue'
-import { useWhatsApp } from '../../composable/useWhatsApp'
+import { useWhatsApp } from '../../composables/useWhatsApp'
 import gsap from 'gsap'
 
 const { contactarWhatsApp } = useWhatsApp()

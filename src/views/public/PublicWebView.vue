@@ -3,6 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useCmdStore } from '../../stores/cmdStore'
 import { getHostnameSubdomain } from '../../utils/subdomain'
+import { getStoreThemeCssVars } from '../../config/storeThemes'
 
 import PublicInfoBar from '../../components/public/PublicInfoBar.vue'
 import PublicNavbar from '../../components/public/PublicNavbar.vue'
@@ -48,6 +49,9 @@ const abrirModalLegal = (tipo) => {
   modalLegalAbierto.value = true
 }
 
+// Variables CSS del tema elegido para la tienda pública
+const storeThemeVars = computed(() => getStoreThemeCssVars(cmdStore.temaId))
+
 // Acceso directo a los bloques configurados
 const bloqueCinta = computed(() => cmdStore.bloquesWeb.find(b => b.id === 'cinta'))
 const bloqueHero = computed(() => cmdStore.bloquesWeb.find(b => b.id === 'hero'))
@@ -56,7 +60,10 @@ const bloqueCta = computed(() => cmdStore.bloquesWeb.find(b => b.id === 'cta'))
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-[#FAF8F6] text-[#1F1824] antialiased">
+  <div
+    :style="storeThemeVars"
+    class="min-h-screen flex flex-col bg-store-bg text-store-ink antialiased"
+  >
     <PublicInfoBar :bloque="bloqueCinta" />
     <PublicNavbar />
     <PublicHeroBanner :bloque="bloqueHero" />

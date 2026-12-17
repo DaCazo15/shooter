@@ -1,0 +1,175 @@
+<script setup>
+import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
+import { useNotificaciones } from '../../../composables/useNotificaciones'
+import { useToast } from '../../../composables/useToast'
+
+const router = useRouter()
+const toast = useToast()
+const {
+  notificaciones,
+  noLeidasCount,
+  iniciarEscuchaNotificaciones,
+  detenerEscucha,
+  marcarComoLeida,
+  marcarTodasLeidas,
+  eliminarNotificacion,
+  solicitarPermisoNotificaciones
+} = useNotificaciones()
+
+const abierto = ref(false)
+const dropdownRef = ref(null)
+
+const iconPorTipo = (tipo) => {
+  const map = {
+    stock_bajo: 'bi-exclamation-triangle-fill text-brand-accent',
+    pedido_listo: 'bi-bag-check-fill text-emerald-600',
+    bienvenida: 'bi-stars text-brand-primary',
+    recordatorio: 'bi-calendar-event-fill text-brand-primary'
+  }
+  return map[tipo] || 'bi-bell-fill text-brand-primary'
+}
+
+const formatearFecha = (iso) => {
+  if (!iso) return ''
+  return new Date(iso).toLocaleDateString('es-VE', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
+
+const abrirNotificacion = async (notif) => {
+  await marcarComoLeida(notif.id)
+  abierto.value = false
+  if (notif.enlace) {
+    router.push(notif.enlace)
+  }
+}
+
+const activarAlertasDispositivo = async () => {
+  const ok = await solicitarPermisoNotificaciones()
+  if (ok) {
+    toast.success('Alertas activadas en este dispositivo')
+  } else {
+    toast.info('Puedes habilitar los permisos en los ajustes del navegador o teléfono')
+  }
+}
+
+const handleClickOutside = (event) => {
+  if (abierto.value && dropdownRef.value && !dropdownRef.value.contains(event.target)) {
+    abierto.value = false
+  }
+}
+
+const handlePushNavigate = (event) => {
+  const enlace = event?.detail?.enlace
+  if (enlace) {
+    abierto.value = false
+    router.push(enlace)
+  }
+}
+
+onMounted(() => {
+  iniciarEscuchaNotificaciones()
+  document.addEventListener('click', handleClickOutside)
+  window.addEventListener('wanter:navigate', handlePushNavigate)
+})
+
+onBeforeUnmount(() => {
+  detenerEscucha()
+  document.removeEventListener('click', handleClickOutside)
+  window.removeEventListener('wanter:navigate', handlePushNavigate)
+})
+</script>
+
+<template>
+  <div ref="dropdownRef" class="relative">
+    <button
+      type="button"
+      @click="abierto = !abierto"
+      :aria-expanded="abierto"
+      aria-label="Notificaciones"
+      title="Notificaciones"
+      class="relative p-2 rounded-xl bg-brand-ink-soft hover:bg-brand-ink-border text-brand-surface border border-brand-ink-border transition cursor-pointer"
+    >
+      <i class="bi bi-bell-fill text-sm"></i>
+      <span
+        v-if="noLeidasCount > 0"
+        class="absolute -top-1 -right-1 min-w-4.5 h-4.5 px-1 rounded-full bg-brand-accent text-white text-[10px] font-black flex items-center justify-center shadow-xs"
+      >
+        {{ noLeidasCount > 9 ? '9+' : noLeidasCount }}
+      </span>
+    </button>
+
+    <div
+      v-if="abierto"
+      class="fixed inset-x-3 top-18 sm:inset-x-auto sm:absolute sm:right-0 sm:top-auto sm:mt-2 sm:w-88 bg-white rounded-2xl shadow-2xl border border-brand-border text-brand-ink z-50 overflow-hidden"
+    >
+      <div class="px-4 py-3 border-b border-brand-border bg-brand-surface flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-xs font-bold text-brand-ink">Notificaciones</h3>
+          <p class="text-[10px] text-gray-500">
+            {{ noLeidasCount > 0 ? `${noLeidasCount} sin leer` : 'Todo al día' }}
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            @click="activarAlertasDispositivo"
+            title="Activar alertas en este dispositivo"
+            class="text-[11px] font-semibold text-brand-primary hover:underline cursor-pointer"
+          >
+            <i class="bi bi-phone-vibrate"></i> Alertas
+          </button>
+          <button
+            v-if="noLeidasCount > 0"
+            type="button"
+            @click="marcarTodasLeidas"
+            class="text-[11px] font-bold text-gray-500 hover:text-brand-ink cursor-pointer"
+          >
+            Leer todas
+          </button>
+        </div>
+      </div>
+
+      <div class="max-h-80 overflow-y-auto divide-y divide-brand-surface">
+        <div v-if="!notificaciones.length" class="p-6 text-center text-xs text-gray-400">
+          No tienes notificaciones todavía.
+        </div>
+
+        <div
+          v-for="notif in notificaciones"
+          :key="notif.id"
+          class="p-3.5 hover:bg-brand-surface transition flex items-start gap-3 cursor-pointer"
+          :class="!notif.leida ? 'bg-brand-primary-soft/35' : ''"
+          @click="abrirNotificacion(notif)"
+        >
+          <div class="w-8 h-8 rounded-xl bg-white border border-brand-border flex items-center justify-center shrink-0 mt-0.5">
+            <i :class="['bi text-sm', iconPorTipo(notif.tipo)]"></i>
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-bold text-brand-ink truncate">{{ notif.titulo }}</p>
+              <span v-if="!notif.leida" class="w-2 h-2 rounded-full bg-brand-primary shrink-0"></span>
+            </div>
+            <p class="text-[11px] text-gray-600 leading-snug mt-0.5">{{ notif.mensaje }}</p>
+            <p class="text-[10px] text-gray-400 mt-1">{{ formatearFecha(notif.created_at) }}</p>
+          </div>
+
+          <button
+            type="button"
+            @click.stop="eliminarNotificacion(notif.id)"
+            title="Descartar"
+            class="text-gray-300 hover:text-red-500 p-1 shrink-0"
+          >
+            <i class="bi bi-x"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

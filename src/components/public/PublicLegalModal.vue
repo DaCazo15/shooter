@@ -3,7 +3,7 @@ import { useSettingsStore } from '../../stores/settingsStore'
 
 const settingsStore = useSettingsStore()
 
-const props = defineProps({
+defineProps({
   abierto: {
     type: Boolean,
     default: false
@@ -30,8 +30,8 @@ const tituloModal = {
     @click.self="emit('cerrar')"
   >
     <div class="bg-white max-w-lg w-full rounded-2xl p-6 shadow-2xl space-y-4 max-h-[80vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b border-[#EADBDE] pb-3">
-        <h3 class="font-bold text-base text-[#1F1824]">
+      <div class="flex justify-between items-center border-b border-store-border pb-3">
+        <h3 class="font-bold text-base text-store-ink">
           {{ tituloModal[tipo] }}
         </h3>
         <button @click="emit('cerrar')" class="text-gray-400 hover:text-gray-700">
@@ -46,7 +46,7 @@ const tituloModal = {
       <div class="pt-2 text-right">
         <button
           @click="emit('cerrar')"
-          class="px-4 py-2 bg-[#9E5A78] text-white text-xs font-bold rounded-xl"
+          class="px-4 py-2 bg-store-primary hover:bg-store-primary-hover text-white text-xs font-bold rounded-xl"
         >
           Entendido
         </button>

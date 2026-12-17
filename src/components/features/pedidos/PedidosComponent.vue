@@ -1,0 +1,188 @@
+<script setup>
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { usePedidos, ESTADOS_TALLER } from '../../../composables/usePedidos'
+import { useClientes } from '../../../composables/useClientes'
+import { useCuentas } from '../../../composables/useCuentas'
+import { useAuthStore } from '../../../stores/authStore'
+import { useToast } from '../../../composables/useToast'
+import {
+  generarTextoComprobantePedido,
+  abrirWhatsAppTexto,
+  compartirODescargarComprobantePng
+} from '../../../utils/comprobantePedido'
+import PedidosKPIs from './PedidosKPIs.vue'
+import PedidoCard from './PedidoCard.vue'
+import PedidoModal from './PedidoModal.vue'
+import PedidoAbonoModal from './PedidoAbonoModal.vue'
+
+const authStore = useAuthStore()
+const toast = useToast()
+const {
+  pedidos,
+  totalPorCobrar,
+  totalCobradoPedidos,
+  pedidosActivos,
+  iniciarEscuchaPedidos,
+  detenerEscucha,
+  crearPedido,
+  registrarAbono,
+  cambiarEstadoTaller,
+  eliminarPedido
+} = usePedidos()
+
+const { clientes, obtenerClientes } = useClientes()
+const { cuentas, cargarCuentas, registrarMovimiento } = useCuentas()
+
+const filtroEstado = ref('todos')
+const modalPedidoAbierto = ref(false)
+const modalAbonoAbierto = ref(false)
+const pedidoParaAbonar = ref(null)
+let unsubCuentas = null
+
+onMounted(() => {
+  iniciarEscuchaPedidos()
+  obtenerClientes()
+  unsubCuentas = cargarCuentas()
+})
+
+onUnmounted(() => {
+  detenerEscucha()
+  if (unsubCuentas) unsubCuentas()
+})
+
+const pedidosFiltrados = computed(() => {
+  if (filtroEstado.value === 'todos') return pedidos.value
+  return pedidos.value.filter(p => p.estadoTaller === filtroEstado.value)
+})
+
+const handleCrearPedido = async (datos) => {
+  try {
+    await crearPedido(datos, registrarMovimiento)
+    modalPedidoAbierto.value = false
+    toast.success('Pedido creado en taller')
+  } catch (err) {
+    toast.error(err.message || 'No se pudo crear el pedido')
+  }
+}
+
+const abrirAbono = (pedido) => {
+  pedidoParaAbonar.value = pedido
+  modalAbonoAbierto.value = true
+}
+
+const handleGuardarAbono = async ({ pedidoId, monto, nota, cuentaId }) => {
+  try {
+    await registrarAbono(pedidoId, { monto, nota, cuentaId }, registrarMovimiento)
+    modalAbonoAbierto.value = false
+    toast.success('Abono registrado correctamente')
+  } catch (err) {
+    toast.error(err.message || 'No se pudo registrar el abono')
+  }
+}
+
+const enviarComprobanteWhatsApp = (pedido) => {
+  const marca = authStore.user?.businessName || 'Wanter'
+  const msg = generarTextoComprobantePedido(pedido, marca)
+  abrirWhatsAppTexto(pedido.clienteTelefono, msg)
+}
+
+const descargarTarjetaPng = (pedido) => {
+  const marca = authStore.user?.businessName || 'Wanter'
+  compartirODescargarComprobantePng(pedido, marca)
+}
+</script>
+
+<template>
+  <div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-brand-border shadow-xs">
+      <div>
+        <h1 class="text-2xl font-bold font-serif-title text-brand-ink">Pedidos, Abonos &amp; Comprobantes</h1>
+        <p class="text-xs text-gray-500 mt-1">Controla anticipos del 50%, saldos por cobrar, estado en taller y envía recibos por WhatsApp</p>
+      </div>
+      <button
+        type="button"
+        @click="modalPedidoAbierto = true"
+        class="px-5 py-2.5 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer"
+      >
+        <i class="bi bi-plus-circle-fill"></i> Nuevo Pedido
+      </button>
+    </div>
+
+    <PedidosKPIs
+      :total-por-cobrar="totalPorCobrar"
+      :total-cobrado-pedidos="totalCobradoPedidos"
+      :pedidos-activos="pedidosActivos"
+    />
+
+    <!-- Filtros por estado -->
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        @click="filtroEstado = 'todos'"
+        class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer"
+        :class="filtroEstado === 'todos' ? 'bg-brand-ink text-white' : 'bg-white border border-brand-border text-gray-600 hover:bg-brand-surface-alt'"
+      >
+        Todos ({{ pedidos.length }})
+      </button>
+      <button
+        v-for="est in ESTADOS_TALLER"
+        :key="est.id"
+        type="button"
+        @click="filtroEstado = est.id"
+        class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer"
+        :class="filtroEstado === est.id ? 'bg-brand-ink text-white' : 'bg-white border border-brand-border text-gray-600 hover:bg-brand-surface-alt'"
+      >
+        {{ est.label }}
+      </button>
+    </div>
+
+    <!-- Estado Vacío -->
+    <div v-if="!pedidosFiltrados.length" class="text-center py-16 bg-white rounded-2xl border border-dashed border-brand-border space-y-3">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-surface-alt text-brand-primary flex items-center justify-center text-2xl">
+        <i class="bi bi-clipboard2-check"></i>
+      </div>
+      <h3 class="font-bold text-sm text-brand-ink">Sin pedidos en esta vista</h3>
+      <p class="text-xs text-gray-500 max-w-sm mx-auto">
+        Registra tu primer pedido con anticipo del 50% para llevar control de abonos y enviar el comprobante a tu cliente.
+      </p>
+      <button
+        type="button"
+        @click="modalPedidoAbierto = true"
+        class="mt-2 px-5 py-2 bg-brand-primary text-white text-xs font-bold rounded-xl shadow-xs hover:bg-brand-primary-hover transition inline-flex items-center gap-1.5"
+      >
+        <i class="bi bi-plus-circle"></i> Crear primer pedido
+      </button>
+    </div>
+
+    <!-- Listado -->
+    <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <PedidoCard
+        v-for="ped in pedidosFiltrados"
+        :key="ped.id"
+        :pedido="ped"
+        @abonar="abrirAbono"
+        @cambiar-estado="cambiarEstadoTaller"
+        @whatsapp="enviarComprobanteWhatsApp"
+        @descargar-png="descargarTarjetaPng"
+        @eliminar="eliminarPedido"
+      />
+    </div>
+
+    <PedidoModal
+      :mostrar="modalPedidoAbierto"
+      :clientes="clientes"
+      :cuentas="cuentas"
+      @cerrar="modalPedidoAbierto = false"
+      @guardar="handleCrearPedido"
+    />
+
+    <PedidoAbonoModal
+      :mostrar="modalAbonoAbierto"
+      :pedido="pedidoParaAbonar"
+      :cuentas="cuentas"
+      @cerrar="modalAbonoAbierto = false"
+      @guardar="handleGuardarAbono"
+    />
+  </div>
+</template>

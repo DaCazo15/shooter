@@ -8,16 +8,35 @@ const router = createRouter({
     {
       path: '/',
       redirect: () => {
-        // Si se accede mediante un subdominio (mitienda.pandibuy.com o mitienda.localhost)
+        // Si se accede mediante un subdominio (mitienda.wanter.com o mitienda.localhost)
         const hostSubdomain = getHostnameSubdomain()
         if (hostSubdomain) {
           return { name: 'public-web', params: { subdominio: hostSubdomain } }
         }
 
-        // Si es el dominio principal, verificar autenticación
+        // Si es la app principal, dirigir según estado de sesión y onboarding
         const authStore = useAuthStore()
-        return authStore.isAuthenticated ? '/dashboard/calculadora' : '/login'
+        if (authStore.isAuthenticated) return '/dashboard/calculadora'
+        return authStore.onboardingCompletado ? '/login' : '/intro'
       }
+    },
+    {
+      path: '/intro',
+      name: 'intro',
+      component: () => import('../views/onboarding/IntroView.vue'),
+      meta: { requiresGuest: true }
+    },
+    {
+      path: '/onboarding',
+      name: 'onboarding',
+      component: () => import('../views/onboarding/OnboardingView.vue'),
+      meta: { requiresGuest: true }
+    },
+    {
+      path: '/registro',
+      name: 'register',
+      component: () => import('../views/auth/RegisterView.vue'),
+      meta: { requiresGuest: true }
     },
     {
       path: '/login',
@@ -37,13 +56,19 @@ const router = createRouter({
         {
           path: 'calculadora',
           name: 'dashboard-calculadora',
-          component: () => import('../components/section/section-calculadora/CalculadoraComponent.vue'),
+          component: () => import('../components/features/calculadora/CalculadoraComponent.vue'),
+          meta: { requiresAuth: true }
+        },
+        {
+          path: 'pedidos',
+          name: 'dashboard-pedidos',
+          component: () => import('../components/features/pedidos/PedidosComponent.vue'),
           meta: { requiresAuth: true }
         },
         {
           path: 'builder',
           name: 'dashboard-builder',
-          component: () => import('../components/section/section-cmd/CmdComponent.vue'),
+          component: () => import('../components/features/cmd/CmdComponent.vue'),
           meta: { requiresAuth: true }
         },
         {
@@ -53,25 +78,25 @@ const router = createRouter({
         {
           path: 'catalogo',
           name: 'dashboard-catalogo',
-          component: () => import('../components/section/section-catalogo/CatalogoComponent.vue'),
+          component: () => import('../components/features/catalogo/CatalogoComponent.vue'),
           meta: { requiresAuth: true }
         },
         {
           path: 'clientes',
           name: 'dashboard-clientes',
-          component: () => import('../components/section/section-clientes/ClientesComponent.vue'),
+          component: () => import('../components/features/clientes/ClientesComponent.vue'),
           meta: { requiresAuth: true }
         },
         {
           path: 'inventario',
           name: 'dashboard-inventario',
-          component: () => import('../components/section/section-inventario/InventarioComponent.vue'),
+          component: () => import('../components/features/inventario/InventarioComponent.vue'),
           meta: { requiresAuth: true }
         },
         {
           path: 'cuentas',
           name: 'dashboard-cuentas',
-          component: () => import('../components/section/section-account/AccountComponent.vue'),
+          component: () => import('../components/features/account/AccountComponent.vue'),
           meta: { requiresAuth: true }
         },
         {
@@ -83,7 +108,7 @@ const router = createRouter({
         {
           path: 'configuracion',
           name: 'dashboard-configuracion',
-          component: () => import('../components/section/section-configuracion/ConfiguracionComponent.vue'),
+          component: () => import('../components/features/configuracion/ConfiguracionComponent.vue'),
           meta: { requiresAuth: true }
         }
       ]
@@ -118,9 +143,10 @@ const router = createRouter({
   ]
 })
 
-// Navigation guard con seguridad estricta
-router.beforeEach((to, from, next) => {
+// Navigation guard con seguridad estricta sincronizada con Firebase Auth
+router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
+  await authStore.initAuth()
 
   // 1. Si la ruta requiere autenticación y el usuario NO está autenticado -> a Login
   if (to.matched.some(record => record.meta.requiresAuth)) {
