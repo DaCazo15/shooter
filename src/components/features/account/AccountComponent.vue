@@ -1,12 +1,13 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
 import { useCuentas } from '../../../composables/useCuentas'
 import { useToast } from '../../../composables/useToast'
 import CuentaModal from './AccountModal.vue'
 import AccountMovimientoModal from './AccountMovimientoModal.vue'
 import AccountMovimientosList from './AccountMovimientosList.vue'
-import AccountPosPanel from './AccountPosPanel.vue'
-import AccountContabilidadPanel from './AccountContabilidadPanel.vue'
+
+const AccountPosPanel = defineAsyncComponent(() => import('./AccountPosPanel.vue'))
+const AccountContabilidadPanel = defineAsyncComponent(() => import('./AccountContabilidadPanel.vue'))
 
 const {
   cuentas,

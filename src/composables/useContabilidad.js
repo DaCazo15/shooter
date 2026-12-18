@@ -1,6 +1,4 @@
 import { ref } from 'vue'
-import { jsPDF } from 'jspdf'
-import * as XLSX from 'xlsx'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
 import { uniqueChannelName } from '../utils/realtime'
@@ -242,7 +240,8 @@ export function useContabilidad() {
     }
   }
 
-  const exportarReporteMensualExcel = ({ balance, businessName = 'Wanter' }) => {
+  const exportarReporteMensualExcel = async ({ balance, businessName = 'Wanter' }) => {
+    const XLSX = await import('xlsx')
     const wb = XLSX.utils.book_new()
     const resumenRows = [
       { Concepto: 'Negocio', Valor: businessName },
@@ -291,7 +290,8 @@ export function useContabilidad() {
     XLSX.writeFile(wb, `wanter-contabilidad-${balance.mes}.xlsx`)
   }
 
-  const exportarReporteMensualPdf = ({ balance, businessName = 'Wanter', titulo = 'Estado de Resultados Mensual' }) => {
+  const exportarReporteMensualPdf = async ({ balance, businessName = 'Wanter', titulo = 'Estado de Resultados Mensual' }) => {
+    const { jsPDF } = await import('jspdf')
     const doc = new jsPDF()
     doc.setFontSize(16)
     doc.text(`${businessName} — ${titulo}`, 14, 18)
@@ -336,7 +336,8 @@ export function useContabilidad() {
     doc.save(`wanter-reporte-${balance.mes}.pdf`)
   }
 
-  const exportarCierreCajaPdf = ({ movimientos = [], cuentas = [], businessName = 'Wanter' }) => {
+  const exportarCierreCajaPdf = async ({ movimientos = [], cuentas = [], businessName = 'Wanter' }) => {
+    const { jsPDF } = await import('jspdf')
     const hoy = new Date().toISOString().slice(0, 10)
     const movsHoy = movimientos.filter(m => String(m.fecha || '').slice(0, 10) === hoy)
     const doc = new jsPDF()

@@ -1,6 +1,5 @@
 import { ref } from 'vue'
 import QRCode from 'qrcode'
-import { jsPDF } from 'jspdf'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
 import { uniqueChannelName } from '../utils/realtime'
@@ -434,6 +433,7 @@ export function useTaller() {
   const exportarPdf = async (diseno) => {
     const dataUrl = await renderDisenoToDataUrl(diseno)
     if (!dataUrl) throw new Error('No se pudo renderizar el PDF')
+    const { jsPDF } = await import('jspdf')
     const fmt = FORMATOS_TALLER.find(f => f.id === diseno.formato) || FORMATOS_TALLER[0]
     const orientation = fmt.width >= fmt.height ? 'landscape' : 'portrait'
     const pdf = new jsPDF({
