@@ -3,7 +3,7 @@
   "framework": "vite",
   "rewrites": [
     {
-      "source": "/((?!assets/|logo\\.png|favicon\\.ico|robots\\.txt|manifest\\.json).*)",
+      "source": "/((?!api/|assets/|logo\\.png|favicon\\.ico|robots\\.txt|manifest\\.json).*)",
       "destination": "/index.html"
     }
   ],
