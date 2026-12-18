@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
+import { uniqueChannelName } from '../utils/realtime'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -49,7 +50,7 @@ export function useProveedores(initialUid = null) {
 
     if (supabase && UUID_REGEX.test(uid)) {
       realtimeChannel = supabase
-        .channel(`proveedores_${uid}`)
+        .channel(uniqueChannelName('proveedores', uid))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'proveedores', filter: `user_id=eq.${uid}` },

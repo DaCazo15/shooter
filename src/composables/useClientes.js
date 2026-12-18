@@ -1,6 +1,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
+import { uniqueChannelName } from '../utils/realtime'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -59,7 +60,7 @@ export function useClientes(initialUid = null) {
 
     if (supabase && UUID_REGEX.test(uid)) {
       realtimeChannel = supabase
-        .channel(`clientes_${uid}`)
+        .channel(uniqueChannelName('clientes', uid))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'clientes', filter: `user_id=eq.${uid}` },

@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
+import { uniqueChannelName } from '../utils/realtime'
 import { useNotificaciones } from './useNotificaciones'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
@@ -185,7 +186,7 @@ export function useAgenda() {
 
     if (supabase && UUID_REGEX.test(uid)) {
       realtimeChannel = supabase
-        .channel(`tareas_agenda_${uid}`)
+        .channel(uniqueChannelName('tareas_agenda', uid))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'tareas_agenda', filter: `user_id=eq.${uid}` },

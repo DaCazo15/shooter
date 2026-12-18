@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
+import { uniqueChannelName } from '../utils/realtime'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -44,7 +45,7 @@ export function useCatalogo(initialUid = null) {
 
     if (supabase && UUID_REGEX.test(uid)) {
       realtimeChannel = supabase
-        .channel(`catalogo_${uid}`)
+        .channel(uniqueChannelName('catalogo', uid))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'catalogo', filter: `user_id=eq.${uid}` },

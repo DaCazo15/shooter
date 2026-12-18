@@ -3,6 +3,7 @@ import { jsPDF } from 'jspdf'
 import * as XLSX from 'xlsx'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
+import { uniqueChannelName } from '../utils/realtime'
 import { calcularSaldoPendiente } from '../utils/comprobantePedido'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
@@ -149,7 +150,7 @@ export function useContabilidad() {
 
     if (supabase && UUID_REGEX.test(uid)) {
       realtimeChannel = supabase
-        .channel(`cxp_${uid}`)
+        .channel(uniqueChannelName('cxp', uid))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'cuentas_por_pagar', filter: `user_id=eq.${uid}` },

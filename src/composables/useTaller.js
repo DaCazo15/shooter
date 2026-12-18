@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { jsPDF } from 'jspdf'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
+import { uniqueChannelName } from '../utils/realtime'
 import { FORMATOS_TALLER, STICKERS_SVG } from '../components/features/taller/tallerConstants'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
@@ -336,7 +337,7 @@ export function useTaller() {
 
     if (supabase && UUID_REGEX.test(uid)) {
       realtimeChannel = supabase
-        .channel(`disenos_taller_${uid}`)
+        .channel(uniqueChannelName('disenos_taller', uid))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'disenos_taller', filter: `user_id=eq.${uid}` },

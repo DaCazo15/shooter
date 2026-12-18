@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
+import { uniqueChannelName } from '../utils/realtime'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -74,7 +75,7 @@ export function useDocumentos() {
 
     if (supabase && UUID_REGEX.test(uid)) {
       realtimeChannel = supabase
-        .channel(`documentos_notas_${uid}`)
+        .channel(uniqueChannelName('documentos_notas', uid))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'documentos_notas', filter: `user_id=eq.${uid}` },

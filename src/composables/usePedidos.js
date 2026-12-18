@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
+import { uniqueChannelName } from '../utils/realtime'
 import { calcularTotalAbonado, calcularSaldoPendiente } from '../utils/comprobantePedido'
 import { useNotificaciones } from './useNotificaciones'
 
@@ -81,7 +82,7 @@ export function usePedidos() {
 
     if (supabase && UUID_REGEX.test(uid)) {
       realtimeChannel = supabase
-        .channel(`pedidos_${uid}`)
+        .channel(uniqueChannelName('pedidos', uid))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'pedidos', filter: `user_id=eq.${uid}` },

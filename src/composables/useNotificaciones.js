@@ -3,6 +3,7 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import { PushNotifications } from '@capacitor/push-notifications'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
+import { uniqueChannelName } from '../utils/realtime'
 import { isNativeMobile, getPlatformName } from '../utils/platform'
 import { useToast } from './useToast'
 
@@ -272,7 +273,7 @@ export function useNotificaciones() {
     if (!supabase || !UUID_REGEX.test(uid)) return
 
     realtimeChannel = supabase
-      .channel(`notificaciones_${uid}`)
+      .channel(uniqueChannelName('notificaciones', uid))
       .on(
         'postgres_changes',
         {

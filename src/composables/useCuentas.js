@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
+import { uniqueChannelName } from '../utils/realtime'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -101,7 +102,7 @@ export function useCuentas() {
 
     if (supabase && UUID_REGEX.test(uid)) {
       cuentasChannel = supabase
-        .channel(`cuentas_${uid}`)
+        .channel(uniqueChannelName('cuentas', uid))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'cuentas', filter: `user_id=eq.${uid}` },
@@ -131,7 +132,7 @@ export function useCuentas() {
 
     if (supabase && UUID_REGEX.test(uid)) {
       movsChannel = supabase
-        .channel(`movimientos_${uid}`)
+        .channel(uniqueChannelName('movimientos', uid))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'movimientos_caja', filter: `user_id=eq.${uid}` },
