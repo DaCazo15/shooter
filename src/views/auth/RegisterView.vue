@@ -51,8 +51,8 @@ const handleRegister = async () => {
 
     <div class="w-full max-w-md bg-brand-surface rounded-3xl shadow-2xl overflow-hidden border border-brand-border/40 relative z-10">
       <div class="bg-linear-to-r from-brand-ink to-brand-ink-soft p-6 text-center text-white">
-        <div class="w-16 h-16 mx-auto mb-2.5 bg-brand-surface rounded-2xl p-2 flex items-center justify-center shadow-lg border border-brand-border">
-          <img src="/logo.png" alt="Wanter Logo" class="w-full h-full object-contain" />
+        <div class="w-20 h-20 mx-auto mb-2.5 bg-brand-surface rounded-2xl p-1 flex items-center justify-center shadow-lg border border-brand-border">
+          <img src="/logo.png" alt="Wanter Logo" class="w-full h-full object-contain rounded-xl" />
         </div>
         <h1 class="text-xl font-bold tracking-tight font-serif-title text-brand-surface">Crear cuenta en Wanter</h1>
         <p class="text-[11px] uppercase tracking-widest text-brand-primary-light font-semibold mt-0.5">

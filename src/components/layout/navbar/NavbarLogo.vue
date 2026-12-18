@@ -3,7 +3,7 @@
     <img
       src="/logo.png"
       alt="Wanter Logo"
-      class="w-10 h-10 object-contain rounded-xl shadow-md group-hover:scale-105 transition transform"
+      class="w-12 h-12 object-contain rounded-xl shadow-md group-hover:scale-105 transition transform"
     />
     <div>
       <span class="font-serif-title text-xl font-bold tracking-tight text-brand-surface block leading-none">

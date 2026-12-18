@@ -37,11 +37,11 @@ onMounted(() => {
 
     <!-- Header superior -->
     <div class="flex items-center justify-between relative z-10 intro-fade">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-brand-surface p-1 flex items-center justify-center shadow-md">
-          <img src="/logo.png" alt="Wanter Logo" class="w-full h-full object-contain" />
+      <div class="flex items-center gap-3">
+        <div class="w-13 h-13 rounded-2xl bg-brand-surface p-0.5 flex items-center justify-center shadow-md">
+          <img src="/logo.png" alt="Wanter Logo" class="w-full h-full object-contain rounded-xl" />
         </div>
-        <span class="font-serif-title text-lg font-bold tracking-tight text-brand-surface">Wanter</span>
+        <span class="font-serif-title text-xl font-extrabold tracking-tight text-brand-surface">Wanter</span>
       </div>
       <span class="text-[11px] font-semibold uppercase tracking-widest text-brand-primary-light bg-white/10 px-2.5 py-1 rounded-full border border-white/10">
         App Taller
@@ -50,8 +50,8 @@ onMounted(() => {
 
     <!-- Contenido central -->
     <div class="max-w-md mx-auto w-full space-y-6 my-auto py-8 relative z-10 text-center">
-      <div class="intro-fade w-24 h-24 mx-auto rounded-3xl bg-brand-surface p-3 shadow-2xl border border-white/20 flex items-center justify-center">
-        <img src="/logo.png" alt="Wanter" class="w-full h-full object-contain" />
+      <div class="intro-fade w-28 h-28 mx-auto rounded-3xl bg-brand-surface p-1 shadow-2xl border border-white/20 flex items-center justify-center">
+        <img src="/logo.png" alt="Wanter" class="w-full h-full object-contain rounded-2xl" />
       </div>
 
       <div class="space-y-3 intro-fade">

@@ -77,11 +77,11 @@ const siguiente = () => {
       >
         <i class="bi bi-arrow-left"></i> Atrás
       </button>
-      <div v-else class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-xl bg-brand-surface p-1 flex items-center justify-center shadow-sm">
-          <img src="/logo.png" alt="Wanter" class="w-full h-full object-contain" />
+      <div v-else class="flex items-center gap-2.5">
+        <div class="w-12 h-12 rounded-2xl bg-brand-surface p-0.5 flex items-center justify-center shadow-sm">
+          <img src="/logo.png" alt="Wanter" class="w-full h-full object-contain rounded-xl" />
         </div>
-        <span class="font-serif-title text-sm font-bold text-brand-surface">Wanter</span>
+        <span class="font-serif-title text-base font-extrabold text-brand-surface">Wanter</span>
       </div>
 
       <!-- Indicadores -->
