@@ -1,8 +1,9 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|logo\\.png|favicon\\.ico|robots\\.txt|manifest\\.json).*)",
       "destination": "/index.html"
     }
   ],

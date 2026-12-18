@@ -6,13 +6,25 @@ import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 import { useAuthStore } from './stores/authStore'
 import { useToast } from './composables/useToast'
 import { initNativeShell } from './utils/platform'
+import { isChunkLoadError, recoverFromChunkError } from './utils/chunkRecovery'
 
 // styles
 import './assets/main.css'
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('vite:preloadError', (event) => {
+    if (recoverFromChunkError()) {
+      event.preventDefault()
+    }
+  })
+}
+
 const app = createApp(App)
 
 app.config.errorHandler = (err) => {
+  if (isChunkLoadError(err) && recoverFromChunkError()) {
+    return
+  }
   console.error('Error global en Wanter:', err)
   const toast = useToast()
   toast.error(err?.message || 'Ocurrió un error inesperado.')

@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { getHostnameSubdomain } from '../utils/subdomain'
+import { isChunkLoadError, recoverFromChunkError } from '../utils/chunkRecovery'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -176,6 +177,13 @@ router.beforeEach(async (to, from, next) => {
 
   // 3. Rutas públicas (web, bio/linktree, not-found) se permiten libremente sin login
   next()
+})
+
+// Recarga automática única si un chunk lazy quedó obsoleto tras un nuevo deploy
+router.onError((error, to) => {
+  if (isChunkLoadError(error)) {
+    recoverFromChunkError(to?.fullPath)
+  }
 })
 
 export default router
