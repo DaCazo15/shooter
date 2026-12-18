@@ -1,0 +1,129 @@
+import { test, expect } from '@playwright/test'
+
+test.describe('Flujos E2E completos de Wanter', () => {
+  test('1. Onboarding -> Registro Demo -> Dashboard -> Pedidos -> Inventario -> Caja & Sub-tabs', async ({ page }) => {
+    const errors = []
+    page.on('pageerror', (err) => errors.push(err.message))
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text())
+    })
+
+    // Intro -> Onboarding
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/intro/)
+    await page.getByRole('button', { name: 'Comenzar' }).click()
+    await expect(page).toHaveURL(/\/onboarding/)
+
+    // Recorrer slides del onboarding
+    await page.getByRole('button', { name: /Continuar/i }).click()
+    await page.getByRole('button', { name: /Continuar/i }).click()
+
+    await page.getByPlaceholder(/Taller Luna|Nombre/i).fill('Taller E2E')
+    await page.getByRole('button', { name: /Crear mi cuenta|Finalizar|Continuar/i }).click()
+    await expect(page).toHaveURL(/\/registro/)
+
+    // Registro en Demo Mode -> Dashboard
+    await page.getByPlaceholder('Valeria Pérez').fill('Ana E2E')
+    await page.getByPlaceholder('Taller Luna').fill('Taller E2E')
+    await page.getByPlaceholder('tu@negocio.com').fill('ana.e2e@wanter.test')
+    const passwordInputs = page.locator('input[type="password"]')
+    await passwordInputs.nth(0).fill('clave12345')
+    await passwordInputs.nth(1).fill('clave12345')
+    await page.getByRole('button', { name: /Crear mi cuenta/i }).click()
+
+    await expect(page).toHaveURL(/\/dashboard\/calculadora/)
+
+    // Pedidos: crear pedido con 50% de anticipo
+    await page.goto('/dashboard/pedidos')
+    await expect(page.getByRole('heading', { name: /Pedidos, Abonos/i })).toBeVisible()
+    await page.getByRole('button', { name: /Nuevo Pedido/i }).click()
+    await page.getByPlaceholder('Laura Méndez').fill('Cliente E2E')
+    await page.getByPlaceholder(/Ramo de 12 rosas/i).fill('Ramo 18 rosas satinadas')
+    await page.getByPlaceholder('0.00').first().fill('100')
+    await page.getByRole('button', { name: 'Usar 50%' }).click()
+    await page.getByRole('button', { name: /Guardar Pedido/i }).click()
+    await expect(page.getByText('Cliente E2E')).toBeVisible()
+
+    // Inventario: crear material
+    await page.goto('/dashboard/inventario')
+    await expect(page.getByRole('heading', { name: /Inventario & Proveedores/i })).toBeVisible()
+    await page.getByRole('button', { name: /Insumo/i }).first().click()
+    await page.getByPlaceholder('Resina Epóxica, Cinta Rosa').fill('Cinta Satinada E2E')
+    await page.getByRole('button', { name: /Guardar en Inventario/i }).click()
+    await expect(page.getByText('Cinta Satinada E2E')).toBeVisible()
+
+    // Cuentas: verificar lazy tabs POS Rápido y Contabilidad & Reportes
+    await page.goto('/dashboard/cuentas')
+    await expect(page.getByRole('heading', { name: /Caja & Cuentas Multimoneda/i })).toBeVisible()
+    await expect(page.getByText('Caja Principal USD')).toBeVisible()
+
+    await page.getByRole('button', { name: /POS Rápido/i }).click()
+    await expect(page.getByPlaceholder(/escanear código de barras/i)).toBeVisible()
+
+    await page.getByRole('button', { name: /Contabilidad & Reportes/i }).click()
+    await expect(page.getByRole('button', { name: /Balance Mensual/i })).toBeVisible()
+
+    expect(errors).toEqual([])
+  })
+
+  test('2. Builder: elegir Ecommerce -> agregar al carrito en tienda pública -> finalizar compra por WhatsApp', async ({ page }) => {
+    // Login directo en Demo Mode
+    await page.goto('/login')
+    await page.getByPlaceholder('tu@negocio.com').fill('demo@wanter.test')
+    await page.getByPlaceholder('••••••••').fill('demo1234')
+    await page.getByRole('button', { name: /Entrar a Wanter/i }).click()
+    await expect(page).toHaveURL(/\/dashboard\/calculadora/)
+
+    // Abrir Builder y activar modo Ecommerce
+    await page.goto('/dashboard/builder')
+    await expect(page.getByRole('heading', { name: /Constructor de Sitio Web/i })).toBeVisible()
+    await page.getByTestId('site-mode-ecommerce').click()
+    await page.getByPlaceholder('Wanter Atelier').fill('Atelier E2E')
+    await page.getByRole('button', { name: /Publicar Cambios/i }).click()
+    await expect(page.getByText(/Configuración publicada/i)).toBeVisible()
+
+    // Ir a la tienda pública e interceptar window.open para validar link de WhatsApp
+    await page.goto('/web/wanter')
+    await page.evaluate(() => {
+      window.__openedUrls = []
+      window.open = (url) => {
+        window.__openedUrls.push(url)
+        return null
+      }
+    })
+
+    await expect(page.getByTestId('navbar-cart-btn')).toBeVisible()
+    const addButtons = page.getByTestId('add-to-cart-btn')
+    await expect(addButtons.first()).toBeVisible()
+    await addButtons.nth(0).click()
+    await addButtons.nth(0).click()
+
+    await expect(page.getByTestId('navbar-cart-count')).toHaveText('2')
+    await page.getByTestId('navbar-cart-btn').click()
+
+    const drawer = page.getByTestId('public-cart-drawer')
+    await expect(drawer).toBeVisible()
+    await drawer.getByPlaceholder('Tu nombre (opcional)').fill('María López')
+    await drawer.getByPlaceholder('Dirección o nota de entrega (opcional)').fill('Retiro en taller')
+    await drawer.getByTestId('checkout-whatsapp-btn').click()
+
+    const openedUrls = await page.evaluate(() => window.__openedUrls)
+    expect(openedUrls.length).toBe(1)
+    expect(openedUrls[0]).toContain('https://wa.me/')
+    const decoded = decodeURIComponent(openedUrls[0])
+    expect(decoded).toContain('Quiero finalizar mi compra')
+    expect(decoded).toContain('Pulsera Perlas Naturales')
+    expect(decoded).toContain('Vela Aromática Vainilla')
+    expect(decoded).toContain('$25.00')
+    expect(decoded).toContain('María López')
+
+    // Cambiar de vuelta a Landing Page y verificar que no aparece el carrito
+    await page.goto('/dashboard/builder')
+    await page.getByTestId('site-mode-landing').click()
+    await page.getByRole('button', { name: /Publicar Cambios/i }).click()
+
+    await page.goto('/web/wanter')
+    await expect(page.getByTestId('navbar-cart-btn')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Pedir/i }).first()).toBeVisible()
+  })
+})
