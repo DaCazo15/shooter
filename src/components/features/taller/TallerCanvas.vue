@@ -218,7 +218,7 @@ const pointsAttr = (pts) => (pts || []).map(p => `${p.x},${p.y}`).join(' ')
 
 <template>
   <div
-    class="flex flex-col items-center justify-center bg-brand-surface-alt rounded-3xl border border-brand-border p-4 sm:p-6 min-h-104 select-none overflow-hidden"
+    class="relative isolate z-0 flex flex-col items-center justify-center bg-brand-surface-alt rounded-3xl border border-brand-border p-4 sm:p-6 min-h-104 select-none overflow-hidden"
     @click="!brushActive && $emit('select', '')"
   >
     <div class="relative flex items-start justify-center w-full" :class="showRulers ? 'pt-6 pl-7' : ''">
@@ -241,7 +241,7 @@ const pointsAttr = (pts) => (pts || []).map(p => `${p.x},${p.y}`).join(' ')
 
       <div
         ref="stageRef"
-        class="relative w-full shadow-2xl overflow-hidden transition-all"
+        class="relative isolate z-0 w-full shadow-2xl overflow-hidden transition-all"
         :class="[
           diseno.formato === 'story' ? 'max-w-68' : diseno.formato === 'tarjeta' ? 'max-w-lg' : 'max-w-md',
           brushActive ? 'cursor-crosshair touch-none' : ''
@@ -255,22 +255,22 @@ const pointsAttr = (pts) => (pts || []).map(p => `${p.x},${p.y}`).join(' ')
       >
         <!-- Líneas guía permanentes (centro + tercios) -->
         <template v-if="showGuides">
-          <div class="absolute inset-y-0 left-1/2 w-px border-l border-dashed border-brand-primary/70 pointer-events-none z-40"></div>
-          <div class="absolute inset-x-0 top-1/2 h-px border-t border-dashed border-brand-primary/70 pointer-events-none z-40"></div>
-          <div class="absolute inset-y-0 left-1/3 w-px border-l border-dotted border-gray-400/50 pointer-events-none z-40"></div>
-          <div class="absolute inset-y-0 left-2/3 w-px border-l border-dotted border-gray-400/50 pointer-events-none z-40"></div>
-          <div class="absolute inset-x-0 top-1/3 h-px border-t border-dotted border-gray-400/50 pointer-events-none z-40"></div>
-          <div class="absolute inset-x-0 top-2/3 h-px border-t border-dotted border-gray-400/50 pointer-events-none z-40"></div>
+          <div class="absolute inset-y-0 left-1/2 w-px border-l border-dashed border-brand-primary/70 pointer-events-none z-20"></div>
+          <div class="absolute inset-x-0 top-1/2 h-px border-t border-dashed border-brand-primary/70 pointer-events-none z-20"></div>
+          <div class="absolute inset-y-0 left-1/3 w-px border-l border-dotted border-gray-400/50 pointer-events-none z-20"></div>
+          <div class="absolute inset-y-0 left-2/3 w-px border-l border-dotted border-gray-400/50 pointer-events-none z-20"></div>
+          <div class="absolute inset-x-0 top-1/3 h-px border-t border-dotted border-gray-400/50 pointer-events-none z-20"></div>
+          <div class="absolute inset-x-0 top-2/3 h-px border-t border-dotted border-gray-400/50 pointer-events-none z-20"></div>
         </template>
 
         <!-- Guías dinámicas al arrastrar -->
         <div
           v-if="centerGuideX"
-          class="absolute inset-y-0 left-1/2 w-px bg-brand-accent/90 pointer-events-none z-40"
+          class="absolute inset-y-0 left-1/2 w-px bg-brand-accent/90 pointer-events-none z-30"
         ></div>
         <div
           v-if="centerGuideY"
-          class="absolute inset-x-0 top-1/2 h-px bg-brand-accent/90 pointer-events-none z-40"
+          class="absolute inset-x-0 top-1/2 h-px bg-brand-accent/90 pointer-events-none z-30"
         ></div>
 
         <!-- Capas regulares -->
@@ -280,7 +280,7 @@ const pointsAttr = (pts) => (pts || []).map(p => `${p.x},${p.y}`).join(' ')
             @pointerdown="onPointerDownElement(el, 'move', $event)"
             @click.stop="!brushActive && $emit('select', el.id)"
             class="absolute flex items-center justify-center touch-none cursor-grab active:cursor-grabbing"
-            :class="selectedId === el.id ? 'ring-2 ring-brand-primary ring-offset-1 z-30' : 'hover:ring-1 hover:ring-brand-primary/50'"
+            :class="selectedId === el.id ? 'ring-2 ring-brand-primary ring-offset-1 z-20' : 'hover:ring-1 hover:ring-brand-primary/50 z-10'"
             :style="elementStyle(el)"
           >
             <img
@@ -316,7 +316,7 @@ const pointsAttr = (pts) => (pts || []).map(p => `${p.x},${p.y}`).join(' ')
               type="button"
               aria-label="Redimensionar elemento"
               @pointerdown.stop="onPointerDownElement(el, 'resize', $event)"
-              class="absolute -bottom-1.5 -right-1.5 w-4 h-4 rounded-full bg-white border-2 border-brand-primary shadow cursor-nwse-resize z-40"
+              class="absolute -bottom-1.5 -right-1.5 w-4 h-4 rounded-full bg-white border-2 border-brand-primary shadow cursor-nwse-resize z-30"
             ></button>
           </div>
         </template>
@@ -325,7 +325,7 @@ const pointsAttr = (pts) => (pts || []).map(p => `${p.x},${p.y}`).join(' ')
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
-          class="absolute inset-0 w-full h-full pointer-events-none z-20"
+          class="absolute inset-0 w-full h-full pointer-events-none z-10"
         >
           <polyline
             v-for="tr in diseno.elementos.filter(e => e.tipo === 'trazo')"

@@ -149,7 +149,7 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await expect(page.getByRole('button', { name: /Pedir/i }).first()).toBeVisible()
   })
 
-  test('3. Taller: paneles desplegables y auto-scroll suave al soltar controles', async ({ page }) => {
+  test('3. Taller: sidebars deslizables, mesa centrada y auto-scroll suave al soltar controles', async ({ page }) => {
     await page.goto('/login')
     await page.getByPlaceholder('tu@negocio.com').fill('demo@wanter.test')
     await page.getByPlaceholder('••••••••').fill('demo1234')
@@ -169,39 +169,36 @@ test.describe('Flujos E2E completos de Wanter', () => {
       }
     })
 
-    // Herramientas inicia colapsado y se despliega al hacer clic
-    const herramientasBtn = page.getByRole('button', { name: /Herramientas/i })
-    await expect(herramientasBtn).toHaveAttribute('aria-expanded', 'false')
-    await herramientasBtn.click()
-    await expect(herramientasBtn).toHaveAttribute('aria-expanded', 'true')
+    // Sidebars inician ocultos y Capa no aparece si no hay elemento seleccionado
+    const toolsBtn = page.getByTestId('taller-tools-btn')
+    await expect(toolsBtn).toBeVisible()
+    await expect(page.getByTestId('taller-tools-sidebar')).toHaveCount(0)
+    await expect(page.getByTestId('taller-layer-btn')).toHaveCount(0)
 
-    // Añadir elemento dispara auto-scroll a la mesa de trabajo
+    // Abrir sidebar izquierdo de Herramientas y añadir elemento -> se auto-cierra y hace scroll
+    await toolsBtn.click()
+    await expect(page.getByTestId('taller-tools-sidebar')).toBeVisible()
+
     await page.getByRole('button', { name: /Texto$/ }).click()
+    await expect(page.getByTestId('taller-tools-sidebar')).toHaveCount(0)
     await expect.poll(() => page.evaluate(() => window.__scrollIntoViewCalls)).toBeGreaterThanOrEqual(1)
 
-    // Medidas y posición inicia colapsado y se despliega al clic
-    const medidasBtn = page.getByRole('button', { name: /Medidas y posición/i })
-    await expect(medidasBtn).toHaveAttribute('aria-expanded', 'false')
-    await medidasBtn.click()
-    await expect(medidasBtn).toHaveAttribute('aria-expanded', 'true')
+    // Ahora hay un elemento seleccionado -> aparece botón derecho Capa y abre el sidebar derecho
+    const layerBtn = page.getByTestId('taller-layer-btn')
+    await expect(layerBtn).toBeVisible()
+    await layerBtn.click()
+    await expect(page.getByTestId('taller-layer-sidebar')).toBeVisible()
 
-    // Capa se puede colapsar y expandir
-    const capaBtn = page.getByRole('button', { name: /Capa:/i })
-    await expect(capaBtn).toHaveAttribute('aria-expanded', 'true')
-    await capaBtn.click()
-    await expect(capaBtn).toHaveAttribute('aria-expanded', 'false')
-    await capaBtn.click()
-    await expect(capaBtn).toHaveAttribute('aria-expanded', 'true')
-
-    // Slider de tamaño: input continuo NO dispara scroll; al soltar (change/pointerup) SÍ dispara una vez
+    // Slider de tamaño: input continuo NO cierra ni dispara scroll; al soltar (change) SÍ cierra y dispara scroll
     const beforeRange = await page.evaluate(() => window.__scrollIntoViewCalls)
-    const sizeSlider = page.locator('input[type="range"]').first()
+    const sizeSlider = page.getByTestId('taller-layer-sidebar').locator('input[type="range"]').first()
     await sizeSlider.dispatchEvent('input', { target: { value: '36' } })
     const duringRange = await page.evaluate(() => window.__scrollIntoViewCalls)
     expect(duringRange).toBe(beforeRange)
+    await expect(page.getByTestId('taller-layer-sidebar')).toBeVisible()
 
     await sizeSlider.dispatchEvent('change')
-    const afterRelease = await page.evaluate(() => window.__scrollIntoViewCalls)
-    expect(afterRelease).toBe(beforeRange + 1)
+    await expect(page.getByTestId('taller-layer-sidebar')).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => window.__scrollIntoViewCalls)).toBe(beforeRange + 1)
   })
 })

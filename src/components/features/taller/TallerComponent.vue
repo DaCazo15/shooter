@@ -40,7 +40,7 @@ const disenoActual = reactive({
   elementos: clone(plantillaInicial.elementos)
 })
 
-const selectedId = ref(disenoActual.elementos[0]?.id || '')
+const selectedId = ref('')
 const history = ref([])
 const guardando = ref(false)
 const exportando = ref(false)
@@ -51,6 +51,8 @@ const showGuides = ref(true)
 const brushActive = ref(false)
 const brushSize = ref(6)
 const brushColor = ref('#C96A3B')
+const sidebarHerramientasAbierto = ref(false)
+const sidebarCapaAbierto = ref(false)
 const mesaTrabajoRef = ref(null)
 
 const scrollAMesaTrabajo = () => {
@@ -146,6 +148,7 @@ const deleteSelected = () => {
   pushHistory()
   disenoActual.elementos = disenoActual.elementos.filter(el => el.id !== selectedId.value)
   selectedId.value = ''
+  sidebarCapaAbierto.value = false
   scrollAMesaTrabajo()
 }
 
@@ -253,6 +256,14 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <input
+          v-model="disenoActual.titulo"
+          type="text"
+          aria-label="Nombre del diseño"
+          placeholder="Nombre del diseño"
+          class="px-3 py-2 rounded-2xl bg-white border border-brand-border text-xs font-bold text-brand-ink focus:outline-none focus:ring-2 focus:ring-brand-primary"
+        />
+
         <!-- Checkboxes mesa de trabajo -->
         <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-brand-border text-xs font-bold text-brand-ink cursor-pointer">
           <input v-model="showRulers" @change="scrollAMesaTrabajo" type="checkbox" class="accent-brand-primary" />
@@ -301,62 +312,120 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Estudio 3 columnas -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <div class="lg:col-span-3">
-        <TallerToolbar
-          :formato="disenoActual.formato"
-          :fondo-color="disenoActual.fondoColor"
-          :fondo-gradiente="disenoActual.fondoGradiente"
-          :catalogo="catalogo"
-          :can-undo="history.length > 0"
-          :brush-active="brushActive"
-          :brush-size="brushSize"
-          :brush-color="brushColor"
-          @add-element="addElement"
-          @open-modal="assetModalMode = $event"
-          @insert-product="insertProduct"
-          @change-format="(fmt) => { pushHistory(); disenoActual.formato = fmt; scrollAMesaTrabajo() }"
-          @change-background="({ color, gradiente }) => { pushHistory(); disenoActual.fondoColor = color; disenoActual.fondoGradiente = gradiente; scrollAMesaTrabajo() }"
-          @undo="undo"
-          @toggle-brush="brushActive = !brushActive; if (brushActive) scrollAMesaTrabajo()"
-          @update-brush-size="brushSize = $event"
-          @update-brush-color="brushColor = $event"
-          @scroll-canvas="scrollAMesaTrabajo"
-        />
+    <!-- Barra flotante superior del estudio: Herramientas (izq) y Capa seleccionada (der) -->
+    <div class="sticky top-18 z-30 flex items-center justify-between gap-2 max-w-3xl mx-auto">
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          data-testid="taller-tools-btn"
+          @click="sidebarCapaAbierto = false; sidebarHerramientasAbierto = true"
+          class="px-4 py-2.5 rounded-2xl bg-white hover:bg-brand-surface-alt border border-brand-border shadow-md text-xs font-extrabold text-brand-ink transition flex items-center gap-2 cursor-pointer"
+        >
+          <i class="bi bi-tools text-brand-primary"></i>
+          <span>Herramientas</span>
+        </button>
+
+        <button
+          type="button"
+          :disabled="history.length === 0"
+          @click="undo"
+          title="Deshacer último cambio"
+          class="px-3 py-2.5 rounded-2xl bg-white hover:bg-brand-surface-alt border border-brand-border shadow-md text-xs font-bold text-gray-600 disabled:opacity-40 cursor-pointer"
+        >
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </button>
       </div>
 
-      <div ref="mesaTrabajoRef" class="lg:col-span-6 scroll-mt-20">
-        <TallerCanvas
-          :diseno="disenoActual"
-          :selected-id="selectedId"
-          :show-rulers="showRulers"
-          :show-guides="showGuides"
-          :brush-active="brushActive"
-          :brush-size="brushSize"
-          :brush-color="brushColor"
-          @select="selectedId = $event"
-          @update-element="updateElement"
-          @commit-history="pushHistory"
-          @add-stroke="handleAddStroke"
-        />
-      </div>
-
-      <div class="lg:col-span-3">
-        <TallerInspector
-          :elemento="elementoSeleccionado"
-          :titulo-diseno="disenoActual.titulo"
-          :formato="disenoActual.formato"
-          @update-title="disenoActual.titulo = $event"
-          @update-element="updateSelectedElement"
-          @commit-history="pushHistory"
-          @duplicate="duplicateSelected"
-          @move-layer="moveSelectedLayer"
-          @delete="deleteSelected"
-          @scroll-canvas="scrollAMesaTrabajo"
-        />
-      </div>
+      <button
+        v-if="elementoSeleccionado"
+        type="button"
+        data-testid="taller-layer-btn"
+        @click="sidebarHerramientasAbierto = false; sidebarCapaAbierto = true"
+        class="px-4 py-2.5 rounded-2xl bg-brand-primary hover:bg-brand-primary-hover text-white shadow-md text-xs font-extrabold transition flex items-center gap-2 cursor-pointer"
+      >
+        <i class="bi bi-sliders"></i>
+        <span class="capitalize">Capa: {{ elementoSeleccionado.tipo }}</span>
+      </button>
     </div>
+
+    <!-- Barra rápida cuando Pincel está activo -->
+    <div
+      v-if="brushActive"
+      class="max-w-3xl mx-auto px-4 py-2.5 rounded-2xl bg-brand-accent-soft border border-brand-accent/30 flex flex-wrap items-center justify-between gap-3 text-xs"
+    >
+      <div class="flex items-center gap-2 font-bold text-brand-ink">
+        <i class="bi bi-brush-fill text-brand-accent"></i>
+        <span>Pincel activo ({{ brushSize }} px)</span>
+        <input
+          type="range"
+          min="2"
+          max="32"
+          v-model.number="brushSize"
+          class="w-24 accent-brand-accent"
+        />
+      </div>
+      <button
+        type="button"
+        @click="brushActive = false"
+        class="px-3 py-1 rounded-xl bg-brand-ink text-white font-bold text-[11px] cursor-pointer"
+      >
+        Terminar trazo
+      </button>
+    </div>
+
+    <!-- Mesa de trabajo siempre céntrica -->
+    <div ref="mesaTrabajoRef" class="max-w-3xl mx-auto w-full scroll-mt-32">
+      <TallerCanvas
+        :diseno="disenoActual"
+        :selected-id="selectedId"
+        :show-rulers="showRulers"
+        :show-guides="showGuides"
+        :brush-active="brushActive"
+        :brush-size="brushSize"
+        :brush-color="brushColor"
+        @select="selectedId = $event"
+        @update-element="updateElement"
+        @commit-history="pushHistory"
+        @add-stroke="handleAddStroke"
+      />
+    </div>
+
+    <!-- Sidebars ocultos deslizables -->
+    <TallerToolbar
+      :open="sidebarHerramientasAbierto"
+      :formato="disenoActual.formato"
+      :fondo-color="disenoActual.fondoColor"
+      :fondo-gradiente="disenoActual.fondoGradiente"
+      :catalogo="catalogo"
+      :can-undo="history.length > 0"
+      :brush-active="brushActive"
+      :brush-size="brushSize"
+      :brush-color="brushColor"
+      @close="sidebarHerramientasAbierto = false"
+      @add-element="addElement"
+      @open-modal="assetModalMode = $event"
+      @insert-product="insertProduct"
+      @change-format="(fmt) => { pushHistory(); disenoActual.formato = fmt; scrollAMesaTrabajo() }"
+      @change-background="({ color, gradiente }) => { pushHistory(); disenoActual.fondoColor = color; disenoActual.fondoGradiente = gradiente; scrollAMesaTrabajo() }"
+      @undo="undo"
+      @toggle-brush="brushActive = !brushActive; if (brushActive) scrollAMesaTrabajo()"
+      @update-brush-size="brushSize = $event"
+      @update-brush-color="brushColor = $event"
+      @scroll-canvas="scrollAMesaTrabajo"
+    />
+
+    <TallerInspector
+      :open="sidebarCapaAbierto"
+      :elemento="elementoSeleccionado"
+      :formato="disenoActual.formato"
+      @close="sidebarCapaAbierto = false"
+      @update-element="updateSelectedElement"
+      @commit-history="pushHistory"
+      @duplicate="duplicateSelected"
+      @move-layer="moveSelectedLayer"
+      @delete="deleteSelected"
+      @scroll-canvas="scrollAMesaTrabajo"
+    />
 
     <TallerSavedModal
       :open="galeriaAbierta"
