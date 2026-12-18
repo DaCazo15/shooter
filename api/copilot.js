@@ -1,8 +1,9 @@
 import { metric } from '@vercel/functions'
 
+const DEFAULT_CLOUDFLARE_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
 const DEFAULT_OLLAMA_BASE_URL = 'https://ollama.com/api'
 const DEFAULT_OLLAMA_MODEL = 'deepseek-v4.1-flash'
-const OLLAMA_TIMEOUT_MS = 25000
+const AI_TIMEOUT_MS = 25000
 const MAX_HISTORY_MESSAGES = 10
 const MAX_MESSAGE_CHARS = 2000
 
@@ -79,6 +80,79 @@ async function verifySupabaseToken(token) {
   return response.json()
 }
 
+async function callWithTimeout(url, options) {
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), AI_TIMEOUT_MS)
+  try {
+    return await fetch(url, { ...options, signal: controller.signal })
+  } finally {
+    clearTimeout(timeoutId)
+  }
+}
+
+async function invokeCloudflareAI(systemPrompt, messages) {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || ''
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN || ''
+  const model = process.env.CLOUDFLARE_AI_MODEL || DEFAULT_CLOUDFLARE_MODEL
+
+  const response = await callWithTimeout(
+    `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1/chat/completions`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: 'system', content: systemPrompt }, ...messages],
+        max_tokens: 700
+      })
+    }
+  )
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    throw new Error(`Cloudflare AI ${response.status}: ${detail.slice(0, 200)}`)
+  }
+
+  const data = await response.json()
+  const reply = String(data?.choices?.[0]?.message?.content || '').trim()
+  if (!reply) throw new Error('Cloudflare AI devolvió respuesta vacía')
+
+  return { reply, model: data?.model || model, provider: 'cloudflare-ai' }
+}
+
+async function invokeOllamaCloud(systemPrompt, messages) {
+  const apiKey = process.env.OLLAMA_API_KEY || ''
+  const baseUrl = (process.env.OLLAMA_BASE_URL || DEFAULT_OLLAMA_BASE_URL).replace(/\/$/, '')
+  const model = process.env.OLLAMA_MODEL || DEFAULT_OLLAMA_MODEL
+
+  const response = await callWithTimeout(`${baseUrl}/chat`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: 'system', content: systemPrompt }, ...messages],
+      stream: false
+    })
+  })
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    throw new Error(`Ollama Cloud ${response.status}: ${detail.slice(0, 200)}`)
+  }
+
+  const data = await response.json()
+  const reply = String(data?.message?.content || '').trim()
+  if (!reply) throw new Error('Ollama Cloud devolvió respuesta vacía')
+
+  return { reply, model: data?.model || model, provider: 'ollama-cloud' }
+}
+
 export async function OPTIONS(request) {
   const origin = request.headers.get('origin') || ''
   return new Response(null, {
@@ -92,6 +166,7 @@ export async function POST(request) {
   const origin = request.headers.get('origin') || ''
   const corsHeaders = buildCorsHeaders(origin)
   let outcome = 'error'
+  let mode = 'none'
 
   try {
     const authHeader = request.headers.get('authorization') || ''
@@ -106,11 +181,13 @@ export async function POST(request) {
       )
     }
 
-    const apiKey = process.env.OLLAMA_API_KEY || ''
-    if (!apiKey) {
+    const hasCloudflare = Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN)
+    const hasOllama = Boolean(process.env.OLLAMA_API_KEY)
+
+    if (!hasCloudflare && !hasOllama) {
       outcome = 'not_configured'
       return Response.json(
-        { error: 'OLLAMA_NOT_CONFIGURED', fallback: true },
+        { error: 'AI_NOT_CONFIGURED', fallback: true },
         { status: 503, headers: corsHeaders }
       )
     }
@@ -125,72 +202,36 @@ export async function POST(request) {
       )
     }
 
-    const baseUrl = (process.env.OLLAMA_BASE_URL || DEFAULT_OLLAMA_BASE_URL).replace(/\/$/, '')
-    const model = process.env.OLLAMA_MODEL || DEFAULT_OLLAMA_MODEL
     const systemPrompt = buildSystemPrompt(body?.context)
+    let result = null
 
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), OLLAMA_TIMEOUT_MS)
-
-    let ollamaResponse
-    try {
-      ollamaResponse = await fetch(`${baseUrl}/chat`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model,
-          messages: [{ role: 'system', content: systemPrompt }, ...messages],
-          stream: false
-        }),
-        signal: controller.signal
-      })
-    } finally {
-      clearTimeout(timeoutId)
+    if (hasCloudflare) {
+      mode = 'cloudflare_ai'
+      try {
+        result = await invokeCloudflareAI(systemPrompt, messages)
+      } catch (cfError) {
+        console.error('Fallo Cloudflare AI:', cfError?.message || cfError)
+        if (!hasOllama) throw cfError
+      }
     }
 
-    if (!ollamaResponse.ok) {
-      const detail = await ollamaResponse.text().catch(() => '')
-      console.error('Error Ollama Cloud:', ollamaResponse.status, detail.slice(0, 300))
-      outcome = 'upstream_error'
-      return Response.json(
-        { error: 'OLLAMA_UPSTREAM_ERROR', fallback: true },
-        { status: 502, headers: corsHeaders }
-      )
-    }
-
-    const data = await ollamaResponse.json()
-    const reply = String(data?.message?.content || '').trim()
-
-    if (!reply) {
-      outcome = 'empty_reply'
-      return Response.json(
-        { error: 'OLLAMA_EMPTY_RESPONSE', fallback: true },
-        { status: 502, headers: corsHeaders }
-      )
+    if (!result && hasOllama) {
+      mode = 'ollama_cloud'
+      result = await invokeOllamaCloud(systemPrompt, messages)
     }
 
     outcome = 'success'
-    return Response.json(
-      {
-        reply,
-        model: data?.model || model,
-        provider: 'ollama-cloud'
-      },
-      { status: 200, headers: corsHeaders }
-    )
+    return Response.json(result, { status: 200, headers: corsHeaders })
   } catch (error) {
     console.error('Error en /api/copilot:', error?.message || error)
-    outcome = error?.name === 'AbortError' ? 'timeout' : 'error'
+    outcome = error?.name === 'AbortError' ? 'timeout' : 'upstream_error'
     return Response.json(
-      { error: 'COPILOT_INTERNAL_ERROR', fallback: true },
-      { status: 500, headers: corsHeaders }
+      { error: 'COPILOT_UPSTREAM_ERROR', fallback: true },
+      { status: 502, headers: corsHeaders }
     )
   } finally {
     const durationMs = Math.round(performance.now() - startedAt)
-    metric('copilot.request', 1, { outcome, mode: 'ollama_cloud' })
-    metric('copilot.latency_ms', durationMs, { outcome })
+    metric('copilot.request', 1, { outcome, mode })
+    metric('copilot.latency_ms', durationMs, { outcome, mode })
   }
 }

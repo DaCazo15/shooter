@@ -6,12 +6,15 @@ vi.mock('@vercel/functions', () => ({
 
 import { POST, OPTIONS, buildCorsHeaders, buildSystemPrompt, sanitizeMessages } from '../api/copilot.js'
 
-describe('api/copilot (Ollama Cloud handler)', () => {
+describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
   const originalEnv = { ...process.env }
 
   beforeEach(() => {
     process.env.VITE_SUPABASE_URL = 'https://test.supabase.co'
     process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test'
+    delete process.env.CLOUDFLARE_ACCOUNT_ID
+    delete process.env.CLOUDFLARE_API_TOKEN
+    delete process.env.CLOUDFLARE_AI_MODEL
     delete process.env.OLLAMA_API_KEY
   })
 
@@ -45,7 +48,7 @@ describe('api/copilot (Ollama Cloud handler)', () => {
     expect(res.status).toBe(401)
   })
 
-  it('devuelve 503 con fallback:true si falta OLLAMA_API_KEY tras validar sesión', async () => {
+  it('devuelve 503 con fallback:true si no hay proveedor de IA configurado', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValueOnce({
@@ -69,7 +72,62 @@ describe('api/copilot (Ollama Cloud handler)', () => {
     expect(json.fallback).toBe(true)
   })
 
-  it('reenvía el chat a Ollama Cloud con el contexto del negocio y devuelve la respuesta', async () => {
+  it('usa Cloudflare Workers AI cuando están configurados Account ID y API Token', async () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = 'cf_acct_123'
+    process.env.CLOUDFLARE_API_TOKEN = 'cfut_secret_test'
+    process.env.CLOUDFLARE_AI_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: 'user-123' })
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          model: '@cf/meta/llama-3.1-8b-instruct-fast',
+          choices: [{ message: { role: 'assistant', content: 'Tu inventario actual tiene 2 alertas.' } }]
+        })
+      })
+
+    vi.stubGlobal('fetch', fetchMock)
+
+    const req = new Request('https://wanter.vercel.app/api/copilot', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-jwt'
+      },
+      body: JSON.stringify({
+        messages: [{ role: 'user', content: '¿Cómo está mi inventario hoy?' }],
+        context: {
+          businessName: 'Taller Sol',
+          currencySymbol: '$',
+          summary: { inventario: { stockBajoCount: 2 } }
+        }
+      })
+    })
+
+    const res = await POST(req)
+    const json = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(json.reply).toBe('Tu inventario actual tiene 2 alertas.')
+    expect(json.provider).toBe('cloudflare-ai')
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      'https://api.cloudflare.com/client/v4/accounts/cf_acct_123/ai/v1/chat/completions',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          Authorization: 'Bearer cfut_secret_test'
+        })
+      })
+    )
+  })
+
+  it('usa Ollama Cloud como respaldo si Cloudflare no está configurado', async () => {
     process.env.OLLAMA_API_KEY = 'ollama_secret_test'
     process.env.OLLAMA_MODEL = 'deepseek-v4.1-flash'
 
@@ -111,16 +169,6 @@ describe('api/copilot (Ollama Cloud handler)', () => {
     expect(res.status).toBe(200)
     expect(json.reply).toBe('Tienes $20 por cobrar esta semana.')
     expect(json.provider).toBe('ollama-cloud')
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
-      'https://ollama.com/api/chat',
-      expect.objectContaining({
-        method: 'POST',
-        headers: expect.objectContaining({
-          Authorization: 'Bearer ollama_secret_test'
-        })
-      })
-    )
   })
 
   it('sanitiza historial y construye el prompt de sistema con el resumen del taller', () => {

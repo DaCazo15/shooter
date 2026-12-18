@@ -20,7 +20,7 @@ defineEmits(['reset', 'close'])
           <h3 class="text-sm font-bold font-serif-title text-brand-ink">Wanter Copilot</h3>
         </div>
         <p class="text-[11px] text-gray-500">
-          El asesor de tu marca<span v-if="modoIa === 'ollama-cloud'" class="text-brand-primary font-semibold"> · Ollama Cloud</span>
+          El asesor de tu marca<span v-if="modoIa === 'cloudflare-ai'" class="text-brand-primary font-semibold"> · Cloudflare AI</span><span v-else-if="modoIa === 'ollama-cloud'" class="text-brand-primary font-semibold"> · Ollama Cloud</span>
         </p>
       </div>
     </div>
