@@ -69,4 +69,27 @@ describe('usePedidos', () => {
     expect(store.totalPorCobrar.value).toBe(0)
     expect(store.pedidosActivos.value).toBe(0)
   })
+
+  it('registra pedidos web por confirmar con código único y permite confirmarlos', async () => {
+    window.localStorage.clear()
+    const store = usePedidos()
+
+    const res = await store.registrarPedidoWeb({
+      storeUid: 'demo-user-1',
+      clienteNombre: 'Sofía Web',
+      clienteTelefono: '+584140001122',
+      items: [{ id: 'p1', titulo: 'Vela', variante: 'Lavanda', precio: 11, cantidad: 2 }],
+      nota: 'Envío expreso'
+    })
+
+    expect(res.codigo).toMatch(/^WNT-/)
+    expect(store.pedidos.value[0].codigoPedido).toBe(res.codigo)
+    expect(store.pedidos.value[0].porConfirmar).toBe(true)
+    expect(store.pedidos.value[0].origen).toBe('web')
+    expect(store.pedidos.value[0].descripcion).toContain('[Lavanda]')
+
+    await store.confirmarPedidoWeb(res.id)
+    expect(store.pedidos.value[0].porConfirmar).toBe(false)
+    expect(store.pedidos.value[0].estadoTaller).toBe('en_proceso')
+  })
 })

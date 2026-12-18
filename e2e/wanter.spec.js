@@ -74,10 +74,18 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await page.getByRole('button', { name: /Entrar a Wanter/i }).click()
     await expect(page).toHaveURL(/\/dashboard\/calculadora/)
 
-    // Abrir Builder y activar modo Ecommerce
+    // Abrir Builder y activar modo Ecommerce (muestra alerta si falta WhatsApp real)
     await page.goto('/dashboard/builder')
     await expect(page.getByRole('heading', { name: /Constructor de Sitio Web/i })).toBeVisible()
     await page.getByTestId('site-mode-ecommerce').click()
+    await expect(page.getByTestId('whatsapp-missing-alert')).toBeVisible()
+
+    // Configurar WhatsApp en Footer y publicar cambios
+    await page.getByRole('button', { name: /Configurar WhatsApp/i }).click()
+    await page.getByPlaceholder('https://wa.me/...').fill('+584149998877')
+    await page.getByRole('button', { name: /Secciones de la Web/i }).click()
+    await expect(page.getByTestId('whatsapp-missing-alert')).toHaveCount(0)
+
     await page.getByPlaceholder('Wanter Atelier').fill('Atelier E2E')
     await page.getByRole('button', { name: /Publicar Cambios/i }).click()
     await expect(page.getByText(/Configuración publicada/i)).toBeVisible()
@@ -93,29 +101,42 @@ test.describe('Flujos E2E completos de Wanter', () => {
     })
 
     await expect(page.getByTestId('navbar-cart-btn')).toBeVisible()
+    // Elegir variante Plateado en primer producto y agregar ambos productos
+    await page.getByRole('button', { name: 'Plateado' }).click()
     const addButtons = page.getByTestId('add-to-cart-btn')
     await expect(addButtons.first()).toBeVisible()
     await addButtons.nth(0).click()
     await addButtons.nth(0).click()
 
     await expect(page.getByTestId('navbar-cart-count')).toHaveText('2')
-    await page.getByTestId('navbar-cart-btn').click()
+    await expect(page.getByTestId('floating-cart-bar')).toBeVisible()
+    await page.getByTestId('floating-cart-bar').getByRole('button').click()
 
     const drawer = page.getByTestId('public-cart-drawer')
     await expect(drawer).toBeVisible()
+    await expect(drawer.getByText('Opción: Plateado')).toBeVisible()
     await drawer.getByPlaceholder('Tu nombre (opcional)').fill('María López')
     await drawer.getByPlaceholder('Dirección o nota de entrega (opcional)').fill('Retiro en taller')
     await drawer.getByTestId('checkout-whatsapp-btn').click()
 
+    await expect(drawer.getByTestId('web-order-created-banner')).toBeVisible()
+
     const openedUrls = await page.evaluate(() => window.__openedUrls)
     expect(openedUrls.length).toBe(1)
-    expect(openedUrls[0]).toContain('https://wa.me/')
+    expect(openedUrls[0]).toContain('https://wa.me/584149998877')
     const decoded = decodeURIComponent(openedUrls[0])
-    expect(decoded).toContain('Quiero finalizar mi compra')
-    expect(decoded).toContain('Pulsera Perlas Naturales')
-    expect(decoded).toContain('Vela Aromática Vainilla')
+    expect(decoded).toContain('#WNT-')
+    expect(decoded).toContain('Pulsera Perlas Naturales [Plateado]')
+    expect(decoded).toContain('Vela Aromática Vainilla [Vainilla]')
     expect(decoded).toContain('$25.00')
     expect(decoded).toContain('María López')
+
+    // Verificar que el pedido entró automáticamente en Pedidos como "Web · Por confirmar"
+    await page.goto('/dashboard/pedidos')
+    await expect(page.getByText('María López')).toBeVisible()
+    await expect(page.getByText('Web · Por confirmar')).toBeVisible()
+    await page.getByRole('button', { name: /Confirmar pedido/i }).first().click()
+    await expect(page.getByText('Web · Por confirmar')).toHaveCount(0)
 
     // Cambiar de vuelta a Landing Page y verificar que no aparece el carrito
     await page.goto('/dashboard/builder')
@@ -124,6 +145,7 @@ test.describe('Flujos E2E completos de Wanter', () => {
 
     await page.goto('/web/wanter')
     await expect(page.getByTestId('navbar-cart-btn')).toHaveCount(0)
+    await expect(page.getByTestId('floating-cart-bar')).toHaveCount(0)
     await expect(page.getByRole('button', { name: /Pedir/i }).first()).toBeVisible()
   })
 })
