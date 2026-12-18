@@ -59,7 +59,7 @@ onMounted(() => {
           Tu taller ordenado, tus ganancias claras.
         </h1>
         <p class="text-sm text-gray-300 leading-relaxed max-w-sm mx-auto">
-          Calcula costos reales, controla anticipos del 50%, envía comprobantes por WhatsApp y administra tus cuentas en un solo lugar.
+          Calcula costos, controla anticipos, envía comprobantes y administra tus cuentas en un solo lugar.
         </p>
       </div>
 
