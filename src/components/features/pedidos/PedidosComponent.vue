@@ -27,6 +27,7 @@ const {
   crearPedido,
   registrarAbono,
   cambiarEstadoTaller,
+  confirmarPedidoWeb,
   eliminarPedido
 } = usePedidos()
 
@@ -77,6 +78,15 @@ const handleGuardarAbono = async ({ pedidoId, monto, nota, cuentaId }) => {
     toast.success('Abono registrado correctamente')
   } catch (err) {
     toast.error(err.message || 'No se pudo registrar el abono')
+  }
+}
+
+const handleConfirmarWeb = async (pedidoId) => {
+  try {
+    await confirmarPedidoWeb(pedidoId)
+    toast.success('Pedido web confirmado en taller')
+  } catch (err) {
+    toast.error(err.message || 'No se pudo confirmar el pedido')
   }
 }
 
@@ -162,6 +172,7 @@ const descargarTarjetaPng = (pedido) => {
         :key="ped.id"
         :pedido="ped"
         @abonar="abrirAbono"
+        @confirmar="handleConfirmarWeb"
         @cambiar-estado="cambiarEstadoTaller"
         @whatsapp="enviarComprobanteWhatsApp"
         @descargar-png="descargarTarjetaPng"

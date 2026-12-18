@@ -7,6 +7,27 @@ import { useNotificaciones } from './useNotificaciones'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const DEMO_WEB_ORDERS_KEY = 'wanter:demo_pedidos_web'
+
+function leerPedidosWebDemo() {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(DEMO_WEB_ORDERS_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function guardarPedidosWebDemo(lista) {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(DEMO_WEB_ORDERS_KEY, JSON.stringify(lista.slice(0, 50)))
+  } catch {
+    // Sin acceso a storage en entorno restringido
+  }
+}
 
 export const ESTADOS_TALLER = [
   { id: 'pendiente', label: 'Por iniciar', badgeClass: 'bg-gray-100 text-gray-700' },
@@ -24,6 +45,9 @@ const mapRowToPedido = (row) => ({
   abonos: Array.isArray(row.abonos) ? row.abonos : [],
   estadoTaller: row.estado_taller ?? row.estadoTaller ?? 'pendiente',
   fechaEntrega: row.fecha_entrega ?? row.fechaEntrega ?? '',
+  codigoPedido: row.codigo_pedido ?? row.codigoPedido ?? '',
+  origen: row.origen ?? 'manual',
+  porConfirmar: Boolean(row.por_confirmar ?? row.porConfirmar ?? false),
   fechaCreacion: row.created_at ?? row.fechaCreacion ?? ''
 })
 
@@ -37,22 +61,35 @@ export function usePedidos() {
 
   const cargarPedidos = async (uid) => {
     if (!supabase || !UUID_REGEX.test(uid)) {
-      if (DEMO_MODE && pedidos.value.length === 0) {
-        pedidos.value = [
-          {
-            id: 'demo_ped_1',
-            clienteNombre: 'María González',
-            clienteTelefono: '+584121234567',
-            descripcion: 'Set 2 pulseras perlas naturales + caja regalo',
-            total: 40,
-            abonos: [
-              { id: 'ab_1', monto: 20, fecha: new Date().toISOString(), nota: 'Anticipo 50%' }
-            ],
-            estadoTaller: 'en_proceso',
-            fechaEntrega: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10),
-            fechaCreacion: new Date().toISOString()
+      if (DEMO_MODE) {
+        const webDemo = leerPedidosWebDemo()
+        if (pedidos.value.length === 0) {
+          pedidos.value = [
+            ...webDemo,
+            {
+              id: 'demo_ped_1',
+              clienteNombre: 'María González',
+              clienteTelefono: '+584121234567',
+              descripcion: 'Set 2 pulseras perlas naturales + caja regalo',
+              total: 40,
+              abonos: [
+                { id: 'ab_1', monto: 20, fecha: new Date().toISOString(), nota: 'Anticipo 50%' }
+              ],
+              estadoTaller: 'en_proceso',
+              fechaEntrega: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10),
+              codigoPedido: '',
+              origen: 'manual',
+              porConfirmar: false,
+              fechaCreacion: new Date().toISOString()
+            }
+          ]
+        } else if (webDemo.length > 0) {
+          const existentes = new Set(pedidos.value.map(p => p.id))
+          const nuevos = webDemo.filter(p => !existentes.has(p.id))
+          if (nuevos.length > 0) {
+            pedidos.value = [...nuevos, ...pedidos.value]
           }
-        ]
+        }
       }
       cargando.value = false
       return
@@ -242,6 +279,102 @@ export function usePedidos() {
     pedidos.value = pedidos.value.filter(p => p.id !== pedidoId)
   }
 
+  const confirmarPedidoWeb = async (pedidoId) => {
+    const uid = getUid()
+    if (!uid) return
+
+    if (supabase && UUID_REGEX.test(uid) && !String(pedidoId).startsWith('local_') && !String(pedidoId).startsWith('demo_')) {
+      const { error } = await supabase
+        .from('pedidos')
+        .update({ por_confirmar: false, estado_taller: 'en_proceso' })
+        .eq('id', pedidoId)
+        .eq('user_id', uid)
+      if (error) throw error
+    }
+
+    const pedido = pedidos.value.find(p => p.id === pedidoId)
+    if (pedido) {
+      pedido.porConfirmar = false
+      if (pedido.estadoTaller === 'pendiente') {
+        pedido.estadoTaller = 'en_proceso'
+      }
+    }
+
+    if (!supabase || !UUID_REGEX.test(uid)) {
+      const actualizados = leerPedidosWebDemo().map(p =>
+        p.id === pedidoId
+          ? { ...p, porConfirmar: false, estadoTaller: p.estadoTaller === 'pendiente' ? 'en_proceso' : p.estadoTaller }
+          : p
+      )
+      guardarPedidosWebDemo(actualizados)
+    }
+  }
+
+  const registrarPedidoWeb = async ({
+    storeUid = '',
+    clienteNombre = '',
+    clienteTelefono = '',
+    items = [],
+    nota = ''
+  } = {}) => {
+    if (!Array.isArray(items) || items.length === 0) {
+      throw new Error('El carrito está vacío')
+    }
+
+    if (supabase && UUID_REGEX.test(storeUid)) {
+      const payloadItems = items.map(item => ({
+        productoId: item.id,
+        cantidad: Number(item.cantidad) || 1,
+        variante: item.variante || ''
+      }))
+      const { data, error } = await supabase.rpc('crear_pedido_web', {
+        p_store_uid: storeUid,
+        p_cliente_nombre: clienteNombre || 'Cliente Web',
+        p_cliente_telefono: clienteTelefono || '',
+        p_items: payloadItems,
+        p_nota: nota || ''
+      })
+      if (error) throw error
+      return data
+    }
+
+    const codigo = `WNT-${String(Date.now()).slice(-4)}`
+    const total = items.reduce(
+      (acc, item) => acc + (Number(item.precio) || 0) * (Number(item.cantidad) || 1),
+      0
+    )
+    const lineas = items.map(item => {
+      const qty = Number(item.cantidad) || 1
+      const sub = (Number(item.precio) || 0) * qty
+      const varTxt = item.variante ? ` [${item.variante}]` : ''
+      return `${qty}x ${item.titulo}${varTxt} ($${sub.toFixed(2)})`
+    })
+    const descripcion = nota?.trim()
+      ? `${lineas.join(' · ')} | Nota: ${nota.trim()}`
+      : lineas.join(' · ')
+
+    const demoOrder = {
+      id: `demo_web_${Date.now()}`,
+      clienteNombre: String(clienteNombre || '').trim() || 'Cliente Web',
+      clienteTelefono: String(clienteTelefono || '').trim(),
+      descripcion,
+      total: Number(total.toFixed(2)),
+      abonos: [],
+      estadoTaller: 'pendiente',
+      fechaEntrega: '',
+      codigoPedido: codigo,
+      origen: 'web',
+      porConfirmar: true,
+      fechaCreacion: new Date().toISOString()
+    }
+
+    const prev = leerPedidosWebDemo()
+    guardarPedidosWebDemo([demoOrder, ...prev])
+    pedidos.value.unshift(demoOrder)
+
+    return { id: demoOrder.id, codigo, total: demoOrder.total }
+  }
+
   return {
     pedidos,
     cargando,
@@ -253,6 +386,8 @@ export function usePedidos() {
     crearPedido,
     registrarAbono,
     cambiarEstadoTaller,
+    confirmarPedidoWeb,
+    registrarPedidoWeb,
     eliminarPedido
   }
 }

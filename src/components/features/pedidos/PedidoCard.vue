@@ -10,7 +10,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['abonar', 'cambiar-estado', 'whatsapp', 'descargar-png', 'eliminar'])
+const emit = defineEmits(['abonar', 'confirmar', 'cambiar-estado', 'whatsapp', 'descargar-png', 'eliminar'])
 
 const abonado = computed(() => calcularTotalAbonado(props.pedido))
 const saldo = computed(() => calcularSaldoPendiente(props.pedido))
@@ -30,6 +30,18 @@ const estadoInfo = computed(() =>
       <div class="space-y-1 min-w-0 flex-1">
         <div class="flex items-center gap-2 flex-wrap">
           <h3 class="font-bold text-sm text-brand-ink">{{ pedido.clienteNombre }}</h3>
+          <span
+            v-if="pedido.codigoPedido"
+            class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-brand-surface-alt text-brand-ink border border-brand-border"
+          >
+            #{{ pedido.codigoPedido }}
+          </span>
+          <span
+            v-if="pedido.porConfirmar"
+            class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200"
+          >
+            Web · Por confirmar
+          </span>
           <span
             class="px-2.5 py-0.5 rounded-full text-[10px] font-bold"
             :class="estadoInfo.badgeClass"
@@ -81,6 +93,15 @@ const estadoInfo = computed(() =>
     <!-- Acciones rápidas -->
     <div class="pt-2 border-t border-brand-surface flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2">
+        <button
+          v-if="pedido.porConfirmar"
+          type="button"
+          @click="emit('confirmar', pedido.id)"
+          class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <i class="bi bi-check2-circle"></i> Confirmar pedido
+        </button>
+
         <button
           v-if="saldo > 0"
           type="button"

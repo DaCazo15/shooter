@@ -6,6 +6,16 @@ import { uniqueChannelName } from '../utils/realtime'
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+export function normalizarVariantes(raw) {
+  if (Array.isArray(raw)) {
+    return Array.from(new Set(raw.map(v => String(v || '').trim()).filter(Boolean))).slice(0, 20)
+  }
+  if (typeof raw === 'string') {
+    return Array.from(new Set(raw.split(',').map(v => v.trim()).filter(Boolean))).slice(0, 20)
+  }
+  return []
+}
+
 export function useCatalogo(initialUid = null) {
   const catalogo = ref([])
   const cargando = ref(false)
@@ -27,6 +37,7 @@ export function useCatalogo(initialUid = null) {
             precio: 14,
             costo: 5,
             stock: 8,
+            variantes: ['Dorado', 'Plateado'],
             destacado: true
           },
           {
@@ -38,6 +49,7 @@ export function useCatalogo(initialUid = null) {
             precio: 11,
             costo: 4,
             stock: 12,
+            variantes: ['Vainilla', 'Lavanda', 'Canela'],
             destacado: false
           }
         ]
@@ -102,6 +114,7 @@ export function useCatalogo(initialUid = null) {
       costo: parseFloat(producto.costo) || 0,
       stock: parseInt(producto.stock, 10) || 0,
       codigo_barras: String(producto.codigo_barras ?? producto.codigoBarras ?? '').trim(),
+      variantes: normalizarVariantes(producto.variantes),
       destacado: !!producto.destacado
     }
 
@@ -134,6 +147,7 @@ export function useCatalogo(initialUid = null) {
       costo: parseFloat(datosActualizados.costo) || 0,
       stock: parseInt(datosActualizados.stock, 10) || 0,
       codigo_barras: String(datosActualizados.codigo_barras ?? datosActualizados.codigoBarras ?? '').trim(),
+      variantes: normalizarVariantes(datosActualizados.variantes),
       destacado: !!datosActualizados.destacado
     }
 

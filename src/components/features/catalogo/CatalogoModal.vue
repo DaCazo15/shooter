@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { useStorage } from '../../../composables/useStorage'
 import { useToast } from '../../../composables/useToast'
+import { normalizarVariantes } from '../../../composables/useCatalogo'
 import CatalogoCalculadoraEmbed from './CatalogoCalculadoraEmbed.vue'
 
 const props = defineProps({
@@ -48,6 +49,7 @@ const form = ref({
   costo: 0,
   stock: 1,
   codigo_barras: '',
+  variantesTexto: '',
   destacado: false
 })
 
@@ -75,6 +77,7 @@ watch(
         costo: nuevo.costo || 0,
         stock: nuevo.stock ?? 1,
         codigo_barras: nuevo.codigo_barras || '',
+        variantesTexto: normalizarVariantes(nuevo.variantes).join(', '),
         destacado: !!nuevo.destacado
       }
     } else {
@@ -87,6 +90,7 @@ watch(
         costo: 0,
         stock: 1,
         codigo_barras: '',
+        variantesTexto: '',
         destacado: false
       }
       mostrarCalculadora.value = false
@@ -102,7 +106,11 @@ const aplicarCalculo = ({ precio, costo }) => {
 }
 
 const handleSubmit = () => {
-  emit('guardar', { ...form.value })
+  const { variantesTexto, ...resto } = form.value
+  emit('guardar', {
+    ...resto,
+    variantes: normalizarVariantes(variantesTexto)
+  })
 }
 </script>
 
@@ -174,13 +182,24 @@ const handleSubmit = () => {
           </div>
 
           <!-- Código de barras / SKU para POS -->
-          <div class="sm:col-span-2">
+          <div>
             <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Código de Barras / SKU (POS)</label>
             <input
               v-model="form.codigo_barras"
               type="text"
               placeholder="7591234567890 o SKU-001"
               class="w-full px-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-mono"
+            />
+          </div>
+
+          <!-- Variantes (talla / color / aroma) -->
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Variantes (separadas por coma)</label>
+            <input
+              v-model="form.variantesTexto"
+              type="text"
+              placeholder="Ej. S, M, L o Vainilla, Lavanda"
+              class="w-full px-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none"
             />
           </div>
 

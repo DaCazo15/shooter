@@ -1,9 +1,18 @@
+import { computed } from 'vue'
 import { useCmdStore } from '../stores/cmdStore'
+import { useAuthStore } from '../stores/authStore'
+
+const DEMO_FALLBACK_PHONE = '584121234567'
+
+export function extraerDigitosWhatsApp(valor = '') {
+  return String(valor || '').replace(/\D/g, '')
+}
 
 export function construirMensajeCompraWhatsApp({
   tituloSitio = 'Wanter Atelier',
   items = [],
   total = 0,
+  codigoPedido = '',
   nombreCliente = '',
   notaEntrega = ''
 } = {}) {
@@ -11,11 +20,16 @@ export function construirMensajeCompraWhatsApp({
     const qty = Number(item.cantidad) || 1
     const precio = Number(item.precio) || 0
     const sub = qty * precio
-    return `• ${qty}x ${item.titulo} ($${precio.toFixed(2)} c/u) = $${sub.toFixed(2)}`
+    const varianteTxt = item.variante ? ` [${item.variante}]` : ''
+    return `• ${qty}x ${item.titulo}${varianteTxt} ($${precio.toFixed(2)} c/u) = $${sub.toFixed(2)}`
   })
 
+  const encabezado = codigoPedido
+    ? `¡Hola ${tituloSitio}! Quiero finalizar mi compra (Pedido #${codigoPedido}):`
+    : `¡Hola ${tituloSitio}! Quiero finalizar mi compra:`
+
   const partes = [
-    `¡Hola ${tituloSitio}! Quiero finalizar mi compra:`,
+    encabezado,
     '',
     ...lineas,
     '',
@@ -34,15 +48,22 @@ export function construirMensajeCompraWhatsApp({
 
 /**
  * Composable para centralizar la lógica de contacto y checkout por WhatsApp.
- * Reutilizable en cualquier componente público o admin.
+ * Hereda el número configurado en Footer o en el perfil del emprendedor.
  */
 export function useWhatsApp() {
   const cmdStore = useCmdStore()
+  const authStore = useAuthStore()
 
-  const obtenerTelefonoWhatsApp = () =>
-    cmdStore.footerConfig.whatsapp
-      ? cmdStore.footerConfig.whatsapp.replace(/\D/g, '')
-      : '584121234567'
+  const whatsappReal = computed(() => {
+    const enFooter = extraerDigitosWhatsApp(cmdStore.footerConfig?.whatsapp)
+    if (enFooter) return enFooter
+    const enPerfil = extraerDigitosWhatsApp(authStore.user?.whatsapp)
+    return enPerfil || ''
+  })
+
+  const whatsappConfigurado = computed(() => Boolean(whatsappReal.value))
+
+  const obtenerTelefonoWhatsApp = () => whatsappReal.value || DEMO_FALLBACK_PHONE
 
   const contactarWhatsApp = (producto = null) => {
     const telefono = obtenerTelefonoWhatsApp()
@@ -61,6 +82,7 @@ export function useWhatsApp() {
   const finalizarCompraWhatsApp = ({
     items = [],
     total = 0,
+    codigoPedido = '',
     nombreCliente = '',
     notaEntrega = ''
   } = {}) => {
@@ -69,6 +91,7 @@ export function useWhatsApp() {
       tituloSitio: cmdStore.tituloSitio,
       items,
       total,
+      codigoPedido,
       nombreCliente,
       notaEntrega
     })
@@ -77,5 +100,10 @@ export function useWhatsApp() {
     return url
   }
 
-  return { contactarWhatsApp, finalizarCompraWhatsApp }
+  return {
+    whatsappConfigurado,
+    whatsappReal,
+    contactarWhatsApp,
+    finalizarCompraWhatsApp
+  }
 }

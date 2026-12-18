@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { useCatalogo } from '../../composables/useCatalogo'
+import { useCatalogo, normalizarVariantes } from '../../composables/useCatalogo'
 import { useWhatsApp } from '../../composables/useWhatsApp'
 import { useCmdStore } from '../../stores/cmdStore'
 import { useCartStore } from '../../stores/cartStore'
@@ -24,6 +24,32 @@ const cartStore = useCartStore()
 
 const busqueda = ref('')
 const categoriaSeleccionada = ref('Todos')
+const variantePorProducto = ref({})
+
+const variantesDe = (prod) => normalizarVariantes(prod?.variantes)
+
+const varianteActivaDe = (prod) => {
+  const lista = variantesDe(prod)
+  if (lista.length === 0) return ''
+  return variantePorProducto.value[prod.id] || lista[0]
+}
+
+const seleccionarVariante = (prodId, variante) => {
+  variantePorProducto.value[prodId] = variante
+}
+
+const stockDisponible = (prod) => {
+  if (prod?.stock === undefined || prod?.stock === null || prod?.stock === '') return null
+  const num = Number(prod.stock)
+  return Number.isFinite(num) ? Math.max(0, Math.floor(num)) : null
+}
+
+const puedeAgregarMas = (prod) => {
+  const stock = stockDisponible(prod)
+  if (stock === null) return true
+  if (stock <= 0) return false
+  return cartStore.totalCantidadProducto(prod.id) < stock
+}
 
 const listaProductos = computed(() => {
   const lista = catalogo.value || []
@@ -40,7 +66,6 @@ const categorias = computed(() => {
   return ['Todos', ...Array.from(set)]
 })
 
-// Escuchar cambios en el prop uid para recargar catálogo si cambia la tienda
 watch(() => props.uid, (nuevoUid) => {
   if (nuevoUid) {
     iniciarEscuchaCatalogo(nuevoUid)
@@ -149,15 +174,42 @@ defineExpose({ detenerEscucha })
           <span class="absolute top-2.5 right-2.5 px-2.5 py-1 bg-white/90 backdrop-blur-sm text-[10px] font-bold text-store-primary rounded-full shadow-xs">
             {{ prod.categoria || 'Colección' }}
           </span>
+          <span
+            v-if="stockDisponible(prod) === 0"
+            class="absolute top-2.5 left-2.5 px-2.5 py-1 bg-rose-600 text-white text-[10px] font-bold rounded-full shadow-xs"
+          >
+            Agotado
+          </span>
         </div>
 
         <div class="p-4 flex-1 flex flex-col justify-between">
-          <div>
-            <h3 class="font-bold text-sm text-store-ink group-hover:text-store-primary transition">
-              {{ prod.titulo }}
-            </h3>
-            <p class="text-xs text-gray-500 mt-1 line-clamp-2 leading-relaxed">
-              {{ prod.descripcion }}
+          <div class="space-y-2">
+            <div>
+              <h3 class="font-bold text-sm text-store-ink group-hover:text-store-primary transition">
+                {{ prod.titulo }}
+              </h3>
+              <p class="text-xs text-gray-500 mt-1 line-clamp-2 leading-relaxed">
+                {{ prod.descripcion }}
+              </p>
+            </div>
+
+            <div v-if="variantesDe(prod).length > 0" class="flex flex-wrap gap-1 pt-0.5">
+              <button
+                v-for="v in variantesDe(prod)"
+                :key="v"
+                type="button"
+                @click="seleccionarVariante(prod.id, v)"
+                class="px-2 py-0.5 rounded-md text-[10px] font-bold border transition cursor-pointer"
+                :class="varianteActivaDe(prod) === v
+                  ? 'bg-store-primary text-white border-store-primary'
+                  : 'bg-store-bg text-gray-600 border-store-border hover:border-store-primary'"
+              >
+                {{ v }}
+              </button>
+            </div>
+
+            <p v-if="stockDisponible(prod) !== null && stockDisponible(prod) > 0" class="text-[10px] text-gray-400 font-semibold">
+              Disponibles: {{ stockDisponible(prod) }}
             </p>
           </div>
 
@@ -167,21 +219,27 @@ defineExpose({ detenerEscucha })
             </span>
 
             <div v-if="cmdStore.tipoSitio === 'ecommerce'" class="flex items-center gap-1.5">
-              <div v-if="cartStore.cantidadDe(prod.id) > 0" class="flex items-center gap-1">
+              <div v-if="cartStore.cantidadDe(prod.id, varianteActivaDe(prod)) > 0" class="flex items-center gap-1">
                 <button
                   type="button"
-                  @click="cartStore.actualizarCantidad(prod.id, cartStore.cantidadDe(prod.id) - 1)"
+                  @click="cartStore.actualizarCantidad(
+                    varianteActivaDe(prod) ? `${prod.id}::${varianteActivaDe(prod)}` : prod.id,
+                    cartStore.cantidadDe(prod.id, varianteActivaDe(prod)) - 1
+                  )"
                   aria-label="Restar del carrito"
                   class="w-7 h-7 rounded-lg border border-store-border text-xs font-bold text-store-ink hover:bg-store-bg cursor-pointer"
                 >
                   -
                 </button>
-                <span class="text-xs font-bold text-store-ink min-w-5 text-center">{{ cartStore.cantidadDe(prod.id) }}</span>
+                <span class="text-xs font-bold text-store-ink min-w-5 text-center">
+                  {{ cartStore.cantidadDe(prod.id, varianteActivaDe(prod)) }}
+                </span>
                 <button
                   type="button"
-                  @click="cartStore.agregarProducto(prod, 1)"
+                  :disabled="!puedeAgregarMas(prod)"
+                  @click="cartStore.agregarProducto(prod, 1, varianteActivaDe(prod))"
                   aria-label="Sumar al carrito"
-                  class="w-7 h-7 rounded-lg border border-store-border text-xs font-bold text-store-ink hover:bg-store-bg cursor-pointer"
+                  class="w-7 h-7 rounded-lg border border-store-border text-xs font-bold text-store-ink hover:bg-store-bg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   +
                 </button>
@@ -198,10 +256,12 @@ defineExpose({ detenerEscucha })
                 v-else
                 type="button"
                 data-testid="add-to-cart-btn"
-                @click="cartStore.agregarProducto(prod, 1)"
-                class="px-3.5 py-1.5 bg-store-primary hover:bg-store-primary-hover text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                :disabled="!puedeAgregarMas(prod)"
+                @click="cartStore.agregarProducto(prod, 1, varianteActivaDe(prod))"
+                class="px-3.5 py-1.5 bg-store-primary hover:bg-store-primary-hover text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <i class="bi bi-cart-plus"></i> Agregar
+                <i class="bi bi-cart-plus"></i>
+                <span>{{ stockDisponible(prod) === 0 ? 'Agotado' : (puedeAgregarMas(prod) ? 'Agregar' : 'Máx. stock') }}</span>
               </button>
             </div>
 

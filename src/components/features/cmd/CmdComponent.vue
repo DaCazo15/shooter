@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useCmdStore } from '../../../stores/cmdStore'
 import { useAuthStore } from '../../../stores/authStore'
+import { useWhatsApp } from '../../../composables/useWhatsApp'
 import { resolverUid } from '../../../utils/resolverUid'
 import CmdWebSections from './CmdWebSections.vue'
 import CmdFooterSettings from './CmdFooterSettings.vue'
@@ -13,6 +14,7 @@ import CmdThemeSelector from './CmdThemeSelector.vue'
 const route = useRoute()
 const cmdStore = useCmdStore()
 const authStore = useAuthStore()
+const { whatsappConfigurado } = useWhatsApp()
 
 const pestanaActiva = ref('editor') // 'editor' | 'footer' | 'linktree' | 'legal'
 const guardadoExitoso = ref(false)
@@ -23,9 +25,12 @@ const sincronizarPestanaDesdeRuta = () => {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   const uid = resolverUid(authStore.user?.uid)
-  cmdStore.cargarDeFirestore(uid)
+  await cmdStore.cargarDeFirestore(uid)
+  if (!cmdStore.footerConfig?.whatsapp && authStore.user?.whatsapp) {
+    cmdStore.footerConfig.whatsapp = authStore.user.whatsapp
+  }
   sincronizarPestanaDesdeRuta()
 })
 
@@ -83,6 +88,29 @@ const handleGuardar = async () => {
     <div v-if="guardadoExitoso" class="p-4 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold flex items-center gap-2">
       <i class="bi bi-check-circle-fill text-emerald-600"></i>
       ¡Configuración publicada y sincronizada con éxito! Los cambios ya son visibles en tu enlace público.
+    </div>
+
+    <div
+      v-if="cmdStore.tipoSitio === 'ecommerce' && !whatsappConfigurado"
+      data-testid="whatsapp-missing-alert"
+      class="p-4 bg-amber-50 text-amber-900 border border-amber-200 rounded-2xl text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+    >
+      <div class="flex items-start gap-2.5">
+        <i class="bi bi-exclamation-triangle-fill text-amber-600 text-base mt-0.5 shrink-0"></i>
+        <div>
+          <p class="font-bold">Falta tu número real de WhatsApp para recibir pedidos</p>
+          <p class="text-[11px] text-amber-800 mt-0.5">
+            En modo Ecommerce, los clientes finalizarán la compra abriendo un chat contigo. Configúralo en el Footer o en tu Perfil para no usar el número de ejemplo.
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        @click="pestanaActiva = 'footer'"
+        class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition shrink-0 cursor-pointer"
+      >
+        Configurar WhatsApp
+      </button>
     </div>
 
     <!-- Pestañas de Modo -->

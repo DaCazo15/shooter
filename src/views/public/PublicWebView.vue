@@ -15,6 +15,7 @@ import PublicFooter from '../../components/public/PublicFooter.vue'
 import PublicLegalModal from '../../components/public/PublicLegalModal.vue'
 import PublicWhatsAppFloat from '../../components/public/PublicWhatsAppFloat.vue'
 import PublicCartDrawer from '../../components/public/PublicCartDrawer.vue'
+import PublicCartFloatingBar from '../../components/public/PublicCartFloatingBar.vue'
 
 const route = useRoute()
 const cmdStore = useCmdStore()
@@ -82,6 +83,7 @@ const bloqueCta = computed(() => cmdStore.bloquesWeb.find(b => b.id === 'cta'))
       @cerrar="modalLegalAbierto = false"
     />
 
-    <PublicCartDrawer v-if="cmdStore.tipoSitio === 'ecommerce'" />
+    <PublicCartFloatingBar v-if="cmdStore.tipoSitio === 'ecommerce'" />
+    <PublicCartDrawer v-if="cmdStore.tipoSitio === 'ecommerce'" :owner-uid="ownerUid" />
   </div>
 </template>
