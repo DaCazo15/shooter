@@ -6,6 +6,9 @@ import { useClientes } from './useClientes'
 import { useCatalogo } from './useCatalogo'
 import { useInventario } from './useInventario'
 import { useProveedores } from './useProveedores'
+import { usePedidos } from './usePedidos'
+import { useCuentas } from './useCuentas'
+import { useAgenda } from './useAgenda'
 
 /**
  * Composable para Wanter Copilot.
@@ -18,6 +21,9 @@ export function useCopiloto() {
   const { catalogo, iniciarEscuchaCatalogo } = useCatalogo()
   const { materiales, obtenerMateriales } = useInventario()
   const { proveedores, obtenerProveedores } = useProveedores()
+  const { pedidos, iniciarEscuchaPedidos, detenerEscucha: detenerEscuchaPedidos } = usePedidos()
+  const { cuentas, movimientos, cargarCuentas, cargarMovimientos } = useCuentas()
+  const { tareas, iniciarEscuchaAgenda, detenerEscucha: detenerEscuchaAgenda } = useAgenda()
 
   const mensajes = ref([])
   const cargando = ref(false)
@@ -25,13 +31,38 @@ export function useCopiloto() {
   const error = ref(null)
   const saludNegocio = ref(null)
 
+  let contextoIniciado = false
+  let limpiarCuentas = null
+  let limpiarMovimientos = null
+
   const tieneDataNegocio = computed(() => true)
 
   const cargarContextoLocal = () => {
+    if (contextoIniciado) return
+    contextoIniciado = true
+
     if (clientes.value.length === 0) obtenerClientes()
     if (catalogo.value.length === 0) iniciarEscuchaCatalogo()
     if (materiales.value.length === 0) obtenerMateriales()
     if (proveedores.value.length === 0) obtenerProveedores()
+    if (pedidos.value.length === 0) iniciarEscuchaPedidos()
+    if (cuentas.value.length === 0) limpiarCuentas = cargarCuentas()
+    if (movimientos.value.length === 0) limpiarMovimientos = cargarMovimientos()
+    if (tareas.value.length === 0) iniciarEscuchaAgenda()
+  }
+
+  const detenerContexto = () => {
+    detenerEscuchaPedidos()
+    detenerEscuchaAgenda()
+    if (typeof limpiarCuentas === 'function') {
+      limpiarCuentas()
+      limpiarCuentas = null
+    }
+    if (typeof limpiarMovimientos === 'function') {
+      limpiarMovimientos()
+      limpiarMovimientos = null
+    }
+    contextoIniciado = false
   }
 
   const obtenerDiagnostico = async () => {
@@ -71,7 +102,11 @@ export function useCopiloto() {
         clientes: clientes.value || [],
         catalogo: catalogo.value || [],
         materiales: materiales.value || [],
-        proveedores: proveedores.value || []
+        proveedores: proveedores.value || [],
+        pedidos: pedidos.value || [],
+        cuentas: cuentas.value || [],
+        movimientos: movimientos.value || [],
+        tareas: tareas.value || []
       })
 
       mensajes.value.push({
@@ -105,6 +140,7 @@ export function useCopiloto() {
     saludNegocio,
     tieneDataNegocio,
     obtenerDiagnostico,
+    detenerContexto,
     enviarMensaje,
     reiniciarConversacion
   }

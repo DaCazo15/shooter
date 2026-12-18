@@ -6,6 +6,9 @@
  */
 
 import { INTENTS } from './dataset.js'
+import { calcularTotalAbonado, calcularSaldoPendiente } from '../../utils/comprobantePedido.js'
+
+const formatMoney = (value, symbol = '$') => `${symbol}${Number(value || 0).toFixed(2)}`
 
 export function generarConsejoConversacional(intent, textoUsuario, contextoNegocio = {}) {
   let respuestaPrincipal
@@ -152,8 +155,9 @@ Al pulsar **"Convertir a Producto de Catálogo ✨"**, el precio y costo se tran
     }
 
     case INTENTS.STOCK_INVENTARIO: {
+      const simbolo = contextoNegocio.user?.currencySymbol || '$'
       const pideProveedores = /\bproveedor(es)?\b/.test(textoNorm)
-      const pideDatos = /\b(cuant[oa]s?|total|valor|resumen|critico|bajo|falta[n]?|revisa|disponible|agotando|tengo|hay|registrados?|directorio|contactos?)\b/.test(textoNorm)
+      const pideDatos = /\b(cuant[oa]s?|total|valor|resumen|estado|como\s+esta|hoy|actual|actualmente|chequea|muestrame|critico|bajo|falta[n]?|revisa|disponible|agotando|tengo|hay|registrados?|directorio|contactos?)\b/.test(textoNorm)
 
       // Consulta directa sobre Proveedores del taller
       if (pideProveedores) {
@@ -175,7 +179,7 @@ ${provsMuestra}${totalProvs > 4 ? `\n• *... y ${totalProvs - 4} proveedores m�
       } else if (pideDatos) {
         const lista = contextoNegocio.materiales || []
         const total = lista.length
-        const criticos = lista.filter(m => Number(m.cantidad ?? m.stock ?? 0) <= Number(m.stockMinimo || 5))
+        const criticos = lista.filter(m => Number(m.cantidad ?? m.stock ?? 0) <= Number(m.stockMinimo ?? 5))
         const valorTotal = lista.reduce((acc, m) => acc + (Number(m.cantidad ?? m.stock ?? 0) * Number(m.costoUnitario || 0)), 0)
 
         if (total === 0) {
@@ -186,7 +190,7 @@ ${provsMuestra}${totalProvs > 4 ? `\n• *... y ${totalProvs - 4} proveedores m�
           respuestaPrincipal = `Resumen de stock y materiales en tu taller:
 
 📦 **Total de materiales registrados:** ${total} insumos
-💰 **Valor estimado del inventario:** $${valorTotal.toFixed(2)}
+💰 **Valor estimado del inventario:** ${formatMoney(valorTotal, simbolo)}
 ⚠️ **Insumos con stock bajo o crítico:** ${criticos.length} ${criticos.length === 1 ? 'material' : 'materiales'}
 
 ${criticos.length > 0 ? `🚨 *Atención en:* ${criticos.slice(0, 3).map(c => c.nombre).join(', ')}` : '✅ *Todos tus insumos tienen niveles de stock saludables.*'}`
@@ -208,20 +212,38 @@ ${criticos.length > 0 ? `🚨 *Atención en:* ${criticos.slice(0, 3).map(c => c.
       const pideVentas = /\b(ventas?|pedidos?|facturacion|vendido|ordenes|compras?)\b/.test(textoNorm)
       const pideDatos = /\b(cuant[oa]s?|total|lista|quienes|registrados?|compradores|tengo|hay|resumen|base|directorio)\b/.test(textoNorm)
 
-      // Consulta de Ventas / Pedidos concretados
+      // Consulta de Ventas / Pedidos concretados (prioriza tabla real de pedidos si existe)
       if (pideVentas) {
-        const totalPedidos = lista.reduce((acc, c) => acc + (Number(c.cantidadPedidos) || 0), 0)
-        const clientesConPedidos = lista
-          .filter(c => Number(c.cantidadPedidos) > 0)
-          .sort((a, b) => (Number(b.cantidadPedidos) || 0) - (Number(a.cantidadPedidos) || 0))
+        const simbolo = contextoNegocio.user?.currencySymbol || '$'
+        const pedidosReales = contextoNegocio.pedidos || []
 
-        if (totalPedidos === 0) {
-          respuestaPrincipal = `Actualmente tienes registrado un total de **0 pedidos o ventas concretadas** en tu registro de clientes.
+        if (pedidosReales.length > 0) {
+          const totalFacturado = pedidosReales.reduce((acc, p) => acc + (Number(p.total) || 0), 0)
+          const totalCobrado = pedidosReales.reduce((acc, p) => acc + calcularTotalAbonado(p), 0)
+          const totalPorCobrar = pedidosReales.reduce((acc, p) => acc + calcularSaldoPendiente(p), 0)
+          const activos = pedidosReales.filter(p => p.estadoTaller !== 'entregado').length
 
-📈 Puedes registrar los pedidos de tus compradores directamente en la ficha de cada cliente dentro del menú **Clientes** o consultar tus balances en **Cuentas**.`
+          respuestaPrincipal = `Resumen real de tus ventas y pedidos en Wanter:
+
+🛍️ **Total de pedidos registrados:** ${pedidosReales.length} (${activos} activos en taller)
+💵 **Total facturado:** ${formatMoney(totalFacturado, simbolo)}
+✅ **Total abonado / cobrado:** ${formatMoney(totalCobrado, simbolo)}
+⏳ **Saldo pendiente por cobrar:** ${formatMoney(totalPorCobrar, simbolo)}
+
+💡 *Puedes gestionar entregas, abonos y comprobantes desde el menú **Pedidos**.*`
         } else {
-          const topCompradores = clientesConPedidos.slice(0, 4).map(c => `• **${c.nombre || 'Cliente'}**: ${c.cantidadPedidos} ${c.cantidadPedidos === 1 ? 'pedido' : 'pedidos'}`).join('\n')
-          respuestaPrincipal = `Resumen de ventas y pedidos registrados:
+          const totalPedidos = lista.reduce((acc, c) => acc + (Number(c.cantidadPedidos) || 0), 0)
+          const clientesConPedidos = lista
+            .filter(c => Number(c.cantidadPedidos) > 0)
+            .sort((a, b) => (Number(b.cantidadPedidos) || 0) - (Number(a.cantidadPedidos) || 0))
+
+          if (totalPedidos === 0) {
+            respuestaPrincipal = `Actualmente tienes **0 pedidos registrados** en tu módulo de Pedidos y Clientes.
+
+📈 Registra tu primer pedido en **Pedidos** para controlar anticipos del 50%, fechas de entrega y saldos por cobrar.`
+          } else {
+            const topCompradores = clientesConPedidos.slice(0, 4).map(c => `• **${c.nombre || 'Cliente'}**: ${c.cantidadPedidos} ${c.cantidadPedidos === 1 ? 'pedido' : 'pedidos'}`).join('\n')
+            respuestaPrincipal = `Resumen de ventas y pedidos registrados:
 
 🛍️ **Total acumulado de pedidos/ventas:** ${totalPedidos} ${totalPedidos === 1 ? 'pedido' : 'pedidos'}
 👥 **Clientes activos con compras:** ${clientesConPedidos.length}
@@ -229,6 +251,7 @@ ${criticos.length > 0 ? `🚨 *Atención en:* ${criticos.slice(0, 3).map(c => c.
 ${topCompradores ? `🏆 **Principales compradores:**\n${topCompradores}` : ''}
 
 💡 *Puedes registrar nuevos pedidos o editar la cantidad en el módulo de **Clientes**.*`
+          }
         }
       } else if (pideDatos) {
         if (total === 0) {
@@ -250,6 +273,119 @@ ${nombresMuestra}${total > 4 ? `\n• *... y ${total - 4} clientes más.*` : ''}
 2. **Seguimiento post-entrega:** A los 3 días de entregado el pedido, escribe un mensaje corto: *"¡Hola! ¿Cómo llegó tu pieza? Queríamos asegurarnos de que todo esté perfecto"*. Esto genera lealtad y recompra.
 3. **Fotos en uso:** Pide amablemente a tus clientes que te etiqueten en sus fotos a cambio de un detalle o descuento en su siguiente compra.`
       }
+      break
+    }
+
+    case INTENTS.PEDIDOS_TALLER: {
+      const simbolo = contextoNegocio.user?.currencySymbol || '$'
+      const lista = contextoNegocio.pedidos || []
+
+      if (lista.length === 0) {
+        respuestaPrincipal = `Actualmente tienes **0 pedidos registrados** en tu módulo de Pedidos.
+
+🧾 Crea un pedido en **Pedidos** para controlar el estado en taller (*Por iniciar, En taller, Listo, Entregado*), abonos del 50% y fecha de entrega.`
+        break
+      }
+
+      const porIniciar = lista.filter(p => p.estadoTaller === 'pendiente').length
+      const enTaller = lista.filter(p => p.estadoTaller === 'en_proceso').length
+      const listos = lista.filter(p => p.estadoTaller === 'listo').length
+      const entregados = lista.filter(p => p.estadoTaller === 'entregado').length
+      const totalCobrado = lista.reduce((acc, p) => acc + calcularTotalAbonado(p), 0)
+      const totalPorCobrar = lista.reduce((acc, p) => acc + calcularSaldoPendiente(p), 0)
+
+      const proximos = lista
+        .filter(p => p.estadoTaller !== 'entregado')
+        .sort((a, b) => String(a.fechaEntrega || '9999-12-31').localeCompare(String(b.fechaEntrega || '9999-12-31')))
+        .slice(0, 3)
+        .map(p => `• **${p.clienteNombre || 'Cliente'}** — ${p.descripcion || 'Pedido'} (${p.fechaEntrega || 'Sin fecha'} · Resta ${formatMoney(calcularSaldoPendiente(p), simbolo)})`)
+        .join('\n')
+
+      respuestaPrincipal = `Estado actual de tus **Pedidos en Taller** (${lista.length} en total):
+
+• 🕒 **Por iniciar:** ${porIniciar}
+• 🛠️ **En taller:** ${enTaller}
+• 📦 **Listos para entregar:** ${listos}
+• ✅ **Entregados:** ${entregados}
+
+💵 **Total abonado:** ${formatMoney(totalCobrado, simbolo)} · **Por cobrar:** ${formatMoney(totalPorCobrar, simbolo)}
+${proximos ? `\n📅 **Próximas entregas activas:**\n${proximos}` : ''}`
+      break
+    }
+
+    case INTENTS.FINANZAS_CUENTAS: {
+      const listaCuentas = contextoNegocio.cuentas || []
+      const movs = contextoNegocio.movimientos || []
+
+      if (listaCuentas.length === 0) {
+        respuestaPrincipal = `Todavía no tienes **cuentas o cajas registradas** en el módulo de Cuentas.
+
+🏦 Crea tu primera caja o cuenta bancaria en **Cuentas** para registrar ingresos, egresos y ver tu saldo real en tiempo real.`
+        break
+      }
+
+      const porMoneda = listaCuentas.reduce((acc, c) => {
+        const m = c.moneda || 'USD'
+        acc[m] = (acc[m] || 0) + (Number(c.saldoActual) || 0)
+        return acc
+      }, {})
+
+      const resumenSaldos = Object.entries(porMoneda)
+        .map(([moneda, saldo]) => `• **${moneda}:** ${Number(saldo).toFixed(2)}`)
+        .join('\n')
+
+      const detalleCuentas = listaCuentas
+        .slice(0, 4)
+        .map(c => `• **${c.nombre}** (${c.moneda || 'USD'}): ${Number(c.saldoActual || 0).toFixed(2)}`)
+        .join('\n')
+
+      const ingresos = movs
+        .filter(m => m.tipo === 'ingreso')
+        .reduce((acc, m) => acc + (Number(m.monto) || 0), 0)
+      const egresos = movs
+        .filter(m => m.tipo === 'egreso')
+        .reduce((acc, m) => acc + (Number(m.monto) || 0), 0)
+
+      respuestaPrincipal = `Resumen actual de tus **Cuentas y Caja** (${listaCuentas.length} ${listaCuentas.length === 1 ? 'cuenta' : 'cuentas'}):
+
+💰 **Saldo total por moneda:**
+${resumenSaldos}
+
+🏦 **Detalle de cuentas:**
+${detalleCuentas}${listaCuentas.length > 4 ? `\n• *... y ${listaCuentas.length - 4} cuentas más.*` : ''}
+
+📊 **Movimientos recientes (${movs.length}):** Ingresos ${ingresos.toFixed(2)} · Egresos ${egresos.toFixed(2)}`
+      break
+    }
+
+    case INTENTS.AGENDA_TAREAS: {
+      const listaTareas = contextoNegocio.tareas || []
+      const hoy = new Date().toISOString().slice(0, 10)
+
+      if (listaTareas.length === 0) {
+        respuestaPrincipal = `Tu **Agenda** está vacía por ahora (0 tareas registradas).
+
+📅 Puedes agregar tareas, fechas de entrega o recordatorios recurrentes desde el módulo **Agenda**.`
+        break
+      }
+
+      const activas = listaTareas.filter(t => t.estado !== 'completada')
+      const paraHoy = activas.filter(t => t.fecha === hoy)
+      const vencidas = activas.filter(t => t.fecha && t.fecha < hoy)
+      const conRecordatorio = activas.filter(t => Boolean(t.recordatorioAt))
+
+      const muestra = (paraHoy.length > 0 ? paraHoy : activas)
+        .slice(0, 4)
+        .map(t => `• **${t.titulo}** (${t.fecha || 'Sin fecha'}${t.hora ? ` ${t.hora}` : ''}) — *Prioridad ${t.prioridad || 'media'}*`)
+        .join('\n')
+
+      respuestaPrincipal = `Resumen de tu **Agenda y Recordatorios**:
+
+📌 **Tareas activas:** ${activas.length} (${listaTareas.length - activas.length} completadas)
+📆 **Para hoy (${hoy}):** ${paraHoy.length}
+⏰ **Con recordatorio activo:** ${conRecordatorio.length}${vencidas.length > 0 ? `\n⚠️ **Atrasadas de días anteriores:** ${vencidas.length}` : ''}
+
+${muestra ? `📝 **${paraHoy.length > 0 ? 'Pendientes de hoy' : 'Próximos pendientes'}:**\n${muestra}` : '✅ *No tienes tareas pendientes en este momento.*'}`
       break
     }
 
@@ -396,18 +532,19 @@ ${prodsMuestra}${total > 4 ? `\n• *... y ${total - 4} artículos más.*` : ''}
     }
 
     case INTENTS.SALUDO_AYUDA:
-      return `¡Hola! Soy **Wanter Copilot** 🐼, tu asistente inteligente del taller. 
+      return `¡Hola! Soy **Wanter Copilot** ✨, el asesor inteligente de tu marca.
 
-Puedo ayudarte con:
-• **Cálculo y revisión de precios y márgenes** 💰
-• **Control y alertas de insumos en inventario y proveedores** 📦
-• **Estrategias para ventas y clientes** 👥
-• **Organización y optimización de tiempos en el taller** ⏱️
+Puedo ayudarte con datos reales de tu negocio y consejos prácticos en:
+• **Precios y márgenes** en la calculadora 💰
+• **Inventario, alertas de stock y proveedores** 📦
+• **Pedidos activos, entregas y saldos por cobrar** 🧾
+• **Saldos de cuentas/caja y movimientos** 🏦
+• **Tareas pendientes y recordatorios de tu agenda** 📅
 
 ¿Qué consulta o decisión tienes en mente hoy?`
 
     case INTENTS.DESPEDIDA_GRACIAS:
-      return `¡Con mucho gusto! Me alegra ser de utilidad para tu taller. Aquí estaré cuando necesites otra consulta o recomendación. ¡Mucho éxito con tus pedidos hoy! 🐼✨`
+      return `¡Con mucho gusto! Aquí estaré cuando necesites otra consulta o revisión de tu negocio. ¡Mucho éxito con tus ventas hoy! ✨`
 
     default:
       respuestaPrincipal = `He analizado tu consulta. En los negocios artesanales, la clave para cualquier reto está en mantener claros tus números (costos fijos y variables), cuidar la calidad en cada entrega y mantener una comunicación cercana y transparente con tus clientes.

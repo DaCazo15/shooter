@@ -7,6 +7,9 @@ export const INTENTS = {
   PRECIOS_MARGENES: 'precios_margenes',
   STOCK_INVENTARIO: 'stock_inventario',
   CLIENTES_VENTAS: 'clientes_ventas',
+  PEDIDOS_TALLER: 'pedidos_taller',
+  FINANZAS_CUENTAS: 'finanzas_cuentas',
+  AGENDA_TAREAS: 'agenda_tareas',
   ESTRATEGIA_MARKETING: 'estrategia_marketing',
   GESTION_TIEMPO: 'gestion_tiempo',
   DATOS_CUENTA_PERFIL: 'datos_cuenta_perfil',
@@ -56,6 +59,9 @@ export const TRAINING_DATA = [
   { text: '¿Cuáles insumos tienen mayor rotación?', intent: INTENTS.STOCK_INVENTARIO },
   { text: '¿Cuántos insumos o materiales tengo en inventario?', intent: INTENTS.STOCK_INVENTARIO },
   { text: 'resumen del stock del taller', intent: INTENTS.STOCK_INVENTARIO },
+  { text: '¿Cómo está mi inventario hoy?', intent: INTENTS.STOCK_INVENTARIO },
+  { text: 'como esta mi inventario actualmente', intent: INTENTS.STOCK_INVENTARIO },
+  { text: 'estado actual del inventario de materiales', intent: INTENTS.STOCK_INVENTARIO },
   { text: 'cuál es el valor total de mi inventario de materiales', intent: INTENTS.STOCK_INVENTARIO },
   { text: 'qué materiales tienen stock bajo o crítico', intent: INTENTS.STOCK_INVENTARIO },
   { text: 'cuántos insumos tengo registrados', intent: INTENTS.STOCK_INVENTARIO },
@@ -93,6 +99,28 @@ export const TRAINING_DATA = [
   { text: 'cuantas ventas tuvimos', intent: INTENTS.CLIENTES_VENTAS },
   { text: 'total de ventas y pedidos registrados', intent: INTENTS.CLIENTES_VENTAS },
   { text: 'cuantos pedidos hemos concretado', intent: INTENTS.CLIENTES_VENTAS },
+
+  // --- PEDIDOS Y PRODUCCIÓN DEL TALLER ---
+  { text: '¿Qué pedidos tengo pendientes por entregar?', intent: INTENTS.PEDIDOS_TALLER },
+  { text: 'cuantos pedidos activos tengo en el taller', intent: INTENTS.PEDIDOS_TALLER },
+  { text: 'pedidos en proceso o listos para entregar', intent: INTENTS.PEDIDOS_TALLER },
+  { text: 'cuánto dinero me deben por cobrar de pedidos', intent: INTENTS.PEDIDOS_TALLER },
+  { text: 'saldo pendiente por cobrar y abonos de pedidos', intent: INTENTS.PEDIDOS_TALLER },
+  { text: 'entregas pendientes y fechas de pedidos', intent: INTENTS.PEDIDOS_TALLER },
+
+  // --- FINANZAS, CUENTAS Y CAJA ---
+  { text: '¿Cuánto dinero tengo en mis cuentas o caja?', intent: INTENTS.FINANZAS_CUENTAS },
+  { text: 'cuál es el saldo total de mis cuentas', intent: INTENTS.FINANZAS_CUENTAS },
+  { text: 'resumen de caja ingresos y egresos recientes', intent: INTENTS.FINANZAS_CUENTAS },
+  { text: 'cuanto ha entrado y salido de mi caja', intent: INTENTS.FINANZAS_CUENTAS },
+  { text: 'balance financiero de mis cuentas bancarias', intent: INTENTS.FINANZAS_CUENTAS },
+
+  // --- AGENDA, TAREAS Y RECORDATORIOS ---
+  { text: '¿Qué tareas o pendientes tengo en mi agenda hoy?', intent: INTENTS.AGENDA_TAREAS },
+  { text: 'que tareas tengo pendientes para hoy', intent: INTENTS.AGENDA_TAREAS },
+  { text: 'recordatorios y pendientes en el calendario', intent: INTENTS.AGENDA_TAREAS },
+  { text: 'que tengo anotado en mi agenda esta semana', intent: INTENTS.AGENDA_TAREAS },
+  { text: 'tareas sin completar y recordatorios activos', intent: INTENTS.AGENDA_TAREAS },
 
   // --- ESTRATEGIA Y MARKETING (22 ejemplos) ---
   { text: '¿Cómo promocionar mis creaciones en Instagram y TikTok?', intent: INTENTS.ESTRATEGIA_MARKETING },
@@ -170,27 +198,27 @@ export const TRAINING_DATA = [
   { text: 'piezas destacadas en mi catalogo', intent: INTENTS.METRICAS_CATALOGO },
   { text: 'cuales son mis productos mas caros del catalogo', intent: INTENTS.METRICAS_CATALOGO },
 
-  // --- SALUDO Y AYUDA (11 ejemplos) ---
+  // --- SALUDO Y AYUDA ---
   { text: 'Hola, ¿qué puedes hacer?', intent: INTENTS.SALUDO_AYUDA },
   { text: 'Buenos días Wanter Copilot', intent: INTENTS.SALUDO_AYUDA },
   { text: 'Buenas tardes, necesito ayuda', intent: INTENTS.SALUDO_AYUDA },
   { text: '¿En qué me puedes colaborar hoy?', intent: INTENTS.SALUDO_AYUDA },
-  { text: 'Hola amigo pandi', intent: INTENTS.SALUDO_AYUDA },
-  { text: 'hola pandi buenos dias', intent: INTENTS.SALUDO_AYUDA },
-  { text: 'buenas noches pandi necesito orientacion', intent: INTENTS.SALUDO_AYUDA },
+  { text: 'Hola asistente wanter', intent: INTENTS.SALUDO_AYUDA },
+  { text: 'hola wanter buenos dias', intent: INTENTS.SALUDO_AYUDA },
+  { text: 'buenas noches wanter necesito orientacion', intent: INTENTS.SALUDO_AYUDA },
   { text: 'que tal copilot me puedes orientar', intent: INTENTS.SALUDO_AYUDA },
   { text: 'hola que funciones o herramientas tienes', intent: INTENTS.SALUDO_AYUDA },
-  { text: 'saludos pandi necesito ayuda con mi taller', intent: INTENTS.SALUDO_AYUDA },
-  { text: 'buen dia pandi asistente', intent: INTENTS.SALUDO_AYUDA },
+  { text: 'saludos wanter necesito ayuda con mi taller', intent: INTENTS.SALUDO_AYUDA },
+  { text: 'buen dia copilot asistente', intent: INTENTS.SALUDO_AYUDA },
 
-  // --- DESPEDIDA Y GRACIAS (10 ejemplos) ---
+  // --- DESPEDIDA Y GRACIAS ---
   { text: 'Muchas gracias por el consejo', intent: INTENTS.DESPEDIDA_GRACIAS },
-  { text: 'Gracias Pandi, me ayudó mucho', intent: INTENTS.DESPEDIDA_GRACIAS },
+  { text: 'Gracias Wanter, me ayudó mucho', intent: INTENTS.DESPEDIDA_GRACIAS },
   { text: 'Excelente recomendación, hasta luego', intent: INTENTS.DESPEDIDA_GRACIAS },
   { text: 'Adiós, que tengas buen día', intent: INTENTS.DESPEDIDA_GRACIAS },
   { text: 'muchisimas gracias por tu ayuda', intent: INTENTS.DESPEDIDA_GRACIAS },
   { text: 'vale gracias nos vemos luego', intent: INTENTS.DESPEDIDA_GRACIAS },
-  { text: 'perfecto pandi muy agradecido', intent: INTENTS.DESPEDIDA_GRACIAS },
+  { text: 'perfecto copilot muy agradecido', intent: INTENTS.DESPEDIDA_GRACIAS },
   { text: 'gracias por las recomendaciones hasta luego', intent: INTENTS.DESPEDIDA_GRACIAS },
   { text: 'muy util la orientacion chao', intent: INTENTS.DESPEDIDA_GRACIAS },
   { text: 'muchas gracias amigo que tengas buen dia', intent: INTENTS.DESPEDIDA_GRACIAS }

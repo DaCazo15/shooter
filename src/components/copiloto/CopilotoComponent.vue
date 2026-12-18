@@ -10,6 +10,7 @@ const {
   mensajes,
   cargando,
   obtenerDiagnostico,
+  detenerContexto,
   enviarMensaje,
   reiniciarConversacion
 } = useCopiloto()
@@ -58,6 +59,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  detenerContexto()
   document.removeEventListener('keydown', handleKeydown)
 })
 </script>

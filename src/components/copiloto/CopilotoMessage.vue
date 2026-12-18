@@ -22,6 +22,8 @@ const sanitizarHtml = (texto = '') => {
 
 const formattedContent = computed(() => {
   return sanitizarHtml(props.msg.content || '')
+    .replace(/^###\s+(.+)(?:\r?\n)?/gm, '<h5 class="font-bold text-brand-ink mt-2.5 mb-1">$1</h5>')
+    .replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-brand-surface-alt font-mono text-[11px] text-brand-ink">$1</code>')
     .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-brand-ink">$1</strong>')
     .replace(/\*(.*?)\*/g, '<em class="italic text-gray-600">$1</em>')
     .replace(/---/g, '<hr class="my-3 border-brand-border" />')
