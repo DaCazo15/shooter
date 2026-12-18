@@ -73,7 +73,7 @@ const handleRegister = async () => {
               v-model="displayName"
               type="text"
               required
-              placeholder="Ej. Valeria Pérez"
+              placeholder="Valeria Pérez"
               class="w-full px-3.5 py-2.5 bg-white border border-brand-border rounded-xl text-xs text-brand-ink focus:outline-none focus:ring-2 focus:ring-brand-primary"
             />
           </div>
@@ -84,7 +84,7 @@ const handleRegister = async () => {
               v-model="businessName"
               type="text"
               required
-              placeholder="Ej. Taller Luna"
+              placeholder="Taller Luna"
               class="w-full px-3.5 py-2.5 bg-white border border-brand-border rounded-xl text-xs text-brand-ink focus:outline-none focus:ring-2 focus:ring-brand-primary"
             />
           </div>

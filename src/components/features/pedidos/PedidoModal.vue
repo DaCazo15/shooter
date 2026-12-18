@@ -104,7 +104,7 @@ const handleSubmit = () => {
               v-model="clienteNombre"
               type="text"
               required
-              placeholder="Ej. Laura Méndez"
+              placeholder="Laura Méndez"
               class="w-full px-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-primary font-semibold"
             />
           </div>
@@ -125,7 +125,7 @@ const handleSubmit = () => {
             v-model="descripcion"
             rows="2"
             required
-            placeholder="Ej. Ramo de 12 rosas eternas + tarjeta personalizada"
+            placeholder="Ramo de 12 rosas eternas + tarjeta personalizada"
             class="w-full px-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-primary"
           ></textarea>
         </div>

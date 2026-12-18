@@ -148,7 +148,7 @@ const handleSubmit = () => {
             v-model="concepto"
             type="text"
             required
-            :placeholder="tipo === 'ingreso' ? 'Ej. Venta collar perlas' : 'Ej. Compra de empaques y cintas'"
+            :placeholder="tipo === 'ingreso' ? 'Venta collar perlas' : 'Compra de empaques y cintas'"
             class="w-full px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-primary"
           />
         </div>

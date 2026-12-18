@@ -133,7 +133,7 @@ const submit = () => {
             v-model="form.titulo"
             type="text"
             required
-            placeholder="Ej: Revisar inventario cada lunes, enviar pedido..."
+            placeholder="Revisar inventario cada lunes, enviar pedido..."
             class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
           />
         </div>

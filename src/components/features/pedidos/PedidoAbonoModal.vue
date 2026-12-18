@@ -91,7 +91,7 @@ const handleSubmit = () => {
           <input
             v-model="nota"
             type="text"
-            placeholder="Ej. Pago móvil entrega"
+            placeholder="Pago móvil entrega"
             class="w-full px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-primary"
           />
         </div>

@@ -179,7 +179,7 @@ const handleSubmit = () => {
             <input
               v-model="form.codigo_barras"
               type="text"
-              placeholder="Ej: 7591234567890 o SKU-001"
+              placeholder="7591234567890 o SKU-001"
               class="w-full px-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-mono"
             />
           </div>

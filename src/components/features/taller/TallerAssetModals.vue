@@ -135,7 +135,7 @@ const submitQr = async () => {
           <input
             v-model="stockQuery"
             type="text"
-            placeholder="Buscar fotos libres (ej: gift, coffee, jewelry, flowers)..."
+            placeholder="Buscar fotos libres (gift, coffee, jewelry, flowers)..."
             class="flex-1 px-3.5 py-2 rounded-xl border border-brand-border text-xs font-semibold"
           />
           <button

@@ -30,7 +30,7 @@ export const RECORDATORIO_OPCIONES = [
 export const RECURRENCIA_OPCIONES = [
   { value: 'ninguna', label: 'No se repite' },
   { value: 'diaria', label: 'Todos los días' },
-  { value: 'semanal', label: 'Cada semana (mismo día, ej. cada lunes)' },
+  { value: 'semanal', label: 'Cada semana (mismo día, cada lunes)' },
   { value: 'mensual', label: 'Cada mes (mismo día del mes)' }
 ]
 

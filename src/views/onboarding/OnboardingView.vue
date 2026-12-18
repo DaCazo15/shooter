@@ -131,7 +131,7 @@ const siguiente = () => {
             <input
               v-model="nombreMarca"
               type="text"
-              placeholder="Ej. Taller Luna Artesanal"
+              placeholder="Taller Luna Artesanal"
               class="w-full px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-primary font-semibold"
             />
           </div>
