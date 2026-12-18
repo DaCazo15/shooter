@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue'
 import { neuralCopilot } from '../services/tfCopilot/model'
 import { generarConsejoConversacional } from '../services/tfCopilot/adviceEngine'
+import { consultarCopilotoRemoto } from '../services/copilotApi'
 import { useAuthStore } from '../stores/authStore'
 import { useClientes } from './useClientes'
 import { useCatalogo } from './useCatalogo'
@@ -30,6 +31,7 @@ export function useCopiloto() {
   const cargandoDiagnostico = ref(false)
   const error = ref(null)
   const saludNegocio = ref(null)
+  const modoIA = ref('local')
 
   let contextoIniciado = false
   let limpiarCuentas = null
@@ -93,11 +95,8 @@ export function useCopiloto() {
 
     try {
       cargarContextoLocal()
-      await new Promise(r => setTimeout(r, 250))
 
-      const { intent, confidence } = await neuralCopilot.predecirIntencion(textoUsuario)
-      const respuesta = generarConsejoConversacional(intent, textoUsuario, {
-        confianza: confidence,
+      const contextoNegocio = {
         user: authStore.user,
         clientes: clientes.value || [],
         catalogo: catalogo.value || [],
@@ -107,7 +106,23 @@ export function useCopiloto() {
         cuentas: cuentas.value || [],
         movimientos: movimientos.value || [],
         tareas: tareas.value || []
-      })
+      }
+
+      const respuestaRemota = await consultarCopilotoRemoto(mensajes.value, contextoNegocio)
+      let respuesta
+
+      if (respuestaRemota?.reply) {
+        modoIA.value = respuestaRemota.provider || 'ollama-cloud'
+        respuesta = respuestaRemota.reply
+      } else {
+        modoIA.value = 'local'
+        await new Promise((r) => setTimeout(r, 250))
+        const { intent, confidence } = await neuralCopilot.predecirIntencion(textoUsuario)
+        respuesta = generarConsejoConversacional(intent, textoUsuario, {
+          confianza: confidence,
+          ...contextoNegocio
+        })
+      }
 
       mensajes.value.push({
         id: (Date.now() + 1).toString(),
@@ -138,6 +153,7 @@ export function useCopiloto() {
     cargandoDiagnostico,
     error,
     saludNegocio,
+    modoIA,
     tieneDataNegocio,
     obtenerDiagnostico,
     detenerContexto,

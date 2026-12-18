@@ -1,4 +1,11 @@
 <script setup>
+defineProps({
+  modoIa: {
+    type: String,
+    default: 'local'
+  }
+})
+
 defineEmits(['reset', 'close'])
 </script>
 
@@ -12,7 +19,9 @@ defineEmits(['reset', 'close'])
         <div class="flex items-center gap-2">
           <h3 class="text-sm font-bold font-serif-title text-brand-ink">Wanter Copilot</h3>
         </div>
-        <p class="text-[11px] text-gray-500">El asesor de tu marca</p>
+        <p class="text-[11px] text-gray-500">
+          El asesor de tu marca<span v-if="modoIa === 'ollama-cloud'" class="text-brand-primary font-semibold"> · Ollama Cloud</span>
+        </p>
       </div>
     </div>
 

@@ -9,6 +9,7 @@ import CopilotoInputBar from './CopilotoInputBar.vue'
 const {
   mensajes,
   cargando,
+  modoIA,
   obtenerDiagnostico,
   detenerContexto,
   enviarMensaje,
@@ -81,6 +82,7 @@ onBeforeUnmount(() => {
         class="fixed inset-y-0 right-0 z-50 w-full sm:max-w-lg sm:w-120 bg-brand-surface shadow-2xl flex flex-col border-l border-brand-border overflow-hidden"
       >
         <CopilotoHeader
+          :modo-ia="modoIA"
           @reset="reiniciarConversacion"
           @close="abierto = false"
         />
