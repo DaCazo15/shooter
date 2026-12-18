@@ -17,7 +17,13 @@ const props = defineProps({
   }
 })
 
-defineEmits(['copy'])
+defineEmits(['copy', 'suggest'])
+
+const sugerencias = [
+  '¿Cómo calculo el precio de una torta o producto?',
+  '¿Cómo está mi inventario hoy?',
+  'Dame ideas para vender más esta semana'
+]
 
 const containerRef = ref(null)
 
@@ -50,6 +56,19 @@ defineExpose({ scrollToBottom })
         <p class="text-xs text-gray-500 leading-relaxed">
           Escribe tu consulta sobre precios, inventario, ventas o tiempos de taller.
         </p>
+      </div>
+
+      <div class="w-full max-w-xs space-y-2 pt-2">
+        <button
+          v-for="sug in sugerencias"
+          :key="sug"
+          type="button"
+          @click="$emit('suggest', sug)"
+          class="w-full text-left px-3.5 py-2.5 rounded-xl bg-white border border-brand-border hover:border-brand-primary hover:bg-brand-primary-soft/40 text-[11px] font-semibold text-brand-ink transition flex items-center justify-between gap-2 cursor-pointer"
+        >
+          <span>{{ sug }}</span>
+          <i class="bi bi-arrow-right text-brand-primary shrink-0"></i>
+        </button>
       </div>
     </div>
 

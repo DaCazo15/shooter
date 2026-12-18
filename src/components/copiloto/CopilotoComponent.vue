@@ -89,6 +89,7 @@ onBeforeUnmount(() => {
           :cargando="cargando"
           :mensaje-copiado-id="mensajeCopiadoId"
           @copy="copiarTexto"
+          @suggest="enviarMensaje"
         />
 
         <CopilotoInputBar
