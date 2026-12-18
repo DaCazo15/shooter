@@ -1,7 +1,7 @@
 import { metric } from '@vercel/functions'
 
 const DEFAULT_OLLAMA_BASE_URL = 'https://ollama.com/api'
-const DEFAULT_OLLAMA_MODEL = 'gpt-oss:120b-cloud'
+const DEFAULT_OLLAMA_MODEL = 'deepseek-v4.1-flash'
 const OLLAMA_TIMEOUT_MS = 25000
 const MAX_HISTORY_MESSAGES = 10
 const MAX_MESSAGE_CHARS = 2000

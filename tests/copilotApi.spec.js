@@ -71,7 +71,7 @@ describe('api/copilot (Ollama Cloud handler)', () => {
 
   it('reenvía el chat a Ollama Cloud con el contexto del negocio y devuelve la respuesta', async () => {
     process.env.OLLAMA_API_KEY = 'ollama_secret_test'
-    process.env.OLLAMA_MODEL = 'gpt-oss:120b-cloud'
+    process.env.OLLAMA_MODEL = 'deepseek-v4.1-flash'
 
     const fetchMock = vi
       .fn()
@@ -82,7 +82,7 @@ describe('api/copilot (Ollama Cloud handler)', () => {
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          model: 'gpt-oss:120b-cloud',
+          model: 'deepseek-v4.1-flash',
           message: { role: 'assistant', content: 'Tienes $20 por cobrar esta semana.' }
         })
       })
