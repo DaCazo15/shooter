@@ -121,29 +121,74 @@ const handleGuardar = async () => {
     </div>
 
     <!-- Ajustes Globales de Subdominio y Tienda (visibles en las pestañas web/footer/linktree) -->
-    <div v-if="pestanaActiva !== 'legal'" class="bg-white p-5 rounded-2xl border border-brand-border shadow-xs grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Nombre / Título de la Tienda</label>
-        <input
-          v-model="cmdStore.tituloSitio"
-          type="text"
-          placeholder="Wanter Atelier"
-          class="w-full px-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-semibold"
-        />
+    <div v-if="pestanaActiva !== 'legal'" class="bg-white p-5 rounded-2xl border border-brand-border shadow-xs space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Nombre / Título de la Tienda</label>
+          <input
+            v-model="cmdStore.tituloSitio"
+            type="text"
+            placeholder="Wanter Atelier"
+            class="w-full px-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-semibold"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Subdominio / Slug de la Tienda</label>
+          <div class="flex items-center">
+            <span class="px-3 py-2 bg-gray-100 border border-r-0 border-brand-border text-gray-500 text-xs rounded-l-xl">
+              wanter.com/web/
+            </span>
+            <input
+              v-model="cmdStore.subdominio"
+              type="text"
+              placeholder="mitienda"
+              class="w-full px-3 py-2 text-xs bg-brand-surface border border-brand-border rounded-r-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-bold text-brand-primary"
+            />
+          </div>
+        </div>
       </div>
 
-      <div>
-        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Subdominio / Slug de la Tienda</label>
-        <div class="flex items-center">
-          <span class="px-3 py-2 bg-gray-100 border border-r-0 border-brand-border text-gray-500 text-xs rounded-l-xl">
-            wanter.com/web/
-          </span>
-          <input
-            v-model="cmdStore.subdominio"
-            type="text"
-            placeholder="mitienda"
-            class="w-full px-3 py-2 text-xs bg-brand-surface border border-brand-border rounded-r-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-bold text-brand-primary"
-          />
+      <div v-if="pestanaActiva === 'editor'" class="pt-3 border-t border-brand-border">
+        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
+          Modelo de Sitio Web
+        </label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            data-testid="site-mode-landing"
+            @click="cmdStore.cambiarTipoSitio('landing')"
+            class="text-left p-3.5 rounded-xl border-2 transition cursor-pointer flex items-start gap-3"
+            :class="cmdStore.tipoSitio === 'landing' ? 'border-brand-primary bg-brand-primary-soft/35' : 'border-brand-border bg-brand-surface hover:bg-brand-surface-alt'"
+          >
+            <div class="w-9 h-9 rounded-xl bg-white border border-brand-border text-brand-primary flex items-center justify-center shrink-0">
+              <i class="bi bi-layout-wtf text-base"></i>
+            </div>
+            <div class="space-y-0.5">
+              <p class="text-xs font-bold text-brand-ink">Landing Page</p>
+              <p class="text-[11px] text-gray-500 leading-snug">
+                Vitrina de marca y catálogo con consulta directa por WhatsApp en cada pieza.
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            data-testid="site-mode-ecommerce"
+            @click="cmdStore.cambiarTipoSitio('ecommerce')"
+            class="text-left p-3.5 rounded-xl border-2 transition cursor-pointer flex items-start gap-3"
+            :class="cmdStore.tipoSitio === 'ecommerce' ? 'border-brand-primary bg-brand-primary-soft/35' : 'border-brand-border bg-brand-surface hover:bg-brand-surface-alt'"
+          >
+            <div class="w-9 h-9 rounded-xl bg-white border border-brand-border text-brand-primary flex items-center justify-center shrink-0">
+              <i class="bi bi-cart-check-fill text-base"></i>
+            </div>
+            <div class="space-y-0.5">
+              <p class="text-xs font-bold text-brand-ink">Ecommerce (Carrito + WhatsApp)</p>
+              <p class="text-[11px] text-gray-500 leading-snug">
+                Carrito de compras para sumar varios productos y cerrar el pedido completo por WhatsApp.
+              </p>
+            </div>
+          </button>
         </div>
       </div>
     </div>

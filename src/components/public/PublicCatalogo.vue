@@ -2,6 +2,8 @@
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useCatalogo } from '../../composables/useCatalogo'
 import { useWhatsApp } from '../../composables/useWhatsApp'
+import { useCmdStore } from '../../stores/cmdStore'
+import { useCartStore } from '../../stores/cartStore'
 import gsap from 'gsap'
 
 const props = defineProps({
@@ -17,6 +19,8 @@ const props = defineProps({
 
 const { catalogo, iniciarEscuchaCatalogo, detenerEscucha } = useCatalogo(props.uid)
 const { contactarWhatsApp } = useWhatsApp()
+const cmdStore = useCmdStore()
+const cartStore = useCartStore()
 
 const busqueda = ref('')
 const categoriaSeleccionada = ref('Todos')
@@ -70,7 +74,13 @@ defineExpose({ detenerEscucha })
       <h2 class="text-2xl sm:text-3xl font-serif-title font-bold text-store-ink">
         {{ bloque.contenido.titulo || 'Catálogo de Productos' }}
       </h2>
-      <p class="text-xs text-gray-500">Selecciona el producto que deseas y contáctanos directamente por WhatsApp para concretar tu pedido.</p>
+      <p class="text-xs text-gray-500">
+        {{
+          cmdStore.tipoSitio === 'ecommerce'
+            ? 'Agrega tus productos al carrito y finaliza tu compra directo por WhatsApp.'
+            : 'Selecciona el producto que deseas y contáctanos directamente por WhatsApp para concretar tu pedido.'
+        }}
+      </p>
     </div>
 
     <!-- Barra de Búsqueda y Filtros -->
@@ -151,13 +161,55 @@ defineExpose({ detenerEscucha })
             </p>
           </div>
 
-          <div class="pt-4 border-t border-store-bg mt-4 flex items-center justify-between">
+          <div class="pt-4 border-t border-store-bg mt-4 flex items-center justify-between gap-2">
             <span class="text-lg font-black text-store-ink">
               ${{ Number(prod.precio || 0).toFixed(2) }}
             </span>
+
+            <div v-if="cmdStore.tipoSitio === 'ecommerce'" class="flex items-center gap-1.5">
+              <div v-if="cartStore.cantidadDe(prod.id) > 0" class="flex items-center gap-1">
+                <button
+                  type="button"
+                  @click="cartStore.actualizarCantidad(prod.id, cartStore.cantidadDe(prod.id) - 1)"
+                  aria-label="Restar del carrito"
+                  class="w-7 h-7 rounded-lg border border-store-border text-xs font-bold text-store-ink hover:bg-store-bg cursor-pointer"
+                >
+                  -
+                </button>
+                <span class="text-xs font-bold text-store-ink min-w-5 text-center">{{ cartStore.cantidadDe(prod.id) }}</span>
+                <button
+                  type="button"
+                  @click="cartStore.agregarProducto(prod, 1)"
+                  aria-label="Sumar al carrito"
+                  class="w-7 h-7 rounded-lg border border-store-border text-xs font-bold text-store-ink hover:bg-store-bg cursor-pointer"
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  @click="cartStore.abrirDrawer()"
+                  title="Ver carrito"
+                  class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1 shadow-sm cursor-pointer"
+                >
+                  <i class="bi bi-bag-check"></i>
+                </button>
+              </div>
+              <button
+                v-else
+                type="button"
+                data-testid="add-to-cart-btn"
+                @click="cartStore.agregarProducto(prod, 1)"
+                class="px-3.5 py-1.5 bg-store-primary hover:bg-store-primary-hover text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+              >
+                <i class="bi bi-cart-plus"></i> Agregar
+              </button>
+            </div>
+
             <button
+              v-else
+              type="button"
               @click="contactarWhatsApp(prod)"
-              class="px-3.5 py-1.5 bg-store-primary hover:bg-store-primary-hover text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-sm"
+              class="px-3.5 py-1.5 bg-store-primary hover:bg-store-primary-hover text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-sm cursor-pointer"
             >
               <i class="bi bi-bag-plus"></i> Pedir
             </button>

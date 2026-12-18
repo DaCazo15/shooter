@@ -3,6 +3,7 @@ import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
 import { uniqueChannelName } from '../utils/realtime'
 
+const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function useCatalogo(initialUid = null) {
@@ -15,6 +16,32 @@ export function useCatalogo(initialUid = null) {
 
   const cargarCatalogo = async (uid) => {
     if (!supabase || !UUID_REGEX.test(uid)) {
+      if (DEMO_MODE && catalogo.value.length === 0) {
+        catalogo.value = [
+          {
+            id: 'demo_cat_1',
+            titulo: 'Pulsera Perlas Naturales',
+            categoria: 'Bisutería',
+            descripcion: 'Pulsera hecha a mano con perlas de río y broche bañado en oro.',
+            imagen: '',
+            precio: 14,
+            costo: 5,
+            stock: 8,
+            destacado: true
+          },
+          {
+            id: 'demo_cat_2',
+            titulo: 'Vela Aromática Vainilla',
+            categoria: 'Velas',
+            descripcion: 'Cera de soya 200g con esencia natural y pabilo de algodón.',
+            imagen: '',
+            precio: 11,
+            costo: 4,
+            stock: 12,
+            destacado: false
+          }
+        ]
+      }
       cargando.value = false
       return
     }

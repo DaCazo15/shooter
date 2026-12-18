@@ -121,6 +121,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 export const useCmdStore = defineStore('cmd', () => {
   const modoActual = ref('web')
+  const tipoSitio = ref('landing') // 'landing' | 'ecommerce'
   const ownerUid = ref(DEMO_MODE ? DEMO_UID : '')
   const temaId = ref(DEFAULT_STORE_THEME_ID)
 
@@ -154,6 +155,10 @@ export const useCmdStore = defineStore('cmd', () => {
 
   const cambiarModo = (modo) => {
     modoActual.value = modo
+  }
+
+  const cambiarTipoSitio = (tipo) => {
+    tipoSitio.value = tipo === 'ecommerce' ? 'ecommerce' : 'landing'
   }
 
   const aplicarTemaPreset = (nuevoTemaId) => {
@@ -222,13 +227,19 @@ export const useCmdStore = defineStore('cmd', () => {
 
   const aplicarDatosSitio = (docId, data = {}) => {
     ownerUid.value = docId
+    const tipoDetectado = data.tipo_sitio || data.tipoSitio || data.footer_config?.tipoSitio
+    if (tipoDetectado) tipoSitio.value = tipoDetectado === 'ecommerce' ? 'ecommerce' : 'landing'
     if (data.tema_id || data.temaId) temaId.value = data.tema_id || data.temaId
     if (data.subdominio) subdominio.value = data.subdominio
     if (data.titulo_sitio || data.tituloSitio) tituloSitio.value = data.titulo_sitio || data.tituloSitio
     if (data.descripcion !== undefined) descripcion.value = data.descripcion
     if (Array.isArray(data.bloques_web) && data.bloques_web.length) bloquesWeb.value = data.bloques_web
     if (data.linktree && Object.keys(data.linktree).length) linktree.value = normalizarLinktree(data.linktree)
-    if (data.footer_config && Object.keys(data.footer_config).length) footerConfig.value = data.footer_config
+    if (data.footer_config && Object.keys(data.footer_config).length) {
+      const footerLimpio = { ...data.footer_config }
+      delete footerLimpio.tipoSitio
+      footerConfig.value = footerLimpio
+    }
   }
 
   const guardarEnFirestore = async (userId = '') => {
@@ -249,7 +260,10 @@ export const useCmdStore = defineStore('cmd', () => {
           descripcion: descripcion.value || '',
           bloques_web: bloquesWeb.value || [],
           linktree: linktree.value || {},
-          footer_config: footerConfig.value || {},
+          footer_config: {
+            ...(footerConfig.value || {}),
+            tipoSitio: tipoSitio.value
+          },
           updated_at: new Date().toISOString()
         })
         if (error) throw error
@@ -296,6 +310,7 @@ export const useCmdStore = defineStore('cmd', () => {
 
   return {
     modoActual,
+    tipoSitio,
     ownerUid,
     temaId,
     subdominio,
@@ -307,6 +322,7 @@ export const useCmdStore = defineStore('cmd', () => {
     cargando,
     guardando,
     cambiarModo,
+    cambiarTipoSitio,
     aplicarTemaPreset,
     toggleBloqueWeb,
     moverBloqueWeb,

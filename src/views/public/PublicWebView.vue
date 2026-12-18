@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useCmdStore } from '../../stores/cmdStore'
+import { useCartStore } from '../../stores/cartStore'
 import { getHostnameSubdomain } from '../../utils/subdomain'
 import { getStoreThemeCssVars } from '../../config/storeThemes'
 
@@ -13,9 +14,11 @@ import PublicCtaBanner from '../../components/public/PublicCtaBanner.vue'
 import PublicFooter from '../../components/public/PublicFooter.vue'
 import PublicLegalModal from '../../components/public/PublicLegalModal.vue'
 import PublicWhatsAppFloat from '../../components/public/PublicWhatsAppFloat.vue'
+import PublicCartDrawer from '../../components/public/PublicCartDrawer.vue'
 
 const route = useRoute()
 const cmdStore = useCmdStore()
+const cartStore = useCartStore()
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 
@@ -30,6 +33,7 @@ const cargarTienda = () => {
   if (sub) {
     cmdStore.cargarDeFirestore(sub)
   }
+  cartStore.setTiendaActiva(sub || ownerUid.value || 'wanter')
 }
 
 onMounted(() => {
@@ -77,5 +81,7 @@ const bloqueCta = computed(() => cmdStore.bloquesWeb.find(b => b.id === 'cta'))
       :tipo="modalLegalTipo"
       @cerrar="modalLegalAbierto = false"
     />
+
+    <PublicCartDrawer v-if="cmdStore.tipoSitio === 'ecommerce'" />
   </div>
 </template>

@@ -40,4 +40,15 @@ describe('cmdStore', () => {
     expect(cmdStore.bloquesWeb[0].orden).toBe(1)
     expect(cmdStore.bloquesWeb[1].orden).toBe(2)
   })
+
+  it('permite cambiar entre modo landing y ecommerce', () => {
+    const cmdStore = useCmdStore()
+    expect(cmdStore.tipoSitio).toBe('landing')
+
+    cmdStore.cambiarTipoSitio('ecommerce')
+    expect(cmdStore.tipoSitio).toBe('ecommerce')
+
+    cmdStore.cambiarTipoSitio('landing')
+    expect(cmdStore.tipoSitio).toBe('landing')
+  })
 })
