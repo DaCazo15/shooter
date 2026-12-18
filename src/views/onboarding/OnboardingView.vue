@@ -22,20 +22,17 @@ const slides = [
   {
     icono: 'bi-calculator-fill',
     titulo: 'Calcula precios sin regalar tu trabajo',
-    descripcion: 'Fracciona insumos por paquete o rollo, suma tus horas de taller y define tu margen de ganancia real.',
-    destacado: 'Calculadora + Catálogo en 1 clic'
+    descripcion: 'Fracciona insumos por paquete o rollo, suma tus horas de taller y define tu margen de ganancia real.'
   },
   {
     icono: 'bi-clipboard2-check-fill',
     titulo: 'Cobra anticipos y controla tu taller',
-    descripcion: 'Registra pedidos con abono del 50%, controla el saldo pendiente por cobrar y envía comprobantes por WhatsApp.',
-    destacado: 'Pedidos, Abonos & Caja Multimoneda'
+    descripcion: 'Registra pedidos con abono del 50%, controla el saldo pendiente por cobrar y envía comprobantes por WhatsApp.'
   },
   {
     icono: 'bi-shop-window',
     titulo: 'Configura tu taller en segundos',
-    descripcion: 'Personaliza el nombre de tu marca y tu moneda principal antes de crear tu cuenta.',
-    destacado: 'Paso final de configuración'
+    descripcion: 'Personaliza el nombre de tu marca y tu moneda principal antes de crear tu cuenta.'
   }
 ]
 
@@ -65,7 +62,7 @@ const siguiente = () => {
   <div class="min-h-screen bg-brand-ink text-white flex flex-col justify-between p-4 sm:p-6 pt-safe pb-safe relative overflow-hidden">
     <!-- Brillos ambientales consistentes con Intro / Login -->
     <div class="absolute -top-28 -right-28 w-80 h-80 bg-brand-primary/30 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute -bottom-28 -left-28 w-80 h-80 bg-brand-accent/20 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-28 -left-28 w-80 h-80 bg-brand-primary-light/15 rounded-full blur-3xl pointer-events-none"></div>
 
     <!-- Barra superior -->
     <div class="max-w-md mx-auto w-full flex items-center justify-between relative z-10 pt-1">
@@ -90,7 +87,7 @@ const siguiente = () => {
           v-for="(_, idx) in slides"
           :key="idx"
           class="h-2 rounded-full transition-all duration-300"
-          :class="idx === pasoActual ? 'w-7 bg-brand-accent' : 'w-2 bg-white/25'"
+          :class="idx === pasoActual ? 'w-7 bg-brand-primary' : 'w-2 bg-white/25'"
         ></span>
       </div>
 
@@ -111,9 +108,6 @@ const siguiente = () => {
         </div>
 
         <div class="space-y-2.5">
-          <span class="inline-block px-3 py-1 rounded-full bg-brand-accent-soft text-brand-accent text-[11px] font-extrabold uppercase tracking-wider border border-brand-accent/20">
-            {{ slideActual.destacado }}
-          </span>
           <h1 class="text-2xl sm:text-3xl font-serif-title font-bold text-brand-ink leading-tight">
             {{ slideActual.titulo }}
           </h1>

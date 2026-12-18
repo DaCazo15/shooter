@@ -30,7 +30,7 @@ onMounted(() => {
   <div class="min-h-screen bg-brand-ink text-white flex flex-col justify-between p-6 pt-safe pb-safe relative overflow-hidden">
     <!-- Brillos sutiles de fondo -->
     <div class="absolute -top-28 -right-28 w-80 h-80 bg-brand-primary/30 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute -bottom-28 -left-28 w-80 h-80 bg-brand-accent/20 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-28 -left-28 w-80 h-80 bg-brand-primary-light/15 rounded-full blur-3xl pointer-events-none"></div>
 
     <!-- Header superior -->
     <div class="flex items-center justify-between relative z-10 intro-fade">
@@ -40,7 +40,7 @@ onMounted(() => {
         </div>
         <span class="font-serif-title text-xl font-extrabold tracking-tight text-brand-surface">Wanter</span>
       </div>
-      <span class="text-[11px] font-semibold uppercase tracking-widest text-brand-primary-light bg-white/10 px-2.5 py-1 rounded-full border border-white/10">
+      <span class="text-[11px] font-semibold uppercase tracking-widest text-brand-primary-light">
         App Taller
       </span>
     </div>
@@ -60,15 +60,15 @@ onMounted(() => {
         </p>
       </div>
 
-      <!-- Chips de valor -->
-      <div class="intro-fade flex flex-wrap justify-center gap-2 pt-1">
-        <span class="px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-[11px] font-semibold text-brand-primary-light flex items-center gap-1.5">
+      <!-- Puntos clave sin píldoras -->
+      <div class="intro-fade flex flex-wrap justify-center gap-x-5 gap-y-2 pt-1 text-xs font-semibold text-brand-primary-light">
+        <span class="inline-flex items-center gap-1.5">
           <i class="bi bi-calculator"></i> Costos reales
         </span>
-        <span class="px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-[11px] font-semibold text-brand-primary-light flex items-center gap-1.5">
+        <span class="inline-flex items-center gap-1.5">
           <i class="bi bi-clipboard2-check"></i> Abonos 50%
         </span>
-        <span class="px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-[11px] font-semibold text-brand-primary-light flex items-center gap-1.5">
+        <span class="inline-flex items-center gap-1.5">
           <i class="bi bi-whatsapp"></i> Recibos 1-clic
         </span>
       </div>
