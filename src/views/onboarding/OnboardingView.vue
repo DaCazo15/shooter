@@ -62,18 +62,27 @@ const siguiente = () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-brand-surface text-brand-ink flex flex-col justify-between p-6 pt-safe pb-safe">
+  <div class="min-h-screen bg-brand-ink text-white flex flex-col justify-between p-4 sm:p-6 pt-safe pb-safe relative overflow-hidden">
+    <!-- Brillos ambientales consistentes con Intro / Login -->
+    <div class="absolute -top-28 -right-28 w-80 h-80 bg-brand-primary/30 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-28 -left-28 w-80 h-80 bg-brand-accent/20 rounded-full blur-3xl pointer-events-none"></div>
+
     <!-- Barra superior -->
-    <div class="max-w-md mx-auto w-full flex items-center justify-between">
+    <div class="max-w-md mx-auto w-full flex items-center justify-between relative z-10 pt-1">
       <button
         v-if="pasoActual > 0"
         type="button"
         @click="pasoActual--"
-        class="p-2 rounded-xl text-gray-500 hover:bg-brand-surface-alt transition text-xs font-bold flex items-center gap-1"
+        class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-brand-surface border border-white/10 transition text-xs font-bold flex items-center gap-1 cursor-pointer"
       >
         <i class="bi bi-arrow-left"></i> Atrás
       </button>
-      <div v-else class="w-14"></div>
+      <div v-else class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-xl bg-brand-surface p-1 flex items-center justify-center shadow-sm">
+          <img src="/logo.png" alt="Wanter" class="w-full h-full object-contain" />
+        </div>
+        <span class="font-serif-title text-sm font-bold text-brand-surface">Wanter</span>
+      </div>
 
       <!-- Indicadores -->
       <div class="flex items-center gap-1.5">
@@ -81,79 +90,81 @@ const siguiente = () => {
           v-for="(_, idx) in slides"
           :key="idx"
           class="h-2 rounded-full transition-all duration-300"
-          :class="idx === pasoActual ? 'w-7 bg-brand-primary' : 'w-2 bg-brand-border'"
+          :class="idx === pasoActual ? 'w-7 bg-brand-accent' : 'w-2 bg-white/25'"
         ></span>
       </div>
 
       <button
         type="button"
         @click="guardarYIrA('login')"
-        class="text-xs font-bold text-gray-500 hover:text-brand-primary transition px-2 py-1"
+        class="text-xs font-bold text-brand-primary-light hover:text-white transition px-2.5 py-1.5 rounded-xl hover:bg-white/10 cursor-pointer"
       >
         Omitir
       </button>
     </div>
 
-    <!-- Contenido central -->
-    <div class="max-w-md mx-auto w-full my-auto py-8 space-y-6 text-center">
-      <div class="w-20 h-20 mx-auto rounded-3xl bg-brand-primary-soft border border-brand-border text-brand-primary flex items-center justify-center text-4xl shadow-sm">
-        <i :class="['bi', slideActual.icono]"></i>
-      </div>
-
-      <div class="space-y-2.5">
-        <span class="inline-block px-3 py-1 rounded-full bg-brand-surface-alt text-brand-primary text-[11px] font-bold uppercase tracking-wider">
-          {{ slideActual.destacado }}
-        </span>
-        <h1 class="text-2xl sm:text-3xl font-serif-title font-bold text-brand-ink leading-tight">
-          {{ slideActual.titulo }}
-        </h1>
-        <p class="text-xs sm:text-sm text-gray-500 leading-relaxed max-w-sm mx-auto">
-          {{ slideActual.descripcion }}
-        </p>
-      </div>
-
-      <!-- Formulario rápido en el último paso -->
-      <div v-if="esUltimoPaso" class="bg-white p-5 rounded-2xl border border-brand-border shadow-xs space-y-4 text-left">
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-            Nombre de tu taller o marca
-          </label>
-          <input
-            v-model="nombreMarca"
-            type="text"
-            placeholder="Ej. Taller Luna Artesanal"
-            class="w-full px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-primary font-semibold"
-          />
+    <!-- Tarjeta central unificada con Login / Registro -->
+    <div class="max-w-md mx-auto w-full my-auto py-6 relative z-10">
+      <div class="bg-brand-surface text-brand-ink rounded-3xl p-6 sm:p-8 shadow-2xl border border-brand-border/40 space-y-6 text-center">
+        <div class="w-20 h-20 mx-auto rounded-3xl bg-brand-primary text-brand-surface flex items-center justify-center text-3xl shadow-lg shadow-brand-primary/25">
+          <i :class="['bi', slideActual.icono]"></i>
         </div>
 
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1.5">
-            Moneda principal
-          </label>
-          <div class="grid grid-cols-3 gap-2">
-            <button
-              v-for="m in monedas"
-              :key="m.codigo"
-              type="button"
-              @click="monedaSeleccionada = m.codigo"
-              class="py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer"
-              :class="monedaSeleccionada === m.codigo
-                ? 'bg-brand-primary text-white border-brand-primary shadow-xs'
-                : 'bg-brand-surface text-gray-700 border-brand-border hover:bg-brand-surface-alt'"
-            >
-              {{ m.etiqueta }}
-            </button>
+        <div class="space-y-2.5">
+          <span class="inline-block px-3 py-1 rounded-full bg-brand-accent-soft text-brand-accent text-[11px] font-extrabold uppercase tracking-wider border border-brand-accent/20">
+            {{ slideActual.destacado }}
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-serif-title font-bold text-brand-ink leading-tight">
+            {{ slideActual.titulo }}
+          </h1>
+          <p class="text-xs sm:text-sm text-gray-600 leading-relaxed max-w-sm mx-auto">
+            {{ slideActual.descripcion }}
+          </p>
+        </div>
+
+        <!-- Formulario rápido en el último paso -->
+        <div v-if="esUltimoPaso" class="bg-white p-4 sm:p-5 rounded-2xl border border-brand-border shadow-xs space-y-4 text-left">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+              Nombre de tu taller o marca
+            </label>
+            <input
+              v-model="nombreMarca"
+              type="text"
+              placeholder="Ej. Taller Luna Artesanal"
+              class="w-full px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-primary font-semibold"
+            />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+              Moneda principal
+            </label>
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                v-for="m in monedas"
+                :key="m.codigo"
+                type="button"
+                @click="monedaSeleccionada = m.codigo"
+                class="py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer"
+                :class="monedaSeleccionada === m.codigo
+                  ? 'bg-brand-primary text-white border-brand-primary shadow-xs'
+                  : 'bg-brand-surface text-gray-700 border-brand-border hover:bg-brand-surface-alt'"
+              >
+                {{ m.etiqueta }}
+              </button>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     <!-- Pie de navegación -->
-    <div class="max-w-md mx-auto w-full space-y-2.5 pb-2">
+    <div class="max-w-md mx-auto w-full space-y-2.5 pb-2 relative z-10">
       <button
         type="button"
         @click="siguiente"
-        class="w-full py-3.5 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-sm rounded-2xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+        class="w-full py-3.5 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-sm rounded-2xl shadow-xl transition flex items-center justify-center gap-2 cursor-pointer"
       >
         <span>{{ esUltimoPaso ? 'Crear mi cuenta' : 'Continuar' }}</span>
         <i :class="esUltimoPaso ? 'bi bi-person-plus-fill' : 'bi bi-arrow-right'"></i>
@@ -163,7 +174,7 @@ const siguiente = () => {
         v-if="esUltimoPaso"
         type="button"
         @click="guardarYIrA('login')"
-        class="w-full py-2.5 text-xs font-bold text-brand-primary hover:underline cursor-pointer"
+        class="w-full py-2.5 text-xs font-bold text-brand-primary-light hover:text-white transition cursor-pointer"
       >
         Ya tengo cuenta · Iniciar sesión
       </button>
