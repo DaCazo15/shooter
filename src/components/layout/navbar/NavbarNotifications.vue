@@ -92,12 +92,12 @@ onBeforeUnmount(() => {
       :aria-expanded="abierto"
       aria-label="Notificaciones"
       title="Notificaciones"
-      class="relative p-2 rounded-xl bg-brand-ink-soft hover:bg-brand-ink-border text-brand-surface border border-brand-ink-border transition cursor-pointer"
+      class="relative w-10 h-10 rounded-full flex items-center justify-center bg-brand-ink-soft hover:bg-brand-ink-border text-brand-surface border border-brand-ink-border transition focus:outline-none focus:ring-2 focus:ring-brand-primary cursor-pointer"
     >
       <i class="bi bi-bell-fill text-sm"></i>
       <span
         v-if="noLeidasCount > 0"
-        class="absolute -top-1 -right-1 min-w-4.5 h-4.5 px-1 rounded-full bg-brand-accent text-white text-[10px] font-black flex items-center justify-center shadow-xs"
+        class="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-brand-primary text-white text-[10px] font-black flex items-center justify-center shadow-xs border border-brand-ink"
       >
         {{ noLeidasCount > 9 ? '9+' : noLeidasCount }}
       </span>

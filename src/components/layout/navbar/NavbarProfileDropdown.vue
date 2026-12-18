@@ -59,7 +59,7 @@ onBeforeUnmount(() => {
       @click="menuAbierto = !menuAbierto"
       :aria-expanded="menuAbierto"
       aria-haspopup="menu"
-      class="flex items-center gap-2.5 p-1.5 pr-3 rounded-full bg-brand-ink-soft hover:bg-brand-ink-border border border-brand-ink-border transition focus:outline-none focus:ring-2 focus:ring-brand-primary"
+      class="h-10 flex items-center gap-2.5 pl-1.5 pr-3 rounded-full bg-brand-ink-soft hover:bg-brand-ink-border border border-brand-ink-border transition focus:outline-none focus:ring-2 focus:ring-brand-primary cursor-pointer"
     >
       <img
         :src="user.avatarUrl || DEFAULT_AVATAR_URL"

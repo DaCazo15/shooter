@@ -7,7 +7,7 @@ defineEmits(['open-web', 'open-linktree'])
     <button
       type="button"
       @click="$emit('open-web')"
-      class="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-brand-ink-soft hover:bg-brand-ink-border text-brand-surface text-xs font-semibold border border-brand-ink-border transition shadow-sm"
+      class="hidden sm:inline-flex h-10 items-center gap-2 px-4 rounded-full bg-brand-ink-soft hover:bg-brand-ink-border text-brand-surface text-xs font-semibold border border-brand-ink-border transition focus:outline-none focus:ring-2 focus:ring-brand-primary cursor-pointer"
       title="Abrir tu vitrina web en una pestaña nueva"
     >
       <i class="bi bi-globe text-brand-primary-light"></i>
@@ -17,7 +17,7 @@ defineEmits(['open-web', 'open-linktree'])
     <button
       type="button"
       @click="$emit('open-linktree')"
-      class="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-brand-ink-soft hover:bg-brand-ink-border text-brand-surface text-xs font-semibold border border-brand-ink-border transition shadow-sm"
+      class="hidden md:inline-flex h-10 items-center gap-2 px-4 rounded-full bg-brand-ink-soft hover:bg-brand-ink-border text-brand-surface text-xs font-semibold border border-brand-ink-border transition focus:outline-none focus:ring-2 focus:ring-brand-primary cursor-pointer"
       title="Abrir tu perfil Linktree"
     >
       <i class="bi bi-diagram-2 text-brand-primary-light"></i>
