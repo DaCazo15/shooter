@@ -40,9 +40,6 @@ onMounted(() => {
         </div>
         <span class="font-serif-title text-xl font-extrabold tracking-tight text-brand-surface">Wanter</span>
       </div>
-      <span class="text-[11px] font-semibold uppercase tracking-widest text-brand-primary-light">
-        App Taller
-      </span>
     </div>
 
     <!-- Contenido central -->
