@@ -1,18 +1,15 @@
 <script setup>
 import { onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '../../stores/authStore'
 import gsap from 'gsap'
 
 const router = useRouter()
-const authStore = useAuthStore()
 
 const irAOnboarding = () => {
   router.push({ name: 'onboarding' })
 }
 
 const irALogin = () => {
-  authStore.completarOnboarding()
   router.push({ name: 'login' })
 }
 

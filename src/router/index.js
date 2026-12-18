@@ -14,10 +14,10 @@ const router = createRouter({
           return { name: 'public-web', params: { subdominio: hostSubdomain } }
         }
 
-        // Si es la app principal, dirigir según estado de sesión y onboarding
+        // Si es la app principal, dirigir a Intro si no hay sesión iniciada
         const authStore = useAuthStore()
         if (authStore.isAuthenticated) return '/dashboard/calculadora'
-        return authStore.onboardingCompletado ? '/login' : '/intro'
+        return '/intro'
       }
     },
     {
