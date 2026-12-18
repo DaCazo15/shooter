@@ -13,7 +13,7 @@ defineProps({
   brushColor: { type: String, default: '#C96A3B' }
 })
 
-defineEmits([
+const emit = defineEmits([
   'add-element',
   'open-modal',
   'insert-product',
@@ -22,28 +22,54 @@ defineEmits([
   'undo',
   'toggle-brush',
   'update-brush-size',
-  'update-brush-color'
+  'update-brush-color',
+  'scroll-canvas'
 ])
 
+const herramientasAbiertas = ref(false)
 const catalogoAbierto = ref(false)
+const formatoAbierto = ref(false)
+const fondoAbierto = ref(false)
+
+const brushRangeDirty = ref(false)
+
+const onBrushRangeInput = (size) => {
+  brushRangeDirty.value = true
+  emit('update-brush-size', size)
+}
+
+const onBrushRangeRelease = () => {
+  if (!brushRangeDirty.value) return
+  brushRangeDirty.value = false
+  emit('scroll-canvas')
+}
 </script>
 
 <template>
-  <aside class="bg-white rounded-3xl border border-brand-border p-4 space-y-4 shadow-xs">
-    <div class="flex items-center justify-between">
-      <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Herramientas</h3>
+  <aside class="bg-white rounded-3xl border border-brand-border p-4 space-y-3 shadow-xs">
+    <div class="flex items-center justify-between gap-2">
+      <button
+        type="button"
+        @click="herramientasAbiertas = !herramientasAbiertas"
+        :aria-expanded="herramientasAbiertas"
+        class="flex-1 flex items-center justify-between px-3 py-2 rounded-xl bg-brand-surface-alt hover:bg-brand-primary-soft/50 text-xs font-extrabold uppercase tracking-wider text-brand-ink transition cursor-pointer"
+      >
+        <span>Herramientas</span>
+        <i :class="herramientasAbiertas ? 'bi bi-chevron-up text-brand-primary' : 'bi bi-chevron-down text-brand-primary'"></i>
+      </button>
+
       <button
         type="button"
         :disabled="!canUndo"
         @click="$emit('undo')"
-        class="px-2.5 py-1 rounded-lg border border-brand-border text-[11px] font-bold text-gray-600 hover:bg-brand-surface-alt disabled:opacity-40 cursor-pointer"
+        class="px-2.5 py-2 rounded-xl border border-brand-border text-[11px] font-bold text-gray-600 hover:bg-brand-surface-alt disabled:opacity-40 cursor-pointer shrink-0"
       >
         <i class="bi bi-arrow-counterclockwise mr-1"></i>Deshacer
       </button>
     </div>
 
-    <!-- Botones de añadir elementos -->
-    <div class="grid grid-cols-2 gap-2">
+    <!-- Botones de añadir elementos (desplegable) -->
+    <div v-if="herramientasAbiertas" class="grid grid-cols-2 gap-2 pt-1">
       <button
         type="button"
         @click="$emit('add-element', 'titulo')"
@@ -147,7 +173,7 @@ const catalogoAbierto = ref(false)
       <div class="flex items-center gap-2">
         <button
           type="button"
-          @click="$emit('update-brush-size', Math.max(2, brushSize - 2))"
+          @click="$emit('update-brush-size', Math.max(2, brushSize - 2)); $emit('scroll-canvas')"
           class="w-7 h-7 rounded-lg bg-white border border-brand-border font-extrabold cursor-pointer"
         >
           -
@@ -157,12 +183,15 @@ const catalogoAbierto = ref(false)
           min="2"
           max="32"
           :value="brushSize"
-          @input="$emit('update-brush-size', Number($event.target.value))"
+          @input="onBrushRangeInput(Number($event.target.value))"
+          @change="onBrushRangeRelease"
+          @pointerup="onBrushRangeRelease"
+          @touchend="onBrushRangeRelease"
           class="flex-1 accent-brand-accent"
         />
         <button
           type="button"
-          @click="$emit('update-brush-size', Math.min(32, brushSize + 2))"
+          @click="$emit('update-brush-size', Math.min(32, brushSize + 2)); $emit('scroll-canvas')"
           class="w-7 h-7 rounded-lg bg-white border border-brand-border font-extrabold cursor-pointer"
         >
           +
@@ -173,7 +202,7 @@ const catalogoAbierto = ref(false)
           v-for="col in COLORES_RAPIDOS"
           :key="`br_${col}`"
           type="button"
-          @click="$emit('update-brush-color', col)"
+          @click="$emit('update-brush-color', col); $emit('scroll-canvas')"
           class="w-5 h-5 rounded-full border cursor-pointer"
           :class="brushColor === col ? 'ring-2 ring-brand-ink ring-offset-1' : 'border-gray-300'"
           :style="{ backgroundColor: col }"
@@ -182,6 +211,7 @@ const catalogoAbierto = ref(false)
           type="color"
           :value="brushColor"
           @input="$emit('update-brush-color', $event.target.value)"
+          @change="$emit('scroll-canvas')"
           class="w-6 h-5 rounded border-0 cursor-pointer"
         />
       </div>
@@ -212,10 +242,17 @@ const catalogoAbierto = ref(false)
       </div>
     </div>
 
-    <!-- Formato del lienzo -->
+    <!-- Formato del lienzo (desplegable) -->
     <div class="pt-2 border-t border-brand-border space-y-2">
-      <h4 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Formato</h4>
-      <div class="grid grid-cols-2 gap-1.5">
+      <button
+        type="button"
+        @click="formatoAbierto = !formatoAbierto"
+        class="w-full flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-gray-500 hover:text-brand-ink cursor-pointer"
+      >
+        <span>Formato</span>
+        <i :class="formatoAbierto ? 'bi bi-chevron-up' : 'bi bi-chevron-down'"></i>
+      </button>
+      <div v-if="formatoAbierto" class="grid grid-cols-2 gap-1.5">
         <button
           v-for="fmt in FORMATOS_TALLER"
           :key="fmt.id"
@@ -231,10 +268,17 @@ const catalogoAbierto = ref(false)
       </div>
     </div>
 
-    <!-- Fondos y degradados -->
+    <!-- Fondos y degradados (desplegable) -->
     <div class="pt-2 border-t border-brand-border space-y-2">
-      <h4 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Fondo del lienzo</h4>
-      <div class="grid grid-cols-4 gap-2">
+      <button
+        type="button"
+        @click="fondoAbierto = !fondoAbierto"
+        class="w-full flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-gray-500 hover:text-brand-ink cursor-pointer"
+      >
+        <span>Fondo del lienzo</span>
+        <i :class="fondoAbierto ? 'bi bi-chevron-up' : 'bi bi-chevron-down'"></i>
+      </button>
+      <div v-if="fondoAbierto" class="grid grid-cols-4 gap-2">
         <button
           v-for="f in FONDOS_TALLER"
           :key="f.id"

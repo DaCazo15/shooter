@@ -148,4 +148,60 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await expect(page.getByTestId('floating-cart-bar')).toHaveCount(0)
     await expect(page.getByRole('button', { name: /Pedir/i }).first()).toBeVisible()
   })
+
+  test('3. Taller: paneles desplegables y auto-scroll suave al soltar controles', async ({ page }) => {
+    await page.goto('/login')
+    await page.getByPlaceholder('tu@negocio.com').fill('demo@wanter.test')
+    await page.getByPlaceholder('••••••••').fill('demo1234')
+    await page.getByRole('button', { name: /Entrar a Wanter/i }).click()
+    await expect(page).toHaveURL(/\/dashboard\/calculadora/)
+
+    await page.goto('/dashboard/taller')
+    await expect(page.getByText(/Taller · Estudio de Imágenes/i)).toBeVisible()
+
+    // Espiar scrollIntoView sobre la mesa de trabajo
+    await page.evaluate(() => {
+      window.__scrollIntoViewCalls = 0
+      const orig = Element.prototype.scrollIntoView
+      Element.prototype.scrollIntoView = function (opts) {
+        window.__scrollIntoViewCalls += 1
+        return orig.call(this, opts)
+      }
+    })
+
+    // Herramientas inicia colapsado y se despliega al hacer clic
+    const herramientasBtn = page.getByRole('button', { name: /Herramientas/i })
+    await expect(herramientasBtn).toHaveAttribute('aria-expanded', 'false')
+    await herramientasBtn.click()
+    await expect(herramientasBtn).toHaveAttribute('aria-expanded', 'true')
+
+    // Añadir elemento dispara auto-scroll a la mesa de trabajo
+    await page.getByRole('button', { name: /Texto$/ }).click()
+    await expect.poll(() => page.evaluate(() => window.__scrollIntoViewCalls)).toBeGreaterThanOrEqual(1)
+
+    // Medidas y posición inicia colapsado y se despliega al clic
+    const medidasBtn = page.getByRole('button', { name: /Medidas y posición/i })
+    await expect(medidasBtn).toHaveAttribute('aria-expanded', 'false')
+    await medidasBtn.click()
+    await expect(medidasBtn).toHaveAttribute('aria-expanded', 'true')
+
+    // Capa se puede colapsar y expandir
+    const capaBtn = page.getByRole('button', { name: /Capa:/i })
+    await expect(capaBtn).toHaveAttribute('aria-expanded', 'true')
+    await capaBtn.click()
+    await expect(capaBtn).toHaveAttribute('aria-expanded', 'false')
+    await capaBtn.click()
+    await expect(capaBtn).toHaveAttribute('aria-expanded', 'true')
+
+    // Slider de tamaño: input continuo NO dispara scroll; al soltar (change/pointerup) SÍ dispara una vez
+    const beforeRange = await page.evaluate(() => window.__scrollIntoViewCalls)
+    const sizeSlider = page.locator('input[type="range"]').first()
+    await sizeSlider.dispatchEvent('input', { target: { value: '36' } })
+    const duringRange = await page.evaluate(() => window.__scrollIntoViewCalls)
+    expect(duringRange).toBe(beforeRange)
+
+    await sizeSlider.dispatchEvent('change')
+    const afterRelease = await page.evaluate(() => window.__scrollIntoViewCalls)
+    expect(afterRelease).toBe(beforeRange + 1)
+  })
 })

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useAuthStore } from '../../../stores/authStore'
 import { useCatalogo } from '../../../composables/useCatalogo'
 import { useTaller } from '../../../composables/useTaller'
@@ -51,6 +51,16 @@ const showGuides = ref(true)
 const brushActive = ref(false)
 const brushSize = ref(6)
 const brushColor = ref('#C96A3B')
+const mesaTrabajoRef = ref(null)
+
+const scrollAMesaTrabajo = () => {
+  nextTick(() => {
+    const el = mesaTrabajoRef.value
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  })
+}
 
 const elementoSeleccionado = computed(
   () => disenoActual.elementos.find(el => el.id === selectedId.value) || null
@@ -74,6 +84,7 @@ const undo = () => {
   disenoActual.fondoGradiente = prev.fondoGradiente
   disenoActual.elementos = prev.elementos
   selectedId.value = ''
+  scrollAMesaTrabajo()
 }
 
 const addElement = (tipo, overrides = {}) => {
@@ -82,6 +93,7 @@ const addElement = (tipo, overrides = {}) => {
   const el = crearElementoBase(tipo, overrides)
   disenoActual.elementos.push(el)
   selectedId.value = el.id
+  scrollAMesaTrabajo()
 }
 
 const handleAddStroke = (points) => {
@@ -115,6 +127,7 @@ const duplicateSelected = () => {
   }
   disenoActual.elementos.push(copy)
   selectedId.value = copy.id
+  scrollAMesaTrabajo()
 }
 
 const moveSelectedLayer = (dir) => {
@@ -125,6 +138,7 @@ const moveSelectedLayer = (dir) => {
   pushHistory()
   const [item] = disenoActual.elementos.splice(idx, 1)
   disenoActual.elementos.splice(nextIdx, 0, item)
+  scrollAMesaTrabajo()
 }
 
 const deleteSelected = () => {
@@ -132,6 +146,7 @@ const deleteSelected = () => {
   pushHistory()
   disenoActual.elementos = disenoActual.elementos.filter(el => el.id !== selectedId.value)
   selectedId.value = ''
+  scrollAMesaTrabajo()
 }
 
 const insertProduct = (prod) => {
@@ -151,6 +166,7 @@ const insertProduct = (prod) => {
   disenoActual.elementos.push(badge)
   selectedId.value = badge.id
   toast.success(`Producto "${prod.titulo}" insertado`)
+  scrollAMesaTrabajo()
 }
 
 const loadTemplate = (tpl) => {
@@ -163,6 +179,7 @@ const loadTemplate = (tpl) => {
   disenoActual.elementos = clone(tpl.elementos)
   selectedId.value = ''
   galeriaAbierta.value = false
+  scrollAMesaTrabajo()
 }
 
 const loadDesign = (d) => {
@@ -175,6 +192,7 @@ const loadDesign = (d) => {
   disenoActual.elementos = clone(d.elementos || [])
   selectedId.value = ''
   galeriaAbierta.value = false
+  scrollAMesaTrabajo()
 }
 
 const handleSave = async () => {
@@ -237,12 +255,12 @@ onBeforeUnmount(() => {
       <div class="flex flex-wrap items-center gap-2">
         <!-- Checkboxes mesa de trabajo -->
         <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-brand-border text-xs font-bold text-brand-ink cursor-pointer">
-          <input v-model="showRulers" type="checkbox" class="accent-brand-primary" />
+          <input v-model="showRulers" @change="scrollAMesaTrabajo" type="checkbox" class="accent-brand-primary" />
           <span>Ver reglas</span>
         </label>
 
         <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-brand-border text-xs font-bold text-brand-ink cursor-pointer">
-          <input v-model="showGuides" type="checkbox" class="accent-brand-primary" />
+          <input v-model="showGuides" @change="scrollAMesaTrabajo" type="checkbox" class="accent-brand-primary" />
           <span>Líneas guía</span>
         </label>
 
@@ -298,16 +316,17 @@ onBeforeUnmount(() => {
           @add-element="addElement"
           @open-modal="assetModalMode = $event"
           @insert-product="insertProduct"
-          @change-format="(fmt) => { pushHistory(); disenoActual.formato = fmt }"
-          @change-background="({ color, gradiente }) => { pushHistory(); disenoActual.fondoColor = color; disenoActual.fondoGradiente = gradiente }"
+          @change-format="(fmt) => { pushHistory(); disenoActual.formato = fmt; scrollAMesaTrabajo() }"
+          @change-background="({ color, gradiente }) => { pushHistory(); disenoActual.fondoColor = color; disenoActual.fondoGradiente = gradiente; scrollAMesaTrabajo() }"
           @undo="undo"
-          @toggle-brush="brushActive = !brushActive"
+          @toggle-brush="brushActive = !brushActive; if (brushActive) scrollAMesaTrabajo()"
           @update-brush-size="brushSize = $event"
           @update-brush-color="brushColor = $event"
+          @scroll-canvas="scrollAMesaTrabajo"
         />
       </div>
 
-      <div class="lg:col-span-6">
+      <div ref="mesaTrabajoRef" class="lg:col-span-6 scroll-mt-20">
         <TallerCanvas
           :diseno="disenoActual"
           :selected-id="selectedId"
@@ -334,6 +353,7 @@ onBeforeUnmount(() => {
           @duplicate="duplicateSelected"
           @move-layer="moveSelectedLayer"
           @delete="deleteSelected"
+          @scroll-canvas="scrollAMesaTrabajo"
         />
       </div>
     </div>
