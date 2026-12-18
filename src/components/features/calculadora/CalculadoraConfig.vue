@@ -53,9 +53,9 @@ const margenesRapidos = [
             @input="emit('update:cantidadProduccion', parseFloat($event.target.value) || 1)"
             type="number"
             min="1"
-            class="w-full px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-bold text-gray-800"
+            class="w-full pl-3.5 pr-14 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-bold text-gray-800"
           />
-          <span class="absolute right-3 top-2.5 text-xs font-semibold text-gray-400">unids</span>
+          <span class="absolute right-3 top-2.5 text-xs font-semibold text-gray-400 pointer-events-none">unids</span>
         </div>
       </div>
 
@@ -70,9 +70,9 @@ const margenesRapidos = [
             @input="emit('update:margenGanancia', parseFloat($event.target.value) || 0)"
             type="number"
             min="0"
-            class="w-full px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-bold text-brand-primary"
+            class="w-full pl-3.5 pr-8 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-bold text-brand-primary"
           />
-          <span class="absolute right-3 top-2.5 text-xs font-bold text-gray-400">%</span>
+          <span class="absolute right-3 top-2.5 text-xs font-bold text-gray-400 pointer-events-none">%</span>
         </div>
       </div>
     </div>

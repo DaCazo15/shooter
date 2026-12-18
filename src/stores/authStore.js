@@ -4,6 +4,9 @@ import { supabase, isSupabaseConfigured } from '../config/supabase'
 import { isNativeMobile } from '../utils/platform'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || ''
+const SUPABASE_KEY =
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || ''
 
 const crearUsuarioVacio = () => ({
   uid: '',
@@ -44,6 +47,9 @@ function traducirErrorAuth(error) {
   if (msg.includes('user already registered')) return 'Este correo ya está registrado. Intenta iniciar sesión.'
   if (msg.includes('password should be at least')) return 'La contraseña debe tener al menos 6 caracteres.'
   if (msg.includes('rate limit')) return 'Demasiados intentos. Espera un momento e intenta de nuevo.'
+  if (msg.includes('provider is not enabled') || msg.includes('unsupported provider')) {
+    return 'El acceso con Google aún no está activado en Supabase. Inicia sesión con tu correo y contraseña.'
+  }
   return error?.message || 'Error de autenticación.'
 }
 
@@ -57,6 +63,7 @@ export const useAuthStore = defineStore('auth', () => {
   const onboardingCompletado = ref(false)
   const errorMessage = ref('')
   const infoMessage = ref('')
+  const googleProviderEnabled = ref(DEMO_MODE)
 
   const isDemoMode = computed(() => DEMO_MODE)
 
@@ -256,6 +263,28 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  const checkGoogleProvider = async () => {
+    if (DEMO_MODE) {
+      googleProviderEnabled.value = true
+      return true
+    }
+    if (!isSupabaseConfigured() || !SUPABASE_URL || !SUPABASE_KEY || typeof fetch !== 'function') {
+      googleProviderEnabled.value = false
+      return false
+    }
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
+        headers: { apikey: SUPABASE_KEY }
+      })
+      if (!res.ok) return googleProviderEnabled.value
+      const settings = await res.json()
+      googleProviderEnabled.value = Boolean(settings?.external?.google)
+      return googleProviderEnabled.value
+    } catch {
+      return googleProviderEnabled.value
+    }
+  }
+
   const loginWithGoogle = async () => {
     isLoading.value = true
     errorMessage.value = ''
@@ -264,6 +293,12 @@ export const useAuthStore = defineStore('auth', () => {
       if (isSupabaseConfigured() && supabase) {
         if (isNativeMobile()) {
           throw new Error('En la app móvil inicia sesión con tu correo y contraseña.')
+        }
+        const habilitado = await checkGoogleProvider()
+        if (!habilitado) {
+          throw new Error(
+            'El acceso con Google aún no está activado en Supabase (Authentication → Providers → Google). Inicia sesión con tu correo y contraseña.'
+          )
         }
         const { error } = await supabase.auth.signInWithOAuth({
           provider: 'google',
@@ -335,10 +370,12 @@ export const useAuthStore = defineStore('auth', () => {
     isDemoMode,
     errorMessage,
     infoMessage,
+    googleProviderEnabled,
     initAuth,
     completarOnboarding,
     login,
     register,
+    checkGoogleProvider,
     loginWithGoogle,
     logout,
     updateProfile

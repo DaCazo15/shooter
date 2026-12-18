@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore'
 import { isNativeMobile } from '../../utils/platform'
@@ -11,6 +11,10 @@ const email = ref('')
 const password = ref('')
 const recordarme = ref(true)
 const esMovilNativo = isNativeMobile()
+
+onMounted(() => {
+  authStore.checkGoogleProvider()
+})
 
 const handleLogin = async () => {
   const exito = await authStore.login(email.value, password.value)
@@ -115,7 +119,7 @@ const handleGoogleLogin = async () => {
           </button>
         </form>
 
-        <div v-if="!esMovilNativo" class="mt-4">
+        <div v-if="!esMovilNativo && authStore.googleProviderEnabled" class="mt-4">
           <button
             type="button"
             @click="handleGoogleLogin"
