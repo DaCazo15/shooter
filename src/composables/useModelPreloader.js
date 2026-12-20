@@ -2,6 +2,7 @@ import { ref } from 'vue'
 
 export const PRELOADED_MODEL_PATHS = [
   '/models/mascot-maker.glb',
+  '/models/mascot-recorder.glb',
   '/models/slide-calculadora.glb',
   '/models/slide-pedidos.glb',
   '/models/slide-tienda.glb'
