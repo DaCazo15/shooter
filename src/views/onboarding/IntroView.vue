@@ -7,7 +7,7 @@ import Model3DViewer from '../../components/ui/Model3DViewer.vue'
 import { useModelPreloader } from '../../composables/useModelPreloader'
 
 const router = useRouter()
-const { modelsReady, preloadAllModels } = useModelPreloader()
+const { preloadAllModels } = useModelPreloader()
 let floatTween = null
 
 const irAOnboarding = () => {
@@ -68,14 +68,9 @@ onBeforeUnmount(() => {
         <div class="relative z-10 flex justify-center">
           <Tilt3DCard :max-tilt="8" :scale="1.02" class="w-48 h-48 sm:w-52 sm:h-52 rounded-3xl">
             <div class="w-full h-full bg-brand-ink-soft border border-zinc-700/80 rounded-3xl p-2 mascot-float shadow-xl">
-              <div v-if="!modelsReady" class="w-full h-full rounded-2xl bg-zinc-800 animate-pulse flex flex-col items-center justify-center gap-2.5">
-                <div class="w-16 h-16 rounded-2xl bg-zinc-700"></div>
-                <div class="w-24 h-2.5 rounded-full bg-zinc-700"></div>
-              </div>
-              <div v-else class="w-full h-full rounded-2xl bg-brand-surface overflow-hidden">
+              <div class="w-full h-full rounded-2xl bg-brand-surface overflow-hidden">
                 <Model3DViewer
                   src="/models/mascot-maker.glb"
-                  poster="/images/3d/mascot-maker.jpg"
                   alt="Mascota 3D Wanter"
                   camera-orbit="90deg 78deg 105%"
                   animated

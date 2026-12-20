@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
+import gsap from 'gsap'
 import { useAuthStore } from '../../stores/authStore'
 import { NICHE_OPTIONS } from '../../data/niches'
 import Tilt3DCard from '../../components/ui/Tilt3DCard.vue'
@@ -9,12 +10,14 @@ import { useModelPreloader } from '../../composables/useModelPreloader'
 
 const router = useRouter()
 const authStore = useAuthStore()
-const { modelsReady, preloadAllModels } = useModelPreloader()
+const { preloadAllModels } = useModelPreloader()
 
 const pasoActual = ref(0)
 const nombreMarca = ref(authStore.user.businessName !== 'Mi Negocio' ? authStore.user.businessName : '')
 const monedaSeleccionada = ref(authStore.user.currency || 'USD')
 const rubroSeleccionado = ref(authStore.user.businessNiche || 'ropa')
+const visualRef = ref(null)
+let floatTween = null
 
 const monedas = [
   { codigo: 'USD', simbolo: '$', etiqueta: 'USD ($)' },
@@ -41,13 +44,13 @@ const slides = [
     companero: '/images/3d/mascot-copilot.jpg',
     etiqueta: 'Paso 2 · Pedidos & Caja',
     titulo: 'Controla tu taller',
-    descripcion: 'Lleva el control de tus pedidos, abonos, saldos pendientes y comprobantes.'
+    descripcion: 'Registra pedidos con abono del 50%, controla el saldo pendiente por cobrar y envía comprobantes por WhatsApp.'
   },
   {
     id: 'rubro',
     etiqueta: 'Paso 3 · Tu Nicho',
     titulo: '¿Qué vendes o produces?',
-    descripcion: 'Elige tu rubro para pre-configurar tu Calculadora.'
+    descripcion: 'Elige tu rubro para pre-configurar tu Calculadora y la categoría principal de tu Catálogo.'
   },
   {
     id: 'marca',
@@ -56,7 +59,7 @@ const slides = [
     companero: '/images/3d/mascot-maker.jpg',
     etiqueta: 'Paso 4 · Identidad',
     titulo: 'Configura tu marca',
-    descripcion: 'Personaliza el nombre de tu negocio y tu moneda principal.'
+    descripcion: 'Personaliza el nombre de tu negocio y tu moneda principal antes de crear tu cuenta.'
   }
 ]
 
@@ -64,8 +67,36 @@ const slideActual = computed(() => slides[pasoActual.value])
 const esPasoRubro = computed(() => slideActual.value?.id === 'rubro')
 const esUltimoPaso = computed(() => pasoActual.value === slides.length - 1)
 
+const animarVisual = () => {
+  nextTick(() => {
+    if (floatTween) {
+      floatTween.kill()
+      floatTween = null
+    }
+    if (!visualRef.value) return
+    gsap.fromTo(
+      visualRef.value,
+      { scale: 0.94, opacity: 0, y: 10 },
+      { scale: 1, opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }
+    )
+    floatTween = gsap.to(visualRef.value, {
+      y: -5,
+      duration: 2.2,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+      delay: 0.45
+    })
+  })
+}
+
+watch(pasoActual, animarVisual)
 onMounted(() => {
   preloadAllModels()
+  animarVisual()
+})
+onBeforeUnmount(() => {
+  if (floatTween) floatTween.kill()
 })
 
 const guardarYIrA = (routeName) => {
@@ -135,19 +166,11 @@ const siguiente = () => {
           class="absolute top-12 left-1/2 -translate-x-1/2 w-48 h-24 bg-brand-accent/25 rounded-full blur-3xl animate-pulse pointer-events-none"
         ></div>
 
-        <!-- Render 3D interactivo .glb (precargado con skeleton inicial, sin barra de carga) + mascota compañera -->
-        <div v-if="!esPasoRubro" class="relative mx-auto w-44 h-44 sm:w-48 sm:h-48 z-10">
-          <div
-            v-if="!modelsReady"
-            class="w-full h-full rounded-3xl bg-zinc-800 border border-zinc-700/70 animate-pulse flex flex-col items-center justify-center gap-3 p-4 shadow-xl"
-          >
-            <div class="w-16 h-16 rounded-2xl bg-zinc-700"></div>
-            <div class="w-24 h-2.5 rounded-full bg-zinc-700"></div>
-          </div>
-          <div v-else class="w-full h-full rounded-3xl bg-brand-surface p-1.5 shadow-xl border border-zinc-700/70 overflow-hidden">
+        <!-- Render 3D interactivo .glb (precargado detrás del skeleton inicial, sin barra de carga) + mascota compañera -->
+        <div v-if="!esPasoRubro" ref="visualRef" class="relative mx-auto w-44 h-44 sm:w-48 sm:h-48 z-10">
+          <div class="w-full h-full rounded-3xl bg-brand-surface p-1.5 shadow-xl border border-zinc-700/70 overflow-hidden">
             <Model3DViewer
               :src="slideActual.modelo"
-              :poster="slideActual.imagen"
               :alt="slideActual.titulo"
               camera-orbit="90deg 75deg 105%"
               auto-rotate
@@ -266,7 +289,7 @@ const siguiente = () => {
         @click="guardarYIrA('login')"
         class="w-full py-3 bg-zinc-200 hover:bg-zinc-300 text-zinc-800 border border-zinc-300 rounded-2xl text-xs font-bold transition cursor-pointer"
       >
-        Ya tengo cuenta
+        Ya tengo cuenta · Iniciar sesión
       </button>
     </div>
   </div>

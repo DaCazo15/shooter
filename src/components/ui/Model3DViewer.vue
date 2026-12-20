@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useModelPreloader } from '../../composables/useModelPreloader'
 
 const props = defineProps({
@@ -12,8 +12,18 @@ const props = defineProps({
 })
 
 const { modelsReady, preloadAllModels, getPreloadedModelSrc } = useModelPreloader()
+const hasLoadedOnce = ref(false)
 
 const resolvedSrc = computed(() => getPreloadedModelSrc(props.src))
+const mostrarSkeleton = computed(() => !modelsReady.value || !hasLoadedOnce.value)
+
+const handleModelLoad = (event) => {
+  const viewer = event?.target
+  if (props.animated && viewer && typeof viewer.currentTime === 'number') {
+    viewer.currentTime = 0.35
+  }
+  hasLoadedOnce.value = true
+}
 
 onMounted(() => {
   preloadAllModels()
@@ -22,10 +32,10 @@ onMounted(() => {
 
 <template>
   <div class="w-full h-full relative bg-brand-surface overflow-hidden">
-    <!-- Skeleton mientras se precargan todos los modelos por única vez -->
+    <!-- Skeleton visible hasta que el .glb termine de precargar y decodificarse en su pose inicial -->
     <div
-      v-if="!modelsReady"
-      class="w-full h-full flex flex-col items-center justify-center gap-2.5 bg-zinc-800/80 animate-pulse p-4"
+      v-if="mostrarSkeleton"
+      class="absolute inset-0 z-10 w-full h-full flex flex-col items-center justify-center gap-2.5 bg-zinc-800 animate-pulse p-4"
       aria-label="Cargando escena 3D"
     >
       <div class="w-16 h-16 rounded-2xl bg-zinc-700/80"></div>
@@ -33,9 +43,8 @@ onMounted(() => {
     </div>
 
     <model-viewer
-      v-else
+      v-if="modelsReady"
       :src="resolvedSrc"
-      :poster="poster || undefined"
       :alt="alt"
       :camera-orbit="cameraOrbit"
       :autoplay="animated ? '' : undefined"
@@ -47,8 +56,11 @@ onMounted(() => {
       interaction-prompt="none"
       shadow-intensity="0"
       exposure="1.05"
-      class="wanter-model-viewer w-full h-full block bg-brand-surface"
-      style="--poster-color: #F9F9F6;"
+      class="wanter-model-viewer w-full h-full block bg-brand-surface transition-opacity duration-300"
+      :class="hasLoadedOnce ? 'opacity-100' : 'opacity-0'"
+      style="--poster-color: transparent;"
+      @load="handleModelLoad"
+      @error="hasLoadedOnce = true"
     >
       <!-- Ocultar barra de carga nativa de model-viewer -->
       <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -->
