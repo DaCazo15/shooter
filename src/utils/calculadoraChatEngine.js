@@ -116,7 +116,7 @@ export function getPromptForStep(step, { productType = 'unico', draft = {}, symb
   switch (step) {
     case 'tipo':
       return {
-        text: '¡Hola! Soy Wanter 👋 ¿Qué tipo de producto vamos a calcular hoy? Así adapto las preguntas a tu negocio:',
+        text: '¡Hola! Soy Wanter 👋 ¿Qué tipo de producto vamos a calcular?',
         chips: PRODUCT_TYPES.map((t) => ({
           label: t.corto,
           value: t.id,
