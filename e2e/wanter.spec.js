@@ -98,9 +98,10 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await page.getByRole('button', { name: /Contabilidad & Reportes/i }).click()
     await expect(page.getByRole('button', { name: /Balance Mensual/i })).toBeVisible()
 
-    // Agenda: calendario compacto + grabadora de reunión -> minuta en To-Do + botón PDF
+    // Agenda: calendario compacto + tab To-Do -> grabadora de reunión -> minuta + botón PDF
     await page.goto('/dashboard/agenda')
     await expect(page.getByRole('heading', { name: /Agenda, Tablero & Documentos/i })).toBeVisible()
+    await page.getByRole('button', { name: /To-Do/i }).click()
     await page.getByTestId('agenda-record-btn').click()
     await page.getByTestId('recorder-transcript-input').fill('Cotizar 10 cajas mañana a las 3 pm. Comprar cinta satinada.')
     await page.getByTestId('recorder-stop-btn').click()

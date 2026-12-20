@@ -9,6 +9,7 @@ const props = defineProps({
 
 const emit = defineEmits([
   'quick-add',
+  'new-task',
   'record-meeting',
   'download-minute-pdf',
   'edit-task',
@@ -22,10 +23,13 @@ const emit = defineEmits([
 const todayIso = new Date().toISOString().slice(0, 10)
 
 const quickTitle = ref('')
+const busqueda = ref('')
 const filtroEstado = ref('todas')
+const filtroPrioridad = ref('todas')
 const filtroEtiqueta = ref('todas')
 const draggingTaskId = ref('')
 const dragOverCol = ref('')
+const boardRef = ref(null)
 
 const submitQuick = () => {
   const titulo = quickTitle.value.trim()
@@ -35,16 +39,39 @@ const submitQuick = () => {
 }
 
 const tareasFiltradas = computed(() => {
+  const q = busqueda.value.trim().toLowerCase()
   return props.tareas.filter(t => {
     if (!props.modoTablero && filtroEstado.value !== 'todas' && t.estado !== filtroEstado.value) {
+      return false
+    }
+    if (filtroPrioridad.value !== 'todas' && t.prioridad !== filtroPrioridad.value) {
       return false
     }
     if (filtroEtiqueta.value !== 'todas' && t.etiqueta !== filtroEtiqueta.value) {
       return false
     }
+    if (q) {
+      const txt = `${t.titulo || ''} ${t.descripcion || ''}`.toLowerCase()
+      if (!txt.includes(q)) return false
+    }
     return true
   })
 })
+
+const irColumnaTablero = (colIdx) => {
+  const el = boardRef.value
+  if (!el) return
+  const child = el.children[colIdx]
+  if (child && typeof child.scrollIntoView === 'function') {
+    child.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+  }
+}
+
+const moverEstado = (tarea, dir) => {
+  const idx = AGENDA_ESTADOS.findIndex(e => e.id === tarea.estado)
+  const next = AGENDA_ESTADOS[idx + dir]
+  if (next) emit('change-status', tarea.id, next.id)
+}
 
 const onDragStart = (tareaId, event) => {
   draggingTaskId.value = tareaId
@@ -119,6 +146,7 @@ const etiquetaMeta = (id) =>
       />
       <button
         type="button"
+        data-testid="agenda-record-btn"
         @click="$emit('record-meeting')"
         class="px-2.5 py-2 rounded-xl bg-brand-primary-soft hover:bg-brand-primary text-brand-primary hover:text-white text-xs font-bold transition flex items-center gap-1 shrink-0 cursor-pointer"
         title="Grabar reunión (máx. 5 min) y sacar minuta"
@@ -134,53 +162,116 @@ const etiquetaMeta = (id) =>
       </button>
     </form>
 
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div v-if="!modoTablero" class="flex flex-wrap gap-1.5">
+    <!-- Filtros limpios (búsqueda + prioridad + etiquetas en chips sin select) -->
+    <div class="bg-white rounded-2xl border border-brand-border p-3 space-y-2.5 shadow-xs">
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <i class="bi bi-search text-xs text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input
+            v-model="busqueda"
+            type="text"
+            placeholder="Buscar tarea..."
+            class="w-full pl-8 pr-3 py-1.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-primary"
+          />
+        </div>
         <button
+          v-if="modoTablero"
           type="button"
-          @click="filtroEstado = 'todas'"
-          class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer"
-          :class="filtroEstado === 'todas' ? 'bg-brand-ink text-white' : 'bg-white border border-brand-border text-gray-600'"
+          @click="$emit('new-task')"
+          class="px-3 py-1.5 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold transition flex items-center gap-1 shrink-0 cursor-pointer"
         >
-          Todas ({{ tareas.length }})
-        </button>
-        <button
-          v-for="est in AGENDA_ESTADOS"
-          :key="est.id"
-          type="button"
-          @click="filtroEstado = est.id"
-          class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer"
-          :class="filtroEstado === est.id ? 'bg-brand-primary text-white' : 'bg-white border border-brand-border text-gray-600'"
-        >
-          {{ est.label }}
+          <i class="bi bi-plus-lg"></i>
+          <span>Tarea</span>
         </button>
       </div>
 
-      <p v-else class="text-[11px] font-bold text-gray-500">
-        <i class="bi bi-arrows-move text-brand-primary mr-1"></i>Arrastra las tarjetas entre columnas para moverlas de estado
-      </p>
+      <!-- Chips de estado (en To-Do) o acceso rápido de columnas (en Tablero) + Prioridad -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <template v-if="!modoTablero">
+          <button
+            type="button"
+            @click="filtroEstado = 'todas'"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 cursor-pointer"
+            :class="filtroEstado === 'todas' ? 'bg-brand-ink text-white' : 'bg-brand-surface text-gray-600'"
+          >
+            Todas ({{ tareas.length }})
+          </button>
+          <button
+            v-for="est in AGENDA_ESTADOS"
+            :key="est.id"
+            type="button"
+            @click="filtroEstado = est.id"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 cursor-pointer"
+            :class="filtroEstado === est.id ? 'bg-brand-primary text-white' : 'bg-brand-surface text-gray-600'"
+          >
+            {{ est.label }}
+          </button>
+        </template>
 
-      <select
-        v-model="filtroEtiqueta"
-        aria-label="Filtrar por etiqueta"
-        class="px-3 py-1.5 rounded-xl bg-white border border-brand-border text-xs font-bold text-brand-ink focus:outline-none"
-      >
-        <option value="todas">Todas las etiquetas</option>
-        <option v-for="et in AGENDA_ETIQUETAS" :key="et.id" :value="et.id">
-          {{ et.label }}
-        </option>
-      </select>
+        <template v-else>
+          <button
+            v-for="(col, colIdx) in AGENDA_ESTADOS"
+            :key="`jump_${col.id}`"
+            type="button"
+            @click="irColumnaTablero(colIdx)"
+            class="md:hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-brand-surface border border-brand-border text-brand-ink shrink-0 cursor-pointer"
+          >
+            {{ col.label }} ({{ tareasFiltradas.filter(t => t.estado === col.id).length }})
+          </button>
+        </template>
+
+        <span class="text-gray-300 text-xs px-0.5">|</span>
+
+        <button
+          v-for="prio in [{ id: 'todas', label: 'Prioridad: Todas' }, ...AGENDA_PRIORIDADES]"
+          :key="`prio_${prio.id}`"
+          type="button"
+          @click="filtroPrioridad = prio.id"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 cursor-pointer"
+          :class="filtroPrioridad === prio.id ? 'bg-brand-ink text-white' : 'bg-brand-surface text-gray-600'"
+        >
+          {{ prio.label }}
+        </button>
+      </div>
+
+      <!-- Chips horizontales de etiquetas -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <button
+          type="button"
+          @click="filtroEtiqueta = 'todas'"
+          class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 cursor-pointer"
+          :class="filtroEtiqueta === 'todas' ? 'bg-brand-primary text-white' : 'bg-brand-surface text-gray-500'"
+        >
+          Todas las etiquetas
+        </button>
+        <button
+          v-for="et in AGENDA_ETIQUETAS"
+          :key="et.id"
+          type="button"
+          @click="filtroEtiqueta = et.id"
+          class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition flex items-center gap-1 shrink-0 cursor-pointer"
+          :class="filtroEtiqueta === et.id ? 'bg-brand-primary text-white' : 'bg-brand-surface text-gray-600'"
+        >
+          <i :class="['bi', et.icon]"></i>
+          <span>{{ et.label }}</span>
+        </button>
+      </div>
     </div>
 
-    <!-- Tablero Kanban con Drag-and-Drop y Checklists múltiples -->
-    <div v-if="modoTablero" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <!-- Tablero Kanban Horizontal tipo Trello en móvil + grilla 3 cols en escritorio -->
+    <div
+      v-if="modoTablero"
+      ref="boardRef"
+      data-testid="agenda-kanban-board"
+      class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 md:grid md:grid-cols-3 md:overflow-visible"
+    >
       <div
-        v-for="col in AGENDA_ESTADOS"
+        v-for="(col, colIdx) in AGENDA_ESTADOS"
         :key="col.id"
         @dragover.prevent="dragOverCol = col.id"
         @dragleave="dragOverCol = ''"
         @drop="onDropColumn(col.id, $event)"
-        class="bg-white rounded-3xl border p-4 flex flex-col gap-3 min-h-64 transition"
+        class="min-w-[82vw] sm:min-w-[300px] md:min-w-0 snap-center shrink-0 bg-white rounded-2xl border p-3.5 flex flex-col gap-2.5 min-h-64 transition"
         :class="dragOverCol === col.id ? 'border-brand-primary ring-2 ring-brand-primary/25 bg-brand-primary-soft/20' : 'border-brand-border'"
       >
         <div class="flex items-center justify-between">
@@ -248,15 +339,26 @@ const etiquetaMeta = (id) =>
             </div>
 
             <div class="flex items-center justify-between gap-1 pt-2 border-t border-brand-border/60">
-              <select
-                :value="tarea.estado"
-                @change="$emit('change-status', tarea.id, $event.target.value)"
-                class="text-[10px] font-bold bg-white border border-brand-border rounded-lg px-2 py-1"
-              >
-                <option v-for="opt in AGENDA_ESTADOS" :key="opt.id" :value="opt.id">
-                  {{ opt.label }}
-                </option>
-              </select>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  :disabled="colIdx === 0"
+                  @click="moverEstado(tarea, -1)"
+                  class="w-7 h-7 rounded-lg bg-white border border-brand-border text-xs text-gray-600 hover:text-brand-primary disabled:opacity-30 cursor-pointer flex items-center justify-center"
+                  title="Mover a columna anterior"
+                >
+                  <i class="bi bi-arrow-left"></i>
+                </button>
+                <button
+                  type="button"
+                  :disabled="colIdx === AGENDA_ESTADOS.length - 1"
+                  @click="moverEstado(tarea, 1)"
+                  class="w-7 h-7 rounded-lg bg-white border border-brand-border text-xs text-gray-600 hover:text-brand-primary disabled:opacity-30 cursor-pointer flex items-center justify-center"
+                  title="Mover a siguiente columna"
+                >
+                  <i class="bi bi-arrow-right"></i>
+                </button>
+              </div>
               <div class="flex items-center gap-2">
                 <button
                   type="button"

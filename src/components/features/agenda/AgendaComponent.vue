@@ -171,41 +171,11 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="space-y-3 sm:space-y-5">
-    <!-- Header compacto en una sola fila -->
-    <div class="flex items-center justify-between gap-2 bg-white px-4 py-3 sm:px-5 sm:py-4 rounded-2xl border border-brand-border shadow-xs">
-      <div class="min-w-0">
-        <h1 class="text-base sm:text-xl font-bold font-serif-title text-brand-ink truncate">
-          Agenda, Tablero &amp; Documentos
-        </h1>
-        <p class="hidden sm:block text-xs text-gray-500 mt-0.5 truncate">
-          Calendario cuadrado, To-Do agrupado, Kanban y minutas de reuniones con IA
-        </p>
-      </div>
-
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button
-          type="button"
-          data-testid="agenda-record-btn"
-          @click="abrirGrabadora"
-          class="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-brand-primary-soft hover:bg-brand-primary text-brand-primary hover:text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-          title="Grabar reunión (máx. 5 min) y generar minuta"
-          aria-label="Grabar reunión"
-        >
-          <i class="bi bi-mic-fill"></i>
-          <span class="hidden sm:inline">Reunión</span>
-        </button>
-
-        <button
-          type="button"
-          aria-label="Nueva tarea"
-          @click="abrirNueva(vistaActiva === 'calendario' ? selectedDate : '')"
-          class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer"
-        >
-          <i class="bi bi-plus-lg"></i>
-          <span class="sm:hidden">Tarea</span>
-          <span class="hidden sm:inline">Nueva tarea</span>
-        </button>
-      </div>
+    <!-- Header limpio solo con el título -->
+    <div class="bg-white px-4 py-3 sm:px-5 sm:py-4 rounded-2xl border border-brand-border shadow-xs">
+      <h1 class="text-base sm:text-xl font-bold font-serif-title text-brand-ink truncate">
+        Agenda, Tablero &amp; Documentos
+      </h1>
     </div>
 
     <!-- 4 KPIs horizontales en 1 sola fila -->
@@ -297,6 +267,7 @@ onBeforeUnmount(() => {
       :tareas="tareas"
       :modo-tablero="vistaActiva === 'tablero'"
       @quick-add="handleQuickAdd"
+      @new-task="abrirNueva('')"
       @record-meeting="abrirGrabadora"
       @download-minute-pdf="handleDownloadMinutePdf"
       @edit-task="abrirEditar"
