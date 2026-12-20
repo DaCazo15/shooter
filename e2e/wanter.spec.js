@@ -79,9 +79,13 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await page.getByRole('button', { name: /Guardar Pedido/i }).click()
     await expect(page.getByText('Cliente E2E')).toBeVisible()
 
-    // Inventario: crear material
+    // Inventario: verificar título dinámico y crear material
     await page.goto('/dashboard/inventario')
-    await expect(page.getByRole('heading', { name: /Inventario & Proveedores/i })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: /Inventario/i })).toBeVisible()
+    await page.getByRole('button', { name: /Proveedores/i }).click()
+    await expect(page.getByRole('heading', { level: 1, name: /Proveedores/i })).toBeVisible()
+    await page.getByRole('button', { name: /Inventario/i }).click()
+    await expect(page.getByRole('heading', { level: 1, name: /Inventario/i })).toBeVisible()
     await page.getByRole('button', { name: /Insumo/i }).first().click()
     await page.getByPlaceholder('Resina Epóxica, Cinta Rosa').fill('Cinta Satinada E2E')
     await page.getByRole('button', { name: /Guardar en Inventario/i }).click()

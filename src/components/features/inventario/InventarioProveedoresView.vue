@@ -31,25 +31,16 @@ const proveedoresFiltrados = computed(() => {
 </script>
 
 <template>
-  <div class="space-y-5">
-    <!-- Barra de Búsqueda y Acción -->
-    <div class="bg-white p-4 rounded-2xl border border-brand-border shadow-xs flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
-      <div class="relative flex-1 max-w-md">
-        <i class="bi bi-search absolute left-3.5 top-2.5 text-gray-400 text-xs"></i>
-        <input
-          v-model="busqueda"
-          type="text"
-          placeholder="Buscar proveedor por nombre, teléfono, mercancía..."
-          class="w-full pl-9 pr-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none"
-        />
-      </div>
-
-      <button
-        @click="emit('crear')"
-        class="px-4 py-2 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 shrink-0 self-end sm:self-auto"
-      >
-        <i class="bi bi-plus-lg"></i> Registrar Proveedor
-      </button>
+  <div class="space-y-3.5">
+    <!-- Barra de Búsqueda compacta -->
+    <div class="relative">
+      <i class="bi bi-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+      <input
+        v-model="busqueda"
+        type="text"
+        placeholder="Buscar proveedor por nombre, teléfono, mercancía..."
+        class="w-full pl-8 pr-3 py-2 text-xs bg-white border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none"
+      />
     </div>
 
     <!-- Estado Cargando -->
@@ -100,7 +91,7 @@ const proveedoresFiltrados = computed(() => {
               :href="generarLinkWhatsApp(prov.telefono, prov.nombre)"
               target="_blank"
               rel="noopener noreferrer"
-              class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold rounded-full flex items-center gap-1.5 transition shadow-sm"
+              class="px-3 py-1.5 bg-brand-primary hover:bg-brand-primary-hover text-white text-[11px] font-bold rounded-xl flex items-center gap-1.5 transition shadow-xs"
             >
               <i class="bi bi-whatsapp"></i> Chat
             </a>

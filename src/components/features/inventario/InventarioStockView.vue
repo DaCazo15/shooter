@@ -47,7 +47,7 @@ const hayFiltrosActivos = computed(() => Boolean(busqueda.value) || categoriaFil
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="space-y-3.5">
     <InventarioStockKPIs
       :total-materiales="totalMateriales"
       :total-valor-stock="totalValorStock"
@@ -58,7 +58,6 @@ const hayFiltrosActivos = computed(() => Boolean(busqueda.value) || categoriaFil
       v-model:busqueda="busqueda"
       v-model:categoria-filtro="categoriaFiltro"
       :categorias="categorias"
-      @crear="emit('crear')"
     />
 
     <InventarioStockTable

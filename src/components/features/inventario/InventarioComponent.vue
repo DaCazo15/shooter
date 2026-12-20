@@ -86,52 +86,51 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <!-- Header Principal & Alternador de Pestañas -->
-    <div class="bg-white p-6 rounded-2xl border border-brand-border shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-      <div>
-        <h1 class="text-2xl font-bold font-serif-title text-brand-ink">Inventario & Proveedores</h1>
-        <p class="text-xs text-gray-500 mt-1">Control de stock de materiales, insumos y directorio de proveedores</p>
-      </div>
+  <div class="space-y-4">
+    <!-- Cabecera dinámica según pestaña + CTA principal -->
+    <div class="flex items-center justify-between gap-3">
+      <h1 class="text-xl sm:text-2xl font-extrabold text-brand-ink flex items-center gap-2">
+        <span class="w-9 h-9 rounded-xl bg-brand-surface-alt text-brand-primary flex items-center justify-center text-base shrink-0" aria-hidden="true">
+          <i class="bi" :class="pestañaActiva === 'inventario' ? 'bi-box-seam' : 'bi-truck'"></i>
+        </span>
+        <span>{{ pestañaActiva === 'inventario' ? 'Inventario' : 'Proveedores' }}</span>
+      </h1>
 
-      <!-- Selector de Pestañas / Tabs -->
-      <div class="inline-flex p-1 bg-brand-surface border border-brand-border rounded-xl self-stretch md:self-auto">
-        <button
-          type="button"
-          @click="pestañaActiva = 'inventario'"
-          class="flex-1 md:flex-initial px-4 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2"
-          :class="pestañaActiva === 'inventario'
-            ? 'bg-white text-brand-primary shadow-xs border border-brand-border'
-            : 'text-gray-500 hover:text-brand-ink'"
-        >
-          <i class="bi bi-box-seam"></i>
-          <span>Inventario</span>
-          <span
-            class="px-1.5 py-0.5 rounded-full text-[10px]"
-            :class="pestañaActiva === 'inventario' ? 'bg-brand-surface-alt text-brand-primary' : 'bg-gray-200 text-gray-600'"
-          >
-            {{ materiales.length }}
-          </span>
-        </button>
+      <button
+        type="button"
+        @click="pestañaActiva === 'inventario' ? abrirModalCrearMaterial() : abrirModalCrearProveedor()"
+        class="px-4 py-2.5 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 shrink-0 cursor-pointer"
+      >
+        <i class="bi bi-plus-lg"></i>
+        <span>{{ pestañaActiva === 'inventario' ? 'Insumo' : 'Proveedor' }}</span>
+      </button>
+    </div>
 
-        <button
-          type="button"
-          @click="pestañaActiva = 'proveedores'"
-          class="flex-1 md:flex-initial px-4 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2"
-          :class="pestañaActiva === 'proveedores'
-            ? 'bg-white text-brand-primary shadow-xs border border-brand-border'
-            : 'text-gray-500 hover:text-brand-ink'"
-        >
-          <i class="bi bi-truck"></i>
-          <span>Proveedores</span>
-          <span
-            class="px-1.5 py-0.5 rounded-full text-[10px]"
-            :class="pestañaActiva === 'proveedores' ? 'bg-brand-surface-alt text-brand-primary' : 'bg-gray-200 text-gray-600'"
-          >
-            {{ proveedores.length }}
-          </span>
-        </button>
-      </div>
+    <!-- Selector compacto de sub-sección -->
+    <div class="grid grid-cols-2 gap-1 p-1 bg-white border border-brand-border rounded-2xl">
+      <button
+        type="button"
+        @click="pestañaActiva = 'inventario'"
+        class="py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+        :class="pestañaActiva === 'inventario'
+          ? 'bg-brand-primary text-white shadow-xs'
+          : 'text-gray-500 hover:text-brand-ink'"
+      >
+        <i class="bi bi-box-seam"></i>
+        <span>Inventario</span>
+      </button>
+
+      <button
+        type="button"
+        @click="pestañaActiva = 'proveedores'"
+        class="py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+        :class="pestañaActiva === 'proveedores'
+          ? 'bg-brand-primary text-white shadow-xs'
+          : 'text-gray-500 hover:text-brand-ink'"
+      >
+        <i class="bi bi-truck"></i>
+        <span>Proveedores</span>
+      </button>
     </div>
 
     <!-- Vista de Stock / Materiales -->

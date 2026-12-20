@@ -16,43 +16,29 @@ defineProps({
 </script>
 
 <template>
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div class="bg-white p-4 rounded-2xl border border-brand-border shadow-xs flex items-center gap-3">
-      <div class="w-11 h-11 rounded-xl bg-brand-surface-alt text-brand-primary flex items-center justify-center text-xl shrink-0">
-        <i class="bi bi-boxes"></i>
-      </div>
-      <div>
-        <p class="text-[11px] text-gray-400 font-bold uppercase tracking-wider">Insumos Registrados</p>
-        <p class="text-xl font-bold text-brand-ink">{{ totalMateriales }}</p>
-      </div>
+  <div class="grid grid-cols-3 gap-2 sm:gap-3">
+    <div class="bg-white px-3 py-2.5 sm:p-3.5 rounded-2xl border border-brand-border shadow-xs">
+      <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider truncate">Insumos</p>
+      <p class="text-base sm:text-xl font-extrabold text-brand-ink tabular-nums mt-0.5">
+        {{ totalMateriales }}
+      </p>
     </div>
 
-    <div class="bg-white p-4 rounded-2xl border border-brand-border shadow-xs flex items-center gap-3">
-      <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
-        <i class="bi bi-cash-stack"></i>
-      </div>
-      <div>
-        <p class="text-[11px] text-gray-400 font-bold uppercase tracking-wider">Valor Estimado en Stock</p>
-        <p class="text-xl font-bold text-emerald-700">${{ totalValorStock.toFixed(2) }}</p>
-      </div>
+    <div class="bg-white px-3 py-2.5 sm:p-3.5 rounded-2xl border border-brand-border shadow-xs">
+      <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider truncate">En Stock</p>
+      <p class="text-base sm:text-xl font-extrabold text-emerald-700 tabular-nums mt-0.5 truncate">
+        ${{ totalValorStock.toFixed(2) }}
+      </p>
     </div>
 
-    <div class="bg-white p-4 rounded-2xl border border-brand-border shadow-xs flex items-center gap-3">
-      <div
-        class="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0"
-        :class="materialesStockBajo > 0 ? 'bg-amber-50 text-amber-600' : 'bg-gray-100 text-gray-400'"
+    <div class="bg-white px-3 py-2.5 sm:p-3.5 rounded-2xl border border-brand-border shadow-xs">
+      <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider truncate">Stock Bajo</p>
+      <p
+        class="text-base sm:text-xl font-extrabold tabular-nums mt-0.5"
+        :class="materialesStockBajo > 0 ? 'text-amber-600' : 'text-gray-600'"
       >
-        <i class="bi bi-exclamation-triangle"></i>
-      </div>
-      <div>
-        <p class="text-[11px] text-gray-400 font-bold uppercase tracking-wider">Stock Bajo</p>
-        <p
-          class="text-xl font-bold"
-          :class="materialesStockBajo > 0 ? 'text-amber-600' : 'text-gray-600'"
-        >
-          {{ materialesStockBajo }}
-        </p>
-      </div>
+        {{ materialesStockBajo }}
+      </p>
     </div>
   </div>
 </template>
