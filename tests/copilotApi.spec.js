@@ -187,4 +187,50 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
     expect(prompt).toContain('Wanter Craft')
     expect(prompt).toContain('totalInsumos')
   })
+
+  it('soporta mode=audit_calculator y devuelve JSON auditado estructurado', async () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = 'cf_acct_123'
+    process.env.CLOUDFLARE_API_TOKEN = 'cfut_secret_test'
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: 'user-123' })
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          model: '@cf/meta/llama-3.1-8b-instruct-fast',
+          choices: [{
+            message: {
+              role: 'assistant',
+              content: '{"valid":true,"feedback":"","parsedData":{"action":"add_item","item":{"nombre":"Harina de trigo","tipo":"paquete","precioPaquete":4,"unidadesPaquete":1000,"cantidadUso":500}}}'
+            }
+          }]
+        })
+      })
+
+    vi.stubGlobal('fetch', fetchMock)
+
+    const req = new Request('https://wanter.vercel.app/api/copilot', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-jwt'
+      },
+      body: JSON.stringify({
+        mode: 'audit_calculator',
+        messages: [{ role: 'user', content: 'medio kilo de harina de una bolsa de 1kg que costo 4' }],
+        context: { step: 'insumo', productType: 'reposteria', currencySymbol: '$' }
+      })
+    })
+
+    const res = await POST(req)
+    const json = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(json.audit?.valid).toBe(true)
+    expect(json.audit?.parsedData?.item?.nombre).toBe('Harina de trigo')
+  })
 })

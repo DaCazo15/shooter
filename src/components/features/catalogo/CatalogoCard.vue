@@ -12,7 +12,7 @@ defineProps({
   }
 })
 
-const emit = defineEmits(['editar', 'eliminar'])
+const emit = defineEmits(['editar', 'eliminar', 'ver-calculo', 'duplicar-calculo'])
 const authStore = useAuthStore()
 
 const margen = (item) => {
@@ -90,22 +90,47 @@ const margen = (item) => {
         </div>
 
         <!-- Botones de Acción -->
-        <div class="flex items-center justify-end gap-1.5 pt-2">
-          <button
-            @click="emit('editar', item)"
-            class="px-3 py-1.5 bg-brand-surface hover:bg-brand-surface-alt text-gray-700 hover:text-brand-primary text-xs font-bold rounded-lg border border-brand-border transition flex items-center gap-1"
-            title="Editar producto"
-          >
-            <i class="bi bi-pencil-square"></i>
-            <span>Editar</span>
-          </button>
-          <button
-            @click="emit('eliminar', item.id)"
-            class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
-            title="Eliminar producto"
-          >
-            <i class="bi bi-trash"></i>
-          </button>
+        <div class="flex items-center justify-between gap-1.5 pt-2">
+          <div v-if="item.calculo_chat" class="flex items-center gap-1">
+            <button
+              type="button"
+              @click="emit('ver-calculo', item)"
+              class="px-2.5 py-1.5 bg-brand-primary-soft hover:bg-brand-primary text-brand-primary hover:text-white text-[11px] font-bold rounded-lg transition flex items-center gap-1 cursor-pointer"
+              title="Reabrir chat de cálculo para recalcular o actualizar precio"
+            >
+              <i class="bi bi-chat-dots-fill"></i>
+              <span>Cálculo</span>
+            </button>
+            <button
+              type="button"
+              @click="emit('duplicar-calculo', item)"
+              class="p-1.5 text-gray-500 hover:text-brand-primary hover:bg-brand-surface-alt rounded-lg transition cursor-pointer"
+              title="Duplicar cálculo como nuevo borrador"
+            >
+              <i class="bi bi-copy"></i>
+            </button>
+          </div>
+          <div v-else></div>
+
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              @click="emit('editar', item)"
+              class="px-3 py-1.5 bg-brand-surface hover:bg-brand-surface-alt text-gray-700 hover:text-brand-primary text-xs font-bold rounded-lg border border-brand-border transition flex items-center gap-1 cursor-pointer"
+              title="Editar producto"
+            >
+              <i class="bi bi-pencil-square"></i>
+              <span>Editar</span>
+            </button>
+            <button
+              type="button"
+              @click="emit('eliminar', item.id)"
+              class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
+              title="Eliminar producto"
+            >
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
         </div>
       </div>
     </div>

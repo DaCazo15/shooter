@@ -34,18 +34,32 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await page.getByRole('button', { name: /Crear mi cuenta/i }).click()
 
     await expect(page).toHaveURL(/\/dashboard\/calculadora/)
-    await expect(page.getByPlaceholder(/Arreglo de 6 Flores/i)).toHaveValue(/Blusa Lino/i)
 
-    // Navegar entre pasos de Calculadora conservando datos en localStorage
-    await page.getByPlaceholder(/Arreglo de 6 Flores/i).fill('Camisa Lino E2E')
-    await page.getByTestId('calc-next-btn').click()
-    await expect(page.getByText(/Materiales e Insumos/i)).toBeVisible()
-    await page.getByTestId('calc-next-btn').click()
-    await expect(page.getByText(/Mano de Obra, Tiempo & Empaques/i)).toBeVisible()
-    await page.getByTestId('calc-next-btn').click()
-    await expect(page.getByText(/Resumen y Acciones/i)).toBeVisible()
-    await page.getByTestId('calc-step-tab-0').click()
-    await expect(page.getByPlaceholder(/Arreglo de 6 Flores/i)).toHaveValue('Camisa Lino E2E')
+    // Flujo conversacional de Calculadora: + -> chat completo -> edición de turno -> catálogo habilitado -> volver al feed
+    await page.getByTestId('calc-new-chat-btn').click()
+    await expect(page.getByTestId('calc-add-catalog-btn')).toBeDisabled()
+
+    await page.getByRole('button', { name: 'Producto único' }).click()
+    await page.getByTestId('calc-chat-input').fill('Camisa Lino E2E')
+    await page.getByTestId('calc-chat-send-btn').click()
+    await page.getByRole('button', { name: '1 unidad' }).click()
+    await page.getByTestId('calc-chat-input').fill('10')
+    await page.getByTestId('calc-chat-send-btn').click()
+    await page.getByRole('button', { name: /Sin extras/i }).click()
+    await page.getByRole('button', { name: /50% Ideal/i }).click()
+
+    await expect(page.getByTestId('calc-add-catalog-btn')).toBeEnabled()
+    await expect(page.getByTestId('calc-whatsapp-btn')).toBeVisible()
+
+    // Editar margen (turno 5) a 100% y verificar recalculo en KPI
+    await page.getByTestId('calc-edit-turn-5').click()
+    await page.locator('input[type="text"]').first().fill('100%')
+    await page.getByRole('button', { name: 'Guardar' }).click()
+    await expect(page.getByText('$20.00').first()).toBeVisible()
+
+    await page.getByTestId('calc-back-btn').click()
+    await expect(page.getByTestId('calc-chat-feed')).toBeVisible()
+    await expect(page.getByText('Camisa Lino E2E')).toBeVisible()
 
     // CMD inicia bloqueado sin teléfono y cédula
     await page.goto('/dashboard/builder')

@@ -1,9 +1,12 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue'
-import { useCatalogo } from '../../../composables/useCatalogo'
+import { useRouter } from 'vue-router'
+import { useCatalogo, guardarChatCatalogoLocal } from '../../../composables/useCatalogo'
 import CatalogoStats from './CatalogoStats.vue'
 import CatalogoCard from './CatalogoCard.vue'
 import CatalogoModal from './CatalogoModal.vue'
+
+const router = useRouter()
 
 const {
   catalogo,
@@ -65,6 +68,18 @@ const handleEliminar = async (id) => {
       alert('No se pudo eliminar el producto del servidor: ' + (err.message || 'Error de conexión o permisos'))
     }
   }
+}
+
+const handleVerCalculo = (item) => {
+  if (!item?.calculo_chat) return
+  guardarChatCatalogoLocal(item.id, item.calculo_chat)
+  router.push({ name: 'dashboard-calculadora', query: { productoId: item.id } })
+}
+
+const handleDuplicarCalculo = (item) => {
+  if (!item?.calculo_chat) return
+  guardarChatCatalogoLocal(item.id, item.calculo_chat)
+  router.push({ name: 'dashboard-calculadora', query: { duplicarProductoId: item.id } })
 }
 
 const productosFiltrados = computed(() => {
@@ -162,6 +177,8 @@ const categorias = computed(() => {
         :index="index"
         @editar="abrirModalEditar"
         @eliminar="handleEliminar"
+        @ver-calculo="handleVerCalculo"
+        @duplicar-calculo="handleDuplicarCalculo"
       />
     </div>
 

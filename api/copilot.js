@@ -48,6 +48,27 @@ export function sanitizeMessages(rawMessages) {
     .slice(-MAX_HISTORY_MESSAGES)
 }
 
+export function buildCalculatorAuditPrompt(context = {}) {
+  const currency = String(context.currencySymbol || '$').slice(0, 6)
+  const step = String(context.step || '').slice(0, 40)
+  const productType = String(context.productType || 'unico').slice(0, 40)
+  const hint = String(context.expectedHint || '').slice(0, 300)
+
+  return [
+    'Eres el auditor JSON de la Calculadora de Costos de Wanter.',
+    'Tu única tarea es analizar la última respuesta del usuario según el paso actual del cálculo y devolver EXCLUSIVAMENTE un objeto JSON válido (sin markdown, sin ```json, sin texto extra).',
+    `Moneda del negocio: "${currency}". Tipo de producto: "${productType}". Paso actual: "${step}".`,
+    hint ? `Regla esperada: ${hint}` : '',
+    'Esquema obligatorio:',
+    '{"valid":boolean,"feedback":string,"parsedData":{"productType"?:string,"nombre"?:string,"cantidad"?:number,"costo"?:number,"esLote"?:boolean,"action"?:"finish_items"|"add_item","item"?:{"nombre":string,"tipo":"paquete"|"lote"|"unidad","precioPaquete"?:number,"unidadesPaquete"?:number,"cantidadUso"?:number,"costoFijoLote"?:number,"costoFijoUnidad"?:number},"horasTrabajo"?:number,"precioHora"?:number,"costoEmpaqueEnvio"?:number,"margen"?:number}}',
+    'Reglas estrictas:',
+    '- Si el usuario escribe algo incoherente, ofensivo, ambiguo o inválido (por ejemplo texto sin números cuando se espera un precio/margen, número negativo, o cantidad usada mayor a lo que trae el paquete), responde valid=false y da un feedback corto, amable y claro en español explicando qué dato falta.',
+    '- Si valid=true, incluye parsedData con los números limpios extraídos y feedback vacío.'
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
 export function buildSystemPrompt(context = {}) {
   const businessName = String(context.businessName || 'Mi Taller').slice(0, 80)
   const currency = String(context.currencySymbol || '$').slice(0, 6)
@@ -202,7 +223,11 @@ export async function POST(request) {
       )
     }
 
-    const systemPrompt = buildSystemPrompt(body?.context)
+    const requestMode = body?.mode === 'audit_calculator' ? 'audit_calculator' : 'chat'
+    const systemPrompt =
+      requestMode === 'audit_calculator'
+        ? buildCalculatorAuditPrompt(body?.context)
+        : buildSystemPrompt(body?.context)
     let result = null
 
     if (hasCloudflare) {
@@ -218,6 +243,19 @@ export async function POST(request) {
     if (!result && hasOllama) {
       mode = 'ollama_cloud'
       result = await invokeOllamaCloud(systemPrompt, messages)
+    }
+
+    if (requestMode === 'audit_calculator' && result?.reply) {
+      let audit = null
+      try {
+        const cleaned = result.reply.replace(/```json|```/gi, '').trim()
+        const match = cleaned.match(/\{[\s\S]*\}/)
+        if (match) audit = JSON.parse(match[0])
+      } catch {
+        audit = null
+      }
+      outcome = 'success'
+      return Response.json({ ...result, audit }, { status: 200, headers: corsHeaders })
     }
 
     outcome = 'success'

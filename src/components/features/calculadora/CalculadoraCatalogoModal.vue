@@ -4,6 +4,7 @@ import { ref, watch } from 'vue'
 const props = defineProps({
   mostrar: { type: Boolean, default: false },
   cargando: { type: Boolean, default: false },
+  esActualizacion: { type: Boolean, default: false },
   datosCalculo: {
     type: Object,
     default: () => ({})
@@ -42,11 +43,11 @@ watch(
         titulo: nuevo.titulo || 'Producto Especial',
         categoria: nuevo.categoria || 'Hogar & Decoración',
         descripcion: nuevo.descripcion || 'Producto elaborado con costos calculados en Wanter.',
-        imagen: '',
+        imagen: nuevo.imagen || '',
         precio: parseFloat((nuevo.precio || 0).toFixed(2)),
         costo: parseFloat((nuevo.costo || 0).toFixed(2)),
         stock: parseInt(nuevo.stock, 10) || 1,
-        destacado: true
+        destacado: nuevo.destacado !== undefined ? Boolean(nuevo.destacado) : true
       }
     }
   },
@@ -79,7 +80,7 @@ const handleSubmit = () => {
           </div>
           <div>
             <h2 class="text-sm sm:text-base md:text-lg font-bold text-brand-ink leading-tight">
-              Publicar en Catálogo
+              {{ esActualizacion ? 'Actualizar en Catálogo' : 'Publicar en Catálogo' }}
             </h2>
             <p class="text-[11px] sm:text-xs text-gray-500">Precios y costos vinculados automáticamente</p>
           </div>
@@ -184,7 +185,7 @@ const handleSubmit = () => {
           >
             <i v-if="cargando" class="bi bi-arrow-repeat animate-spin"></i>
             <i v-else class="bi bi-check-circle-fill"></i>
-            <span>{{ cargando ? 'Publicando...' : 'Publicar' }}</span>
+            <span>{{ cargando ? 'Guardando...' : esActualizacion ? 'Actualizar Precio' : 'Publicar' }}</span>
           </button>
         </div>
       </form>
