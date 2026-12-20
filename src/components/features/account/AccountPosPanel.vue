@@ -1,6 +1,5 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { Html5Qrcode } from 'html5-qrcode'
 import { useCatalogo } from '../../../composables/useCatalogo'
 import { useClientes } from '../../../composables/useClientes'
 import { useToast } from '../../../composables/useToast'
@@ -27,6 +26,7 @@ const cobrando = ref(false)
 const ticketReciente = ref(null)
 
 const scannerAbierto = ref(false)
+const scannerCargando = ref(false)
 const scannerError = ref('')
 let html5Scanner = null
 
@@ -96,8 +96,11 @@ const detenerScanner = async () => {
 const abrirScanner = async () => {
   scannerError.value = ''
   scannerAbierto.value = true
+  scannerCargando.value = true
   await nextTick()
   try {
+    const { Html5Qrcode } = await import('html5-qrcode')
+    if (!scannerAbierto.value) return
     html5Scanner = new Html5Qrcode('wanter-pos-scanner')
     await html5Scanner.start(
       { facingMode: 'environment' },
@@ -110,6 +113,8 @@ const abrirScanner = async () => {
     )
   } catch (err) {
     scannerError.value = err?.message || 'No se pudo iniciar la cámara para escanear.'
+  } finally {
+    scannerCargando.value = false
   }
 }
 
@@ -435,7 +440,16 @@ onBeforeUnmount(() => {
             <i class="bi bi-x-lg"></i>
           </button>
         </div>
-        <div id="wanter-pos-scanner" class="w-full rounded-2xl overflow-hidden bg-black min-h-56"></div>
+        <div class="relative w-full rounded-2xl overflow-hidden bg-black min-h-56">
+          <div
+            v-if="scannerCargando"
+            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 text-white/80 text-xs"
+          >
+            <i class="bi bi-arrow-repeat animate-spin text-xl"></i>
+            <span>Cargando escáner de cámara...</span>
+          </div>
+          <div id="wanter-pos-scanner" class="w-full min-h-56"></div>
+        </div>
         <p v-if="scannerError" class="text-xs text-rose-600 font-semibold">{{ scannerError }}</p>
       </div>
     </div>

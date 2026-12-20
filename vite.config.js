@@ -12,5 +12,20 @@ export default defineConfig({
       }
     }),
     tailwindcss()
-  ]
+  ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-three', test: /[\\/]node_modules[\\/]three[\\/]/ },
+            { name: 'vendor-model-viewer', test: /[\\/]node_modules[\\/]@google[\\/]model-viewer[\\/]/ },
+            { name: 'vendor-scanner', test: /[\\/]node_modules[\\/]html5-qrcode[\\/]/ },
+            { name: 'vendor-xlsx', test: /[\\/]node_modules[\\/]xlsx[\\/]/ },
+            { name: 'vendor-pdf', test: /[\\/]node_modules[\\/]jspdf[\\/]/ }
+          ]
+        }
+      }
+    }
+  }
 })
