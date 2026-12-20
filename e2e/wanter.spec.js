@@ -146,16 +146,20 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await page.getByTestId('cmd-gate-submit').click()
 
     await expect(page.getByRole('heading', { name: /Constructor de Sitio Web/i })).toBeVisible()
+    await page.getByTestId('cmd-left-btn').click()
+    await expect(page.getByTestId('cmd-left-sidebar')).toBeVisible()
+    await page.getByPlaceholder('Wanter Atelier').fill('Atelier E2E')
     await page.getByTestId('site-mode-ecommerce').click()
+    await page.getByRole('button', { name: /Ver Preview/i }).click()
     await expect(page.getByTestId('whatsapp-missing-alert')).toBeVisible()
 
-    // Configurar WhatsApp en Footer y publicar cambios
+    // Configurar WhatsApp en Footer (abre sidebar derecho) y publicar cambios
     await page.getByRole('button', { name: /Configurar WhatsApp/i }).click()
+    await expect(page.getByTestId('cmd-right-inspector')).toBeVisible()
     await page.getByPlaceholder('https://wa.me/...').fill('+584149998877')
-    await page.getByRole('button', { name: /Secciones de la Web/i }).click()
+    await page.getByRole('button', { name: /Listo · Ver en preview/i }).click()
     await expect(page.getByTestId('whatsapp-missing-alert')).toHaveCount(0)
 
-    await page.getByPlaceholder('Wanter Atelier').fill('Atelier E2E')
     await page.getByRole('button', { name: /Publicar Cambios/i }).click()
     await expect(page.getByText(/Configuración publicada/i)).toBeVisible()
 
@@ -209,7 +213,9 @@ test.describe('Flujos E2E completos de Wanter', () => {
 
     // Cambiar de vuelta a Landing Page y verificar que no aparece el carrito
     await page.goto('/dashboard/builder')
+    await page.getByTestId('cmd-left-btn').click()
     await page.getByTestId('site-mode-landing').click()
+    await page.getByRole('button', { name: /Ver Preview/i }).click()
     await page.getByRole('button', { name: /Publicar Cambios/i }).click()
 
     await page.goto('/web/wanter')
