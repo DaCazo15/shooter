@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
+import { TIPOS_BILLETERA } from '../../../composables/useCuentas'
 
 const props = defineProps({
   mostrar: Boolean,
@@ -13,6 +14,7 @@ const emit = defineEmits(['cerrar', 'guardar'])
 const form = ref({
   nombre: '',
   moneda: 'USD',
+  tipoCuenta: 'efectivo',
   saldoInicial: 0
 })
 
@@ -22,10 +24,11 @@ watch(() => props.cuentaEditar, (cuenta) => {
       id: cuenta.id,
       nombre: cuenta.nombre,
       moneda: cuenta.moneda,
+      tipoCuenta: cuenta.tipoCuenta || 'efectivo',
       saldoInicial: cuenta.saldoInicial || 0
     }
   } else {
-    form.value = { nombre: '', moneda: 'USD', saldoInicial: 0 }
+    form.value = { nombre: '', moneda: 'USD', tipoCuenta: 'efectivo', saldoInicial: 0 }
   }
 }, { immediate: true })
 
@@ -68,6 +71,25 @@ const handleSubmit = () => {
             required
             class="w-full px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none"
           />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Tipo de billetera</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button
+              v-for="t in TIPOS_BILLETERA"
+              :key="t.id"
+              type="button"
+              @click="form.tipoCuenta = t.id"
+              class="py-2 px-2 rounded-xl border text-[11px] font-bold transition flex flex-col items-center gap-1 cursor-pointer"
+              :class="form.tipoCuenta === t.id
+                ? 'bg-brand-primary text-white border-brand-primary'
+                : 'bg-brand-surface text-gray-600 border-brand-border hover:bg-brand-surface-alt'"
+            >
+              <i :class="['bi text-sm', t.icon]"></i>
+              <span class="truncate max-w-full">{{ t.label.split(' ')[0] }}</span>
+            </button>
+          </div>
         </div>
 
         <div>

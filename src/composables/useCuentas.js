@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
 import { uniqueChannelName } from '../utils/realtime'
@@ -6,14 +6,84 @@ import { uniqueChannelName } from '../utils/realtime'
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-const mapRowToCuenta = (row) => ({
-  id: row.id,
-  uid: row.user_id || row.uid,
-  nombre: row.nombre,
-  moneda: row.moneda || 'USD',
-  saldoInicial: Number(row.saldo_inicial ?? row.saldoInicial) || 0,
-  saldoActual: Number(row.saldo_actual ?? row.saldoActual) || 0
-})
+const TASAS_STORAGE_KEY = 'wanter_tasas_cambio_v1'
+const CUENTAS_META_STORAGE_KEY = 'wanter_cuentas_meta_v1'
+const CAJA_INIT_PREFIX = 'wanter_caja_init_'
+
+export const DEFAULT_TASAS_USD = {
+  USD: 1,
+  VES: 52.4,
+  EUR: 0.92,
+  COP: 4200,
+  MXN: 17.5
+}
+
+export const TIPOS_BILLETERA = [
+  { id: 'efectivo', label: 'Efectivo', icon: 'bi-cash-stack' },
+  { id: 'banco', label: 'Banco / Pago Móvil', icon: 'bi-bank' },
+  { id: 'digital', label: 'Billetera Digital', icon: 'bi-phone-fill' }
+]
+
+function leerTasasLocal() {
+  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') {
+    return { ...DEFAULT_TASAS_USD }
+  }
+  try {
+    const raw = window.localStorage.getItem(TASAS_STORAGE_KEY)
+    const parsed = raw ? JSON.parse(raw) : null
+    if (parsed && typeof parsed === 'object') {
+      return { ...DEFAULT_TASAS_USD, ...parsed, USD: 1 }
+    }
+  } catch {
+    // Fallback
+  }
+  return { ...DEFAULT_TASAS_USD }
+}
+
+function guardarTasasLocal(tasas) {
+  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return
+  try {
+    window.localStorage.setItem(TASAS_STORAGE_KEY, JSON.stringify(tasas))
+  } catch {
+    // Ignorar error de almacenamiento
+  }
+}
+
+function leerCuentasMetaLocal() {
+  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return {}
+  try {
+    const raw = window.localStorage.getItem(CUENTAS_META_STORAGE_KEY)
+    const parsed = raw ? JSON.parse(raw) : {}
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+function guardarTipoCuentaLocal(id, tipoCuenta) {
+  if (!id || typeof window === 'undefined' || typeof window.localStorage === 'undefined') return
+  try {
+    const map = leerCuentasMetaLocal()
+    map[String(id)] = tipoCuenta || 'efectivo'
+    window.localStorage.setItem(CUENTAS_META_STORAGE_KEY, JSON.stringify(map))
+  } catch {
+    // Ignorar
+  }
+}
+
+const mapRowToCuenta = (row) => {
+  const metaMap = leerCuentasMetaLocal()
+  const tipo = row.tipo_cuenta ?? row.tipoCuenta ?? metaMap[String(row.id)] ?? 'efectivo'
+  return {
+    id: row.id,
+    uid: row.user_id || row.uid,
+    nombre: row.nombre,
+    moneda: row.moneda || 'USD',
+    tipoCuenta: tipo,
+    saldoInicial: Number(row.saldo_inicial ?? row.saldoInicial) || 0,
+    saldoActual: Number(row.saldo_actual ?? row.saldoActual) || 0
+  }
+}
 
 const mapRowToMovimiento = (row) => ({
   id: row.id,
@@ -35,6 +105,7 @@ const mapRowToMovimiento = (row) => ({
 export function useCuentas() {
   const cuentas = ref([])
   const movimientos = ref([])
+  const tasasCambio = ref(leerTasasLocal())
   const cargando = ref(false)
   const errorGuardado = ref(null)
   let cuentasChannel = null
@@ -50,11 +121,94 @@ export function useCuentas() {
 
   const getUid = () => resolverUid()
 
+  const actualizarTasa = (moneda, valor) => {
+    const code = String(moneda || 'USD').toUpperCase()
+    if (code === 'USD') return
+    const num = parseFloat(valor)
+    if (!Number.isFinite(num) || num <= 0) return
+    tasasCambio.value = { ...tasasCambio.value, [code]: num }
+    guardarTasasLocal(tasasCambio.value)
+  }
+
+  const convertirAUsd = (monto, moneda = 'USD') => {
+    const num = Number(monto) || 0
+    const code = String(moneda || 'USD').toUpperCase()
+    if (code === 'USD') return num
+    const tasa = Number(tasasCambio.value[code]) || 1
+    return tasa > 0 ? num / tasa : num
+  }
+
+  const convertirEntreMonedas = (monto, monedaOrigen = 'USD', monedaDestino = 'USD', tasaPersonalizada = null) => {
+    const num = Number(monto) || 0
+    const orig = String(monedaOrigen || 'USD').toUpperCase()
+    const dest = String(monedaDestino || 'USD').toUpperCase()
+    if (orig === dest) return Math.round(num * 100) / 100
+    if (tasaPersonalizada && Number(tasaPersonalizada) > 0) {
+      if (orig === 'USD') return Math.round(num * Number(tasaPersonalizada) * 100) / 100
+      if (dest === 'USD') return Math.round((num / Number(tasaPersonalizada)) * 100) / 100
+    }
+    const enUsd = convertirAUsd(num, orig)
+    const tasaDest = dest === 'USD' ? 1 : (Number(tasasCambio.value[dest]) || 1)
+    return Math.round(enUsd * tasaDest * 100) / 100
+  }
+
+  const balanceConsolidadoUsd = computed(() => {
+    const sum = cuentas.value.reduce((acc, c) => {
+      const saldo = c.saldoActual ?? c.saldoInicial ?? 0
+      return acc + convertirAUsd(saldo, c.moneda)
+    }, 0)
+    return Math.round(sum * 100) / 100
+  })
+
+  const resumenMesUsd = computed(() => {
+    const mes = new Date().toISOString().slice(0, 7)
+    let ingresosUsd = 0
+    let egresosUsd = 0
+
+    for (const m of movimientos.value) {
+      if (String(m.fecha || '').slice(0, 7) !== mes) continue
+      if (m.categoriaTributaria === 'transferencia' || m.categoria === 'Transferencia') continue
+      const usd = convertirAUsd(m.monto, m.moneda)
+      if (m.tipo === 'ingreso') ingresosUsd += usd
+      else egresosUsd += usd
+    }
+
+    return {
+      ingresosUsd: Math.round(ingresosUsd * 100) / 100,
+      egresosUsd: Math.round(egresosUsd * 100) / 100
+    }
+  })
+
+  const asegurarCajaInicial = async (uid) => {
+    if (!uid || typeof window === 'undefined' || typeof window.localStorage === 'undefined') return
+    const flagKey = `${CAJA_INIT_PREFIX}${uid}`
+    if (window.localStorage.getItem(flagKey)) return
+    window.localStorage.setItem(flagKey, '1')
+    try {
+      await guardarCuenta({
+        nombre: 'Caja Principal USD',
+        moneda: 'USD',
+        tipoCuenta: 'efectivo',
+        saldoInicial: 0
+      })
+    } catch {
+      // Si falla por red/permisos, no bloquear la pantalla
+    }
+  }
+
   const fetchCuentas = async (uid) => {
     if (!supabase || !UUID_REGEX.test(uid)) {
       if (DEMO_MODE && cuentas.value.length === 0) {
         cuentas.value = [
-          { id: 'local_demo_usd', uid, nombre: 'Caja Principal USD', moneda: 'USD', saldoInicial: 150, saldoActual: 150 }
+          mapRowToCuenta({
+            id: 'local_demo_usd',
+            uid,
+            nombre: 'Caja Principal USD',
+            moneda: 'USD',
+            tipoCuenta: 'efectivo',
+            saldoInicial: 150,
+            saldoActual: 150
+          })
         ]
       }
       cargando.value = false
@@ -70,6 +224,9 @@ export function useCuentas() {
       console.error('Error cargando cuentas:', error.message)
     } else {
       cuentas.value = (data || []).map(mapRowToCuenta)
+      if (cuentas.value.length === 0) {
+        await asegurarCajaInicial(uid)
+      }
     }
     cargando.value = false
   }
@@ -149,7 +306,7 @@ export function useCuentas() {
     }
   }
 
-  const guardarCuenta = async ({ id, nombre, moneda, saldoInicial = 0 }) => {
+  const guardarCuenta = async ({ id, nombre, moneda, tipoCuenta = 'efectivo', saldoInicial = 0 }) => {
     errorGuardado.value = null
     const uid = getUid()
     if (!uid) throw new Error('Usuario no autenticado')
@@ -168,8 +325,9 @@ export function useCuentas() {
             .select()
             .single()
           if (error) throw error
+          guardarTipoCuentaLocal(id, tipoCuenta)
           const idx = cuentas.value.findIndex(c => c.id === id)
-          if (idx !== -1 && data) cuentas.value[idx] = mapRowToCuenta(data)
+          if (idx !== -1 && data) cuentas.value[idx] = mapRowToCuenta({ ...data, tipoCuenta })
         } else {
           const { data, error } = await supabase
             .from('cuentas')
@@ -183,20 +341,25 @@ export function useCuentas() {
             .select()
             .single()
           if (error) throw error
+          if (data?.id) guardarTipoCuentaLocal(data.id, tipoCuenta)
           if (data && !cuentas.value.some(c => c.id === data.id)) {
-            cuentas.value.unshift(mapRowToCuenta(data))
+            cuentas.value.unshift(mapRowToCuenta({ ...data, tipoCuenta }))
           }
         }
       } else {
         if (id) {
+          guardarTipoCuentaLocal(id, tipoCuenta)
           const idx = cuentas.value.findIndex(c => c.id === id)
-          if (idx !== -1) cuentas.value[idx] = { ...cuentas.value[idx], nombre, moneda, saldoInicial: saldoNum }
+          if (idx !== -1) cuentas.value[idx] = { ...cuentas.value[idx], nombre, moneda, tipoCuenta, saldoInicial: saldoNum }
         } else {
+          const localId = `local_${Date.now()}`
+          guardarTipoCuentaLocal(localId, tipoCuenta)
           cuentas.value.unshift({
-            id: `local_${Date.now()}`,
+            id: localId,
             uid,
             nombre,
             moneda,
+            tipoCuenta,
             saldoInicial: saldoNum,
             saldoActual: saldoNum
           })
@@ -285,7 +448,7 @@ export function useCuentas() {
           const actual = cuentas.value[idx].saldoActual ?? cuentas.value[idx].saldoInicial ?? 0
           cuentas.value[idx].saldoActual = actual + delta
         }
-        movimientos.value.unshift(mapRowToMovimiento({ id: `mov_${Date.now()}`, ...nuevoMovimiento }))
+        movimientos.value.unshift(mapRowToMovimiento({ id: `mov_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`, ...nuevoMovimiento }))
       }
     } catch (error) {
       errorGuardado.value = error.message || 'No se pudo registrar el movimiento'
@@ -293,6 +456,86 @@ export function useCuentas() {
     } finally {
       cargando.value = false
     }
+  }
+
+  const transferirEntreCuentas = async ({
+    origenId,
+    destinoId,
+    montoOrigen,
+    tasaAplicada = null,
+    montoDestinoCustom = null,
+    nota = ''
+  }) => {
+    if (!origenId || !destinoId || origenId === destinoId) {
+      throw new Error('Selecciona dos cuentas distintas para transferir')
+    }
+    const origen = cuentas.value.find(c => c.id === origenId)
+    const destino = cuentas.value.find(c => c.id === destinoId)
+    if (!origen || !destino) throw new Error('Cuenta de origen o destino no encontrada')
+
+    const montoOrigNum = Math.abs(parseFloat(montoOrigen) || 0)
+    if (montoOrigNum <= 0) throw new Error('El monto a transferir debe ser mayor a 0')
+
+    const montoDestNum =
+      montoDestinoCustom !== null && montoDestinoCustom !== undefined && Number(montoDestinoCustom) > 0
+        ? Math.round(Number(montoDestinoCustom) * 100) / 100
+        : convertirEntreMonedas(montoOrigNum, origen.moneda, destino.moneda, tasaAplicada)
+
+    const refCode = `TRF-${Date.now().toString().slice(-5)}`
+    const sufijoNota = nota?.trim() ? ` · ${nota.trim()}` : ''
+
+    await registrarMovimiento({
+      cuentaId: origen.id,
+      tipo: 'egreso',
+      monto: montoOrigNum,
+      concepto: `⇄ Hacia ${destino.nombre}${sufijoNota}`,
+      categoria: 'Transferencia',
+      categoriaTributaria: 'transferencia',
+      comprobanteNro: refCode
+    })
+
+    await registrarMovimiento({
+      cuentaId: destino.id,
+      tipo: 'ingreso',
+      monto: montoDestNum,
+      concepto: `⇄ Desde ${origen.nombre}${sufijoNota}`,
+      categoria: 'Transferencia',
+      categoriaTributaria: 'transferencia',
+      comprobanteNro: refCode
+    })
+
+    return { montoOrigen: montoOrigNum, montoDestino: montoDestNum, refCode }
+  }
+
+  const registrarArqueo = async ({ cuentaId, saldoFisico, nota = '' }) => {
+    const cuenta = cuentas.value.find(c => c.id === cuentaId)
+    if (!cuenta) throw new Error('Cuenta no encontrada')
+
+    const realNum = Number(saldoFisico)
+    if (!Number.isFinite(realNum) || realNum < 0) {
+      throw new Error('Ingresa un saldo contado válido')
+    }
+
+    const actual = Number(cuenta.saldoActual ?? cuenta.saldoInicial ?? 0)
+    const diff = Math.round((realNum - actual) * 100) / 100
+
+    if (Math.abs(diff) < 0.01) {
+      return { cuadrada: true, diferencia: 0 }
+    }
+
+    const tipo = diff > 0 ? 'ingreso' : 'egreso'
+    const sufijo = nota?.trim() ? ` · ${nota.trim()}` : ''
+    await registrarMovimiento({
+      cuentaId: cuenta.id,
+      tipo,
+      monto: Math.abs(diff),
+      concepto: `Arqueo de caja (${diff > 0 ? 'sobrante' : 'faltante'})${sufijo}`,
+      categoria: 'Arqueo de Caja',
+      categoriaTributaria: 'general',
+      comprobanteNro: `ARQ-${Date.now().toString().slice(-5)}`
+    })
+
+    return { cuadrada: false, diferencia: diff }
   }
 
   const eliminarCuenta = async (id) => {
@@ -318,13 +561,21 @@ export function useCuentas() {
   return {
     cuentas,
     movimientos,
+    tasasCambio,
     cargando,
     errorGuardado,
     monedasDisponibles,
+    balanceConsolidadoUsd,
+    resumenMesUsd,
+    actualizarTasa,
+    convertirAUsd,
+    convertirEntreMonedas,
     cargarCuentas,
     cargarMovimientos,
     guardarCuenta,
     registrarMovimiento,
+    transferirEntreCuentas,
+    registrarArqueo,
     eliminarCuenta
   }
 }

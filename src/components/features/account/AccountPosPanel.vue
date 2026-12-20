@@ -7,7 +7,8 @@ import { useToast } from '../../../composables/useToast'
 
 const props = defineProps({
   cuentas: { type: Array, default: () => [] },
-  registrarMovimiento: { type: Function, required: true }
+  registrarMovimiento: { type: Function, required: true },
+  convertirEntreMonedas: { type: Function, default: null }
 })
 
 const toast = useToast()
@@ -17,6 +18,9 @@ const { clientes } = useClientes()
 const busqueda = ref('')
 const carrito = ref([])
 const cuentaId = ref(props.cuentas[0]?.id || '')
+const pagoMixto = ref(false)
+const cuentaSecundariaId = ref('')
+const montoPrincipal = ref('')
 const clienteId = ref('')
 const ivaPct = ref(0)
 const cobrando = ref(false)
@@ -109,6 +113,18 @@ const abrirScanner = async () => {
   }
 }
 
+const restantePagoMixto = computed(() => {
+  if (!pagoMixto.value) return 0
+  const m1 = Math.min(total.value, Math.max(0, Number(montoPrincipal.value) || 0))
+  const restanteUsd = Math.max(0, Math.round((total.value - m1) * 100) / 100)
+  const c1 = props.cuentas.find(c => c.id === cuentaId.value)
+  const c2 = props.cuentas.find(c => c.id === cuentaSecundariaId.value)
+  if (props.convertirEntreMonedas && c1 && c2 && c1.moneda !== c2.moneda) {
+    return props.convertirEntreMonedas(restanteUsd, c1.moneda, c2.moneda)
+  }
+  return restanteUsd
+})
+
 const cobrarVenta = async () => {
   if (carrito.value.length === 0) return
   const targetCuenta = cuentaId.value || props.cuentas[0]?.id
@@ -123,18 +139,47 @@ const cobrarVenta = async () => {
     const resumenItems = carrito.value.map(i => `${i.cantidad}x ${i.titulo}`).join(', ')
     const nroTicket = `POS-${Date.now().toString().slice(-6)}`
 
-    await props.registrarMovimiento({
-      cuentaId: targetCuenta,
-      tipo: 'ingreso',
-      monto: total.value,
-      concepto: `POS ${nroTicket}${cli ? ` (${cli.nombre})` : ''}: ${resumenItems}`,
-      categoria: 'Venta POS',
-      categoriaTributaria: ivaPct.value > 0 ? 'gravada_iva' : 'exenta',
-      ivaPorcentaje: Number(ivaPct.value) || 0,
-      ivaMonto: ivaMonto.value,
-      subtotal: Math.round(subtotal.value * 100) / 100,
-      comprobanteNro: nroTicket
-    })
+    if (pagoMixto.value && cuentaSecundariaId.value && cuentaSecundariaId.value !== targetCuenta) {
+      const m1 = Math.min(total.value, Math.max(0, Number(montoPrincipal.value) || 0))
+      const m2 = restantePagoMixto.value
+      if (m1 > 0) {
+        await props.registrarMovimiento({
+          cuentaId: targetCuenta,
+          tipo: 'ingreso',
+          monto: m1,
+          concepto: `POS ${nroTicket} (Parte 1)${cli ? ` (${cli.nombre})` : ''}: ${resumenItems}`,
+          categoria: 'Venta POS',
+          categoriaTributaria: ivaPct.value > 0 ? 'gravada_iva' : 'exenta',
+          ivaPorcentaje: Number(ivaPct.value) || 0,
+          comprobanteNro: nroTicket
+        })
+      }
+      if (m2 > 0) {
+        await props.registrarMovimiento({
+          cuentaId: cuentaSecundariaId.value,
+          tipo: 'ingreso',
+          monto: m2,
+          concepto: `POS ${nroTicket} (Parte 2)${cli ? ` (${cli.nombre})` : ''}: ${resumenItems}`,
+          categoria: 'Venta POS',
+          categoriaTributaria: ivaPct.value > 0 ? 'gravada_iva' : 'exenta',
+          ivaPorcentaje: 0,
+          comprobanteNro: nroTicket
+        })
+      }
+    } else {
+      await props.registrarMovimiento({
+        cuentaId: targetCuenta,
+        tipo: 'ingreso',
+        monto: total.value,
+        concepto: `POS ${nroTicket}${cli ? ` (${cli.nombre})` : ''}: ${resumenItems}`,
+        categoria: 'Venta POS',
+        categoriaTributaria: ivaPct.value > 0 ? 'gravada_iva' : 'exenta',
+        ivaPorcentaje: Number(ivaPct.value) || 0,
+        ivaMonto: ivaMonto.value,
+        subtotal: Math.round(subtotal.value * 100) / 100,
+        comprobanteNro: nroTicket
+      })
+    }
 
     for (const item of carrito.value) {
       if (item.raw && typeof item.raw.stock === 'number' && item.raw.stock > 0) {
@@ -156,6 +201,8 @@ const cobrarVenta = async () => {
     }
 
     carrito.value = []
+    pagoMixto.value = false
+    montoPrincipal.value = ''
     toast.success(`Venta ${nroTicket} cobrada correctamente`)
   } catch (err) {
     toast.error(err?.message || 'Error al procesar venta POS')
@@ -168,6 +215,9 @@ onMounted(() => {
   iniciarEscuchaCatalogo()
   if (!cuentaId.value && props.cuentas.length > 0) {
     cuentaId.value = props.cuentas[0].id
+  }
+  if (!cuentaSecundariaId.value && props.cuentas.length > 1) {
+    cuentaSecundariaId.value = props.cuentas[1].id
   }
 })
 
@@ -308,6 +358,36 @@ onBeforeUnmount(() => {
               <option value="">Cliente mostrador</option>
               <option v-for="cl in clientes" :key="cl.id" :value="cl.id">{{ cl.nombre }} {{ cl.apellido }}</option>
             </select>
+          </div>
+
+          <div v-if="cuentas.length > 1" class="sm:col-span-2 space-y-2 pt-1">
+            <label class="flex items-center gap-2 text-xs font-bold text-brand-ink cursor-pointer">
+              <input v-model="pagoMixto" type="checkbox" class="rounded accent-brand-primary" />
+              <span>Pago mixto / dividido entre 2 cuentas</span>
+            </label>
+
+            <div v-if="pagoMixto" class="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-brand-surface border border-brand-border">
+              <div>
+                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Abono cuenta 1</label>
+                <input
+                  v-model.number="montoPrincipal"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  class="w-full px-2.5 py-1.5 rounded-lg border border-brand-border bg-white text-xs font-bold"
+                />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Restante cuenta 2</label>
+                <select v-model="cuentaSecundariaId" class="w-full px-2.5 py-1.5 rounded-lg border border-brand-border bg-white text-xs font-bold">
+                  <option v-for="c in cuentas" :key="c.id" :value="c.id">{{ c.nombre }} ({{ c.moneda }})</option>
+                </select>
+                <p class="text-[10px] font-bold text-brand-primary mt-1 tabular-nums">
+                  Cobra: {{ restantePagoMixto.toFixed(2) }}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 

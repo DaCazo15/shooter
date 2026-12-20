@@ -31,6 +31,7 @@ export function calcularBalanceMensual(movimientos = [], mesIso = '', pedidosLis
   const porCategoria = {}
 
   for (const m of movsMes) {
+    if (m.categoriaTributaria === 'transferencia' || m.categoria === 'Transferencia') continue
     const monto = Number(m.monto) || 0
     const iva = Number(m.ivaMonto) || 0
     const sub = Number(m.subtotal) || Math.max(0, monto - iva)
