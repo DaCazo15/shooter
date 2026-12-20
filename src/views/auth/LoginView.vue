@@ -52,7 +52,7 @@ const handleGoogleLogin = async () => {
       <div class="p-8">
         <div class="mb-6 text-center">
           <h2 class="text-xl font-bold text-brand-ink">Iniciar Sesión</h2>
-          <p class="text-xs text-gray-500 mt-1">Ingresa tus credenciales autorizadas para acceder a tu panel de control</p>
+          <p class="text-xs text-gray-500 mt-1">Ingresa tus credenciales y accede a tu panel de control</p>
         </div>
 
         <div v-if="authStore.errorMessage" class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center gap-2">
