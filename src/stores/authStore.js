@@ -15,12 +15,26 @@ const crearUsuarioVacio = () => ({
   businessName: 'Mi Negocio',
   bio: '',
   phone: '',
+  documentType: 'V',
+  documentNumber: '',
+  businessNiche: '',
   currency: 'USD',
   currencySymbol: '$',
   avatarUrl: '',
   instagram: '',
   whatsapp: ''
 })
+
+export function esTelefonoValido(phone = '') {
+  const digits = String(phone || '').replace(/\D/g, '')
+  return digits.length >= 7
+}
+
+export function esDocumentoValido(documentType = '', documentNumber = '') {
+  const tipoOk = ['V', 'J', 'E'].includes(String(documentType || '').toUpperCase())
+  const digits = String(documentNumber || '').replace(/\D/g, '')
+  return tipoOk && digits.length >= 5
+}
 
 function mapPerfilRowToUser(row = {}, fallback = {}) {
   return {
@@ -32,6 +46,9 @@ function mapPerfilRowToUser(row = {}, fallback = {}) {
     businessName: row.business_name || fallback.businessName || 'Mi Negocio',
     bio: row.bio || '',
     phone: row.phone || '',
+    documentType: ['V', 'J', 'E'].includes(row.document_type) ? row.document_type : fallback.documentType || 'V',
+    documentNumber: row.document_number || fallback.documentNumber || '',
+    businessNiche: row.business_niche || fallback.businessNiche || '',
     currency: row.currency || fallback.currency || 'USD',
     currencySymbol: row.currency_symbol || fallback.currencySymbol || '$',
     avatarUrl: row.avatar_url || '',
@@ -66,6 +83,11 @@ export const useAuthStore = defineStore('auth', () => {
   const googleProviderEnabled = ref(DEMO_MODE)
 
   const isDemoMode = computed(() => DEMO_MODE)
+  const canUseCmd = computed(
+    () =>
+      esTelefonoValido(user.value?.phone) &&
+      esDocumentoValido(user.value?.documentType, user.value?.documentNumber)
+  )
 
   const completarOnboarding = (preferencias = {}) => {
     onboardingCompletado.value = true
@@ -74,6 +96,7 @@ export const useAuthStore = defineStore('auth', () => {
         ...user.value,
         ...(preferencias.businessName ? { businessName: preferencias.businessName } : {}),
         ...(preferencias.displayName ? { displayName: preferencias.displayName } : {}),
+        ...(preferencias.businessNiche ? { businessNiche: preferencias.businessNiche } : {}),
         ...(preferencias.currency ? { currency: preferencias.currency } : {}),
         ...(preferencias.currencySymbol ? { currencySymbol: preferencias.currencySymbol } : {})
       }
@@ -230,6 +253,9 @@ export const useAuthStore = defineStore('auth', () => {
               email: perfil.email,
               display_name: perfil.displayName,
               business_name: perfil.businessName,
+              business_niche: perfil.businessNiche || '',
+              document_type: perfil.documentType || 'V',
+              document_number: perfil.documentNumber || '',
               currency: perfil.currency,
               currency_symbol: perfil.currencySymbol
             })
@@ -347,6 +373,9 @@ export const useAuthStore = defineStore('auth', () => {
           business_name: user.value.businessName,
           bio: user.value.bio,
           phone: user.value.phone,
+          document_type: ['V', 'J', 'E'].includes(user.value.documentType) ? user.value.documentType : 'V',
+          document_number: user.value.documentNumber || '',
+          business_niche: user.value.businessNiche || '',
           currency: user.value.currency,
           currency_symbol: user.value.currencySymbol,
           avatar_url: user.value.avatarUrl,
@@ -368,6 +397,7 @@ export const useAuthStore = defineStore('auth', () => {
     authReady,
     onboardingCompletado,
     isDemoMode,
+    canUseCmd,
     errorMessage,
     infoMessage,
     googleProviderEnabled,

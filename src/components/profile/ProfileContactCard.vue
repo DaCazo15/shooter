@@ -66,12 +66,13 @@ const actualizarMoneda = (e) => {
           <input
             :value="modelValue.phone"
             @input="updateField('phone', $event.target.value)"
+            data-testid="profile-phone-input"
             type="text"
-            placeholder="+582121234567"
+            placeholder="+584121234567"
             class="w-full pl-9 pr-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-medium"
           />
         </div>
-        <p class="text-[10px] text-gray-400 mt-1">Línea fija o móvil para llamadas directas de clientes.</p>
+        <p class="text-[10px] text-gray-400 mt-1">Línea de contacto oficial (obligatoria junto a tu cédula V, J o E para activar CMD Builder).</p>
       </div>
 
       <div>

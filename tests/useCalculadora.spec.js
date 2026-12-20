@@ -53,4 +53,13 @@ describe('useCalculadora', () => {
     calc.eliminarItem(0)
     expect(calc.items.value).toHaveLength(1)
   })
+
+  it('aplica el preset de calculadora para tienda de ropa', () => {
+    const calc = useCalculadora()
+    const ok = calc.aplicarPresetRubro('ropa')
+    expect(ok).toBe(true)
+    expect(calc.nombreProyecto.value).toContain('Blusa')
+    expect(calc.cantidadProduccion.value).toBe(12)
+    expect(calc.costoMaterialesUnitario.value).toBeCloseTo(11.5, 4)
+  })
 })

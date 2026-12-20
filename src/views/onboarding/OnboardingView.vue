@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore'
+import { NICHE_OPTIONS } from '../../data/niches'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -9,6 +10,7 @@ const authStore = useAuthStore()
 const pasoActual = ref(0)
 const nombreMarca = ref(authStore.user.businessName !== 'Mi Negocio' ? authStore.user.businessName : '')
 const monedaSeleccionada = ref(authStore.user.currency || 'USD')
+const rubroSeleccionado = ref(authStore.user.businessNiche || 'ropa')
 
 const monedas = [
   { codigo: 'USD', simbolo: '$', etiqueta: 'USD ($)' },
@@ -30,19 +32,28 @@ const slides = [
     descripcion: 'Registra pedidos con abono del 50%, controla el saldo pendiente por cobrar y envía comprobantes por WhatsApp.'
   },
   {
+    id: 'rubro',
+    icono: 'bi-stars',
+    titulo: '¿Qué vendes o produces?',
+    descripcion: 'Elige tu rubro para pre-configurar tu Calculadora y la categoría principal de tu Catálogo.'
+  },
+  {
+    id: 'marca',
     icono: 'bi-shop-window',
-    titulo: 'Configura tu taller en segundos',
-    descripcion: 'Personaliza el nombre de tu marca y tu moneda principal antes de crear tu cuenta.'
+    titulo: 'Configura tu marca en segundos',
+    descripcion: 'Personaliza el nombre de tu negocio y tu moneda principal antes de crear tu cuenta.'
   }
 ]
 
 const slideActual = computed(() => slides[pasoActual.value])
+const esPasoRubro = computed(() => slideActual.value?.id === 'rubro')
 const esUltimoPaso = computed(() => pasoActual.value === slides.length - 1)
 
 const guardarYIrA = (routeName) => {
   const monedaObj = monedas.find(m => m.codigo === monedaSeleccionada.value) || monedas[0]
   authStore.completarOnboarding({
     businessName: nombreMarca.value.trim() || undefined,
+    businessNiche: rubroSeleccionado.value,
     currency: monedaObj.codigo,
     currencySymbol: monedaObj.simbolo
   })
@@ -114,6 +125,32 @@ const siguiente = () => {
           <p class="text-xs sm:text-sm text-gray-600 leading-relaxed max-w-sm mx-auto">
             {{ slideActual.descripcion }}
           </p>
+        </div>
+
+        <!-- Selector visual de rubro en el paso 3 -->
+        <div v-if="esPasoRubro" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
+          <button
+            v-for="niche in NICHE_OPTIONS"
+            :key="niche.id"
+            type="button"
+            :data-testid="`niche-card-${niche.id}`"
+            @click="rubroSeleccionado = niche.id"
+            class="p-3.5 rounded-2xl border-2 transition cursor-pointer flex items-start gap-3"
+            :class="rubroSeleccionado === niche.id
+              ? 'border-brand-primary bg-brand-primary-soft/50 shadow-xs'
+              : 'border-brand-border bg-white hover:bg-brand-surface-alt'"
+          >
+            <div
+              class="w-10 h-10 rounded-xl flex items-center justify-center text-base shrink-0 border"
+              :class="niche.colorBadge"
+            >
+              <i :class="['bi', niche.icono]"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-brand-ink leading-tight">{{ niche.titulo }}</p>
+              <p class="text-[11px] text-gray-500 mt-0.5 leading-snug">{{ niche.descripcion }}</p>
+            </div>
+          </button>
         </div>
 
         <!-- Formulario rápido en el último paso -->

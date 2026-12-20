@@ -3,6 +3,8 @@ import { ref, watch } from 'vue'
 import { useStorage } from '../../../composables/useStorage'
 import { useToast } from '../../../composables/useToast'
 import { normalizarVariantes } from '../../../composables/useCatalogo'
+import { useAuthStore } from '../../../stores/authStore'
+import { getNichePreset } from '../../../data/niches'
 import CatalogoCalculadoraEmbed from './CatalogoCalculadoraEmbed.vue'
 
 const props = defineProps({
@@ -23,6 +25,7 @@ const props = defineProps({
 const emit = defineEmits(['cerrar', 'guardar'])
 
 const { subiendo, subirImagen } = useStorage()
+const authStore = useAuthStore()
 const toast = useToast()
 const mostrarCalculadora = ref(false)
 
@@ -83,7 +86,7 @@ watch(
     } else {
       form.value = {
         titulo: '',
-        categoria: 'Bolsos & Accesorios',
+        categoria: getNichePreset(authStore.user?.businessNiche)?.categoriaCatalogo || 'Bolsos & Accesorios',
         descripcion: '',
         imagen: '',
         precio: 0,

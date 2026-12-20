@@ -4,6 +4,7 @@ import { useCalculadora } from '../../../composables/useCalculadora'
 import { useCatalogo } from '../../../composables/useCatalogo'
 import { useAuthStore } from '../../../stores/authStore'
 import { useToast } from '../../../composables/useToast'
+import { getNichePreset } from '../../../data/niches'
 import { generarTextoCotizacionCalculadora, abrirWhatsAppTexto } from '../../../utils/comprobantePedido'
 import CalculadoraKPIs from './CalculadoraKPIs.vue'
 import CalculadoraConfig from './CalculadoraConfig.vue'
@@ -29,6 +30,7 @@ const {
   gananciaTotalLote,
   facturacionTotalLote,
   setMargen,
+  aplicarPresetRubro,
   agregarItem,
   eliminarItem,
   calcularCostoUnitario,
@@ -59,6 +61,14 @@ const catalogoExitoso = ref(false)
 const modalCatalogoAbierto = ref(false)
 
 onMounted(() => {
+  if (
+    authStore.user?.businessNiche &&
+    !nombreProyecto.value &&
+    items.value.length === 1 &&
+    items.value[0]?.nombre === 'Cinta satinada'
+  ) {
+    aplicarPresetRubro(authStore.user.businessNiche)
+  }
   cargarHistorial()
 })
 
@@ -73,12 +83,14 @@ const submitCalculo = async () => {
 }
 
 const datosParaCatalogo = computed(() => {
+  const niche = getNichePreset(authStore.user?.businessNiche)
   return {
-    titulo: nombreProyecto.value || 'Arreglo Floral Especial',
+    titulo: nombreProyecto.value || niche?.calculadora?.nombreProyecto || 'Producto Especial',
+    categoria: niche?.categoriaCatalogo || 'Hogar & Decoración',
     precio: pvpSugeridoUnitario.value,
     costo: costoTotalUnitario.value,
     stock: cantidadProduccion.value || 1,
-    descripcion: `Producto elaborado artesanalmente (${cantidadProduccion.value} unidades). Costo unitario: $${costoTotalUnitario.value.toFixed(2)}.`
+    descripcion: `Producto elaborado con control de costos (${cantidadProduccion.value} unidades). Costo unitario: $${costoTotalUnitario.value.toFixed(2)}.`
   }
 })
 

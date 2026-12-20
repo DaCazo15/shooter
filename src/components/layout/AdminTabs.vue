@@ -1,7 +1,9 @@
 <script setup>
 import { useRoute } from 'vue-router'
+import { useAuthStore } from '../../stores/authStore'
 
 const route = useRoute()
+const authStore = useAuthStore()
 
 const navItems = [
   { name: 'dashboard-calculadora', path: '/dashboard/calculadora', label: 'Calculadora de Costos', icon: 'bi bi-calculator-fill' },
@@ -35,6 +37,11 @@ const isActive = (item) => {
         >
           <i :class="item.icon" class="text-sm"></i>
           <span>{{ item.label }}</span>
+          <i
+            v-if="item.name === 'dashboard-builder' && !authStore.canUseCmd"
+            class="bi bi-lock-fill text-[11px] opacity-80"
+            title="Requiere teléfono y cédula (V, J, E)"
+          ></i>
         </router-link>
       </nav>
     </div>

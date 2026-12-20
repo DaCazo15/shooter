@@ -14,8 +14,10 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await page.getByRole('button', { name: 'Comenzar' }).click()
     await expect(page).toHaveURL(/\/onboarding/)
 
-    // Recorrer slides del onboarding
+    // Recorrer slides del onboarding + elegir rubro Ropa & Calzado
     await page.getByRole('button', { name: /Continuar/i }).click()
+    await page.getByRole('button', { name: /Continuar/i }).click()
+    await page.getByTestId('niche-card-ropa').click()
     await page.getByRole('button', { name: /Continuar/i }).click()
 
     await page.getByPlaceholder(/Taller Luna|Nombre/i).fill('Taller E2E')
@@ -32,6 +34,11 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await page.getByRole('button', { name: /Crear mi cuenta/i }).click()
 
     await expect(page).toHaveURL(/\/dashboard\/calculadora/)
+    await expect(page.getByPlaceholder(/Arreglo de 6 Flores/i)).toHaveValue(/Blusa Lino/i)
+
+    // CMD inicia bloqueado sin teléfono y cédula
+    await page.goto('/dashboard/builder')
+    await expect(page.getByTestId('cmd-verification-gate')).toBeVisible()
 
     // Pedidos: crear pedido con 50% de anticipo
     await page.goto('/dashboard/pedidos')
@@ -74,8 +81,14 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await page.getByRole('button', { name: /Entrar a Wanter/i }).click()
     await expect(page).toHaveURL(/\/dashboard\/calculadora/)
 
-    // Abrir Builder y activar modo Ecommerce (muestra alerta si falta WhatsApp real)
+    // Abrir Builder: primero verificar teléfono + cédula (V, J, E) para desbloquear CMD
     await page.goto('/dashboard/builder')
+    await expect(page.getByTestId('cmd-verification-gate')).toBeVisible()
+    await page.getByTestId('cmd-gate-phone').fill('+584149998877')
+    await page.getByTestId('cmd-gate-doc-type-J').click()
+    await page.getByTestId('cmd-gate-doc-number').fill('40123456')
+    await page.getByTestId('cmd-gate-submit').click()
+
     await expect(page.getByRole('heading', { name: /Constructor de Sitio Web/i })).toBeVisible()
     await page.getByTestId('site-mode-ecommerce').click()
     await expect(page.getByTestId('whatsapp-missing-alert')).toBeVisible()

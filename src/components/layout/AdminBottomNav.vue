@@ -1,8 +1,10 @@
 <script setup>
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { useAuthStore } from '../../stores/authStore'
 
 const route = useRoute()
+const authStore = useAuthStore()
 const masAbierto = ref(false)
 
 const primaryTabs = [
@@ -48,7 +50,11 @@ const isExtraActive = () => extraTabs.some(isActive)
         : 'text-brand-ink hover:bg-brand-surface-alt'"
     >
       <i :class="['bi text-base', item.icon]"></i>
-      <span>{{ item.label }}</span>
+      <span class="flex-1">{{ item.label }}</span>
+      <i
+        v-if="item.name === 'dashboard-builder' && !authStore.canUseCmd"
+        class="bi bi-lock-fill text-xs opacity-75"
+      ></i>
     </router-link>
   </div>
 

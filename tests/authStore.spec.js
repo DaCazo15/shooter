@@ -61,4 +61,23 @@ describe('authStore', () => {
     expect(enabled).toBe(false)
     expect(authStore.googleProviderEnabled).toBe(false)
   })
+
+  it('habilita CMD solo cuando hay teléfono y cédula/RIF válida (V, J, E)', async () => {
+    const authStore = useAuthStore()
+    expect(authStore.canUseCmd).toBe(false)
+
+    await authStore.updateProfile({
+      phone: '+584141234567',
+      documentType: 'V',
+      documentNumber: '123'
+    })
+    expect(authStore.canUseCmd).toBe(false)
+
+    await authStore.updateProfile({
+      phone: '+584141234567',
+      documentType: 'J',
+      documentNumber: '40123456'
+    })
+    expect(authStore.canUseCmd).toBe(true)
+  })
 })

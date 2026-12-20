@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
+import { getNichePreset } from '../data/niches'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -47,6 +48,20 @@ export function useCalculadora() {
     if (items.value.length > 1) {
       items.value.splice(index, 1)
     }
+  }
+
+  const aplicarPresetRubro = (nicheId) => {
+    const preset = getNichePreset(nicheId)
+    if (!preset?.calculadora) return false
+    const cfg = preset.calculadora
+    nombreProyecto.value = cfg.nombreProyecto || ''
+    cantidadProduccion.value = cfg.cantidadProduccion || 1
+    margenGanancia.value = cfg.margenGanancia ?? 50
+    horasTrabajo.value = cfg.horasTrabajo ?? 0
+    precioHora.value = cfg.precioHora ?? 0
+    costoEmpaqueEnvio.value = cfg.costoEmpaqueEnvio ?? 0
+    items.value = (cfg.items || []).map(item => ({ ...item }))
+    return true
   }
 
   const calcularCostoUnitario = (item) => {
@@ -253,6 +268,7 @@ export function useCalculadora() {
     gananciaTotalLote,
     facturacionTotalLote,
     setMargen,
+    aplicarPresetRubro,
     agregarItem,
     eliminarItem,
     calcularCostoUnitario,

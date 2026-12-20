@@ -2,6 +2,7 @@
 import { DEFAULT_AVATAR_URL } from '../../utils/constants'
 import { useStorage } from '../../composables/useStorage'
 import { useToast } from '../../composables/useToast'
+import { DOCUMENT_TYPES, NICHE_OPTIONS } from '../../data/niches'
 
 const props = defineProps({
   modelValue: {
@@ -97,6 +98,45 @@ const handleSubirAvatar = async (event) => {
           placeholder="Valeria Wanter"
           class="w-full px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-medium"
         />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Cédula o RIF (Requerido para CMD)</label>
+        <div class="flex gap-2">
+          <select
+            :value="modelValue.documentType || 'V'"
+            @change="updateField('documentType', $event.target.value)"
+            data-testid="profile-document-type"
+            class="px-3 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-bold text-brand-ink cursor-pointer"
+          >
+            <option v-for="doc in DOCUMENT_TYPES" :key="doc.codigo" :value="doc.codigo">
+              {{ doc.codigo }}
+            </option>
+          </select>
+          <input
+            :value="modelValue.documentNumber"
+            @input="updateField('documentNumber', $event.target.value)"
+            data-testid="profile-document-number"
+            type="text"
+            inputmode="numeric"
+            placeholder="Ej. 24567890"
+            class="flex-1 px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-medium"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Rubro Principal</label>
+        <select
+          :value="modelValue.businessNiche || ''"
+          @change="updateField('businessNiche', $event.target.value)"
+          class="w-full px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-medium cursor-pointer"
+        >
+          <option value="">Personalizado / General</option>
+          <option v-for="niche in NICHE_OPTIONS" :key="niche.id" :value="niche.id">
+            {{ niche.titulo }}
+          </option>
+        </select>
       </div>
 
       <div class="sm:col-span-2">

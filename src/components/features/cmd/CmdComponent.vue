@@ -10,6 +10,7 @@ import CmdFooterSettings from './CmdFooterSettings.vue'
 import CmdLinktreeSettings from './CmdLinktreeSettings.vue'
 import CmdLegalSettings from './CmdLegalSettings.vue'
 import CmdThemeSelector from './CmdThemeSelector.vue'
+import CmdVerificationGate from './CmdVerificationGate.vue'
 
 const route = useRoute()
 const cmdStore = useCmdStore()
@@ -51,7 +52,8 @@ const handleGuardar = async () => {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <CmdVerificationGate v-if="!authStore.canUseCmd" />
+  <div v-else class="space-y-6">
     <!-- Header -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl border border-brand-border shadow-xs">
       <div>

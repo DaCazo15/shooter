@@ -39,9 +39,9 @@ watch(
   (nuevo) => {
     if (nuevo) {
       form.value = {
-        titulo: nuevo.titulo || 'Arreglo Especial',
-        categoria: 'Hogar & Decoración',
-        descripcion: nuevo.descripcion || `Producto artesanal elaborado con materiales de primera calidad.`,
+        titulo: nuevo.titulo || 'Producto Especial',
+        categoria: nuevo.categoria || 'Hogar & Decoración',
+        descripcion: nuevo.descripcion || 'Producto elaborado con costos calculados en Wanter.',
         imagen: '',
         precio: parseFloat((nuevo.precio || 0).toFixed(2)),
         costo: parseFloat((nuevo.costo || 0).toFixed(2)),
@@ -141,7 +141,7 @@ const handleSubmit = () => {
             </div>
 
             <div class="p-3 bg-brand-primary text-white rounded-xl shadow-xs flex flex-col justify-center">
-              <span class="text-[10px] uppercase font-bold text-rose-200 block">Precio de Venta (PVP)</span>
+              <span class="text-[10px] uppercase font-bold text-white block">Precio de Venta (PVP)</span>
               <span class="text-base font-black text-white">${{ form.precio.toFixed(2) }}</span>
             </div>
 
@@ -184,7 +184,7 @@ const handleSubmit = () => {
           >
             <i v-if="cargando" class="bi bi-arrow-repeat animate-spin"></i>
             <i v-else class="bi bi-check-circle-fill"></i>
-            <span>{{ cargando ? 'Publicando...' : 'Publicar en Mi Catálogo Ahora' }}</span>
+            <span>{{ cargando ? 'Publicando...' : 'Publicar' }}</span>
           </button>
         </div>
       </form>
