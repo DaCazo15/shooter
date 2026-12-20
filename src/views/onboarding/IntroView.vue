@@ -3,6 +3,7 @@ import { onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import gsap from 'gsap'
 import Tilt3DCard from '../../components/ui/Tilt3DCard.vue'
+import Model3DViewer from '../../components/ui/Model3DViewer.vue'
 
 const router = useRouter()
 let floatTween = null
@@ -67,26 +68,28 @@ onBeforeUnmount(() => {
 
         <!-- Dúo integrado: Emprendedor (Propuesta A) + Asistente Calculadora (Propuesta B) -->
         <div class="grid grid-cols-2 gap-3 relative z-10">
-          <Tilt3DCard :max-tilt="11" :scale="1.03" class="rounded-2xl">
+          <Tilt3DCard :max-tilt="8" :scale="1.02" class="rounded-2xl">
             <div class="bg-brand-ink-soft border border-zinc-700/80 rounded-2xl p-2.5 space-y-2 mascot-float">
               <div class="aspect-square rounded-xl bg-brand-surface overflow-hidden flex items-center justify-center shadow-md">
-                <img
-                  src="/images/3d/mascot-maker.jpg"
-                  alt="Tu Taller Wanter"
-                  class="w-full h-full object-cover"
+                <Model3DViewer
+                  src="/models/mascot-maker.glb"
+                  poster="/images/3d/mascot-maker.jpg"
+                  alt="Mascota 3D Tu Marca & Taller"
+                  animated
                 />
               </div>
               <p class="text-[11px] font-bold text-zinc-200 leading-tight">Tu Marca &amp; Taller</p>
             </div>
           </Tilt3DCard>
 
-          <Tilt3DCard :max-tilt="11" :scale="1.03" class="rounded-2xl">
+          <Tilt3DCard :max-tilt="8" :scale="1.02" class="rounded-2xl">
             <div class="bg-brand-ink-soft border border-zinc-700/80 rounded-2xl p-2.5 space-y-2 mascot-float">
               <div class="aspect-square rounded-xl bg-brand-surface overflow-hidden flex items-center justify-center shadow-md">
-                <img
-                  src="/images/3d/mascot-copilot.jpg"
-                  alt="Asistente Calculadora Wanter"
-                  class="w-full h-full object-cover"
+                <Model3DViewer
+                  src="/models/mascot-copilot.glb"
+                  poster="/images/3d/mascot-copilot.jpg"
+                  alt="Mascota 3D Copiloto & Costos"
+                  animated
                 />
               </div>
               <p class="text-[11px] font-bold text-zinc-200 leading-tight">Copiloto &amp; Costos</p>

@@ -5,6 +5,7 @@ import gsap from 'gsap'
 import { useAuthStore } from '../../stores/authStore'
 import { NICHE_OPTIONS } from '../../data/niches'
 import Tilt3DCard from '../../components/ui/Tilt3DCard.vue'
+import Model3DViewer from '../../components/ui/Model3DViewer.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -27,6 +28,7 @@ const monedas = [
 const slides = [
   {
     id: 'calculadora',
+    modelo: '/models/slide-calculadora.glb',
     imagen: '/images/3d/slide-calculadora.jpg',
     companero: '/images/3d/mascot-copilot.jpg',
     etiqueta: 'Paso 1 · Calculadora Inteligente',
@@ -35,6 +37,7 @@ const slides = [
   },
   {
     id: 'pedidos',
+    modelo: '/models/slide-pedidos.glb',
     imagen: '/images/3d/slide-pedidos.jpg',
     companero: '/images/3d/mascot-copilot.jpg',
     etiqueta: 'Paso 2 · Pedidos & Caja',
@@ -49,6 +52,7 @@ const slides = [
   },
   {
     id: 'marca',
+    modelo: '/models/slide-tienda.glb',
     imagen: '/images/3d/slide-tienda.jpg',
     companero: '/images/3d/mascot-maker.jpg',
     etiqueta: 'Paso 4 · Identidad',
@@ -157,17 +161,18 @@ const siguiente = () => {
           class="absolute top-12 left-1/2 -translate-x-1/2 w-48 h-24 bg-brand-accent/25 rounded-full blur-3xl animate-pulse pointer-events-none"
         ></div>
 
-        <!-- Render 3D animado con perspectiva interactiva + mascota compañera -->
+        <!-- Render 3D interactivo .glb + mascota compañera -->
         <div v-if="!esPasoRubro" ref="visualRef" class="relative mx-auto w-44 h-44 sm:w-48 sm:h-48 z-10">
-          <Tilt3DCard :max-tilt="14" :scale="1.03" class="w-full h-full rounded-3xl">
-            <div class="w-full h-full rounded-3xl bg-brand-surface p-2 shadow-xl border border-zinc-700/70 overflow-hidden">
-              <img
-                :src="slideActual.imagen"
-                :alt="slideActual.titulo"
-                class="w-full h-full object-cover rounded-2xl"
-              />
-            </div>
-          </Tilt3DCard>
+          <div class="w-full h-full rounded-3xl bg-brand-surface p-1.5 shadow-xl border border-zinc-700/70 overflow-hidden">
+            <Model3DViewer
+              :key="slideActual.id"
+              :src="slideActual.modelo"
+              :poster="slideActual.imagen"
+              :alt="slideActual.titulo"
+              auto-rotate
+              class="rounded-2xl"
+            />
+          </div>
           <!-- Mascota correlacionada en esquina (Copiloto B o Artesano A) -->
           <div
             v-if="slideActual.companero"

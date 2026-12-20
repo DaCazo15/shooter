@@ -5,7 +5,7 @@ import prettierConfig from 'eslint-config-prettier'
 
 export default [
   {
-    ignores: ['dist/**', 'android/**', 'ios/**', 'node_modules/**', 'playwright-report/**', 'test-results/**']
+    ignores: ['dist/**', 'android/**', 'ios/**', 'node_modules/**', 'playwright-report/**', 'test-results/**', 'public/libs/**']
   },
   js.configs.recommended,
   ...pluginVue.configs['flat/essential'],
