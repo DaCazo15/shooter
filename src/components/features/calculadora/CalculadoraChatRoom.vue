@@ -101,9 +101,9 @@ const parsearSegmentos = (texto = '') => {
 </script>
 
 <template>
-  <div class="space-y-3">
-    <!-- Barra de acciones justo debajo de los KPIs: Volver (izq) | Agregar al Catálogo (der) -->
-    <div class="flex items-center justify-between gap-2 bg-white px-3 py-2.5 rounded-2xl border border-brand-border shadow-xs">
+  <div class="flex-1 min-h-0 flex flex-col">
+    <!-- Barra fija debajo de KPIs: Volver (izq) | Agregar al Catálogo (der) -->
+    <div class="shrink-0 mx-3 mb-2 flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-2xl border border-brand-border shadow-xs">
       <button
         type="button"
         data-testid="calc-back-btn"
@@ -137,13 +137,13 @@ const parsearSegmentos = (texto = '') => {
       </button>
     </div>
 
-    <!-- Sala de Chat con Wanter -->
-    <div class="bg-white rounded-2xl border border-brand-border shadow-xs flex flex-col overflow-hidden">
-      <!-- Mensajes -->
+    <!-- Sala de Chat con Wanter: solo esta lista hace scroll -->
+    <div class="flex-1 min-h-0 flex flex-col bg-white sm:mx-3 sm:mb-3 sm:rounded-2xl border-t sm:border border-brand-border shadow-xs overflow-hidden">
+      <!-- Mensajes scrolleables -->
       <div
         ref="mensajesContainer"
         data-testid="calc-chat-messages"
-        class="p-3.5 sm:p-5 space-y-3 max-h-[52dvh] min-h-[260px] overflow-y-auto overscroll-contain bg-brand-surface/40"
+        class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-5 space-y-3 bg-brand-surface/40"
       >
         <div
           v-for="msg in chatComputado.messages"
@@ -234,26 +234,26 @@ const parsearSegmentos = (texto = '') => {
         </div>
       </div>
 
-      <!-- Feedback de auditoría IA / validación -->
+      <!-- Feedback de auditoría IA / validación (fijo sobre el input) -->
       <div
         v-if="errorAuditoria"
         data-testid="calc-audit-feedback"
-        class="px-4 py-2.5 bg-amber-50 border-t border-amber-200 text-xs text-amber-900 font-medium flex items-center gap-2"
+        class="shrink-0 px-4 py-2 bg-amber-50 border-t border-amber-200 text-xs text-amber-900 font-medium flex items-center gap-2"
       >
         <i class="bi bi-shield-exclamation text-amber-600 shrink-0"></i>
         <span>{{ errorAuditoria }}</span>
       </div>
 
-      <!-- Chips de respuesta rápida + Input -->
-      <div class="p-3 sm:p-4 border-t border-brand-border bg-white space-y-2.5">
-        <div v-if="chatComputado.chips?.length && !chatComputado.isComplete" class="flex flex-wrap gap-1.5">
+      <!-- Chips de respuesta rápida + Input fijo abajo -->
+      <div class="shrink-0 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 border-t border-brand-border bg-white space-y-2">
+        <div v-if="chatComputado.chips?.length && !chatComputado.isComplete" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           <button
             v-for="chip in chatComputado.chips"
             :key="chip.value"
             type="button"
             :disabled="auditando"
             @click="usarChip(chip)"
-            class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
             :class="chip.primary
               ? 'bg-brand-primary text-white hover:bg-brand-primary-hover shadow-2xs'
               : 'bg-brand-surface hover:bg-brand-surface-alt text-brand-ink border border-brand-border'"

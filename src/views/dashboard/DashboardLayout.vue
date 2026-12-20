@@ -4,14 +4,23 @@ import AdminTabs from '../../components/layout/AdminTabs.vue'
 import AdminBottomNav from '../../components/layout/AdminBottomNav.vue'
 import AdminFooter from '../../components/layout/AdminFooter.vue'
 import CopilotoComponent from '../../components/copiloto/CopilotoComponent.vue'
+import { isCalcChatFullscreen } from '../../composables/useCalculadoraChats'
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-brand-surface">
-    <AdminNav />
-    <AdminTabs />
+  <div
+    class="flex flex-col bg-brand-surface"
+    :class="isCalcChatFullscreen ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'"
+  >
+    <AdminNav v-if="!isCalcChatFullscreen" />
+    <AdminTabs v-if="!isCalcChatFullscreen" />
 
-    <main class="flex-1 max-w-7xl w-full mx-auto p-4 pb-24 sm:p-6 md:pb-8 lg:p-8">
+    <main
+      class="flex-1 w-full mx-auto"
+      :class="isCalcChatFullscreen
+        ? 'max-w-4xl min-h-0 flex flex-col overflow-hidden p-0'
+        : 'max-w-7xl p-4 pb-24 sm:p-6 md:pb-8 lg:p-8'"
+    >
       <router-view v-slot="{ Component }">
         <transition name="fade-slide" mode="out-in">
           <component :is="Component" />
@@ -19,14 +28,14 @@ import CopilotoComponent from '../../components/copiloto/CopilotoComponent.vue'
       </router-view>
     </main>
 
-    <div class="hidden md:block">
+    <div v-if="!isCalcChatFullscreen" class="hidden md:block">
       <AdminFooter />
     </div>
 
-    <AdminBottomNav />
+    <AdminBottomNav v-if="!isCalcChatFullscreen" />
 
     <!-- Copiloto IA Global para todo el Dashboard -->
-    <CopilotoComponent />
+    <CopilotoComponent v-show="!isCalcChatFullscreen" />
   </div>
 </template>
 

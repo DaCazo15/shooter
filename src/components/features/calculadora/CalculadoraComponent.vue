@@ -7,7 +7,7 @@ import { useCatalogo, obtenerChatCatalogoLocal } from '../../../composables/useC
 import { useClientes } from '../../../composables/useClientes'
 import { useInventario } from '../../../composables/useInventario'
 import { usePedidos } from '../../../composables/usePedidos'
-import { useCalculadoraChats } from '../../../composables/useCalculadoraChats'
+import { useCalculadoraChats, isCalcChatFullscreen } from '../../../composables/useCalculadoraChats'
 import { getNichePreset } from '../../../data/niches'
 import CalculadoraKPIs from './CalculadoraKPIs.vue'
 import CalculadoraChatFeed from './CalculadoraChatFeed.vue'
@@ -92,6 +92,7 @@ onMounted(() => {
 watch([() => route.query, () => catalogo.value.length], resolverQueryCatalogo)
 
 onUnmounted(() => {
+  isCalcChatFullscreen.value = false
   detenerEscuchaCatalogo()
   if (typeof detenerClientes === 'function') detenerClientes()
   if (typeof detenerInventario === 'function') detenerInventario()
@@ -199,7 +200,10 @@ const handleConvertirPedido = async (datosPedido) => {
 </script>
 
 <template>
-  <div class="space-y-3.5 max-w-4xl mx-auto">
+  <div
+    class="max-w-4xl mx-auto w-full"
+    :class="activeChat && chatComputado ? 'flex-1 min-h-0 flex flex-col h-full overflow-hidden' : 'space-y-3.5'"
+  >
     <!-- Vista 1: Feed cronológico de chats JSON -->
     <CalculadoraChatFeed
       v-if="!activeChat || !chatComputado"
@@ -212,27 +216,29 @@ const handleConvertirPedido = async (datosPedido) => {
       @eliminar-chat="handleEliminarChat"
     />
 
-    <!-- Vista 2: Chat activo (KPIs arriba -> Volver / Agregar al Catálogo -> Chat Wanter) -->
-    <template v-else>
-      <CalculadoraKPIs
-        :costoTotalUnitario="chatComputado.totals.costoTotalUnitario"
-        :costoMaterialesUnitario="chatComputado.totals.costoMaterialesUnitario"
-        :costoManoObraUnitario="chatComputado.totals.costoManoObraUnitario"
-        :pvpSugeridoUnitario="chatComputado.totals.pvpSugeridoUnitario"
-        :margenGanancia="chatComputado.draft.margenGanancia"
-        :gananciaNetaUnitaria="chatComputado.totals.gananciaNetaUnitaria"
-        :gananciaTotalLote="chatComputado.totals.gananciaTotalLote"
-        :facturacionTotalLote="chatComputado.totals.facturacionTotalLote"
-        :inversionTotalCompras="chatComputado.totals.inversionTotalCompras"
-        :cantidadProduccion="chatComputado.draft.cantidadProduccion"
-      />
+    <!-- Vista 2: Chat activo tipo WhatsApp (KPIs + barra fijos arriba -> mensajes scrolleables -> input fijo abajo) -->
+    <div v-else class="flex-1 min-h-0 flex flex-col h-full bg-brand-surface">
+      <div class="shrink-0 px-3 pt-2.5 pb-2 space-y-2 bg-brand-surface">
+        <CalculadoraKPIs
+          :costoTotalUnitario="chatComputado.totals.costoTotalUnitario"
+          :costoMaterialesUnitario="chatComputado.totals.costoMaterialesUnitario"
+          :costoManoObraUnitario="chatComputado.totals.costoManoObraUnitario"
+          :pvpSugeridoUnitario="chatComputado.totals.pvpSugeridoUnitario"
+          :margenGanancia="chatComputado.draft.margenGanancia"
+          :gananciaNetaUnitaria="chatComputado.totals.gananciaNetaUnitaria"
+          :gananciaTotalLote="chatComputado.totals.gananciaTotalLote"
+          :facturacionTotalLote="chatComputado.totals.facturacionTotalLote"
+          :inversionTotalCompras="chatComputado.totals.inversionTotalCompras"
+          :cantidadProduccion="chatComputado.draft.cantidadProduccion"
+        />
 
-      <div
-        v-if="catalogoExitoso"
-        class="p-3 bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs"
-      >
-        <i class="bi bi-stars text-sm"></i>
-        <span>Catálogo actualizado y chat vinculado correctamente.</span>
+        <div
+          v-if="catalogoExitoso"
+          class="p-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs"
+        >
+          <i class="bi bi-stars text-sm"></i>
+          <span>Catálogo actualizado y chat vinculado correctamente.</span>
+        </div>
       </div>
 
       <CalculadoraChatRoom
@@ -248,7 +254,7 @@ const handleConvertirPedido = async (datosPedido) => {
         @editar-turno="editarTurno"
         @abrir-whatsapp="modalWhatsAppAbierto = true"
       />
-    </template>
+    </div>
 
     <!-- Modal Publicar / Actualizar en Catálogo -->
     <CalculadoraCatalogoModal

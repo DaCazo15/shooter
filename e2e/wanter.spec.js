@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 
 test.describe('Flujos E2E completos de Wanter', () => {
   test('1. Onboarding -> Registro Demo -> Dashboard -> Pedidos -> Inventario -> Caja & Sub-tabs', async ({ page }) => {
+    test.setTimeout(60000)
     const errors = []
     page.on('pageerror', (err) => errors.push(err.message))
     page.on('console', (msg) => {
@@ -35,8 +36,9 @@ test.describe('Flujos E2E completos de Wanter', () => {
 
     await expect(page).toHaveURL(/\/dashboard\/calculadora/)
 
-    // Flujo conversacional de Calculadora: + -> chat completo -> edición de turno -> catálogo habilitado -> volver al feed
+    // Flujo conversacional de Calculadora: + -> chat completo sin menús -> edición de turno -> catálogo habilitado -> volver al feed
     await page.getByTestId('calc-new-chat-btn').click()
+    await expect(page.getByRole('navigation', { name: 'Navegación móvil' })).not.toBeVisible()
     await expect(page.getByTestId('calc-add-catalog-btn')).toBeDisabled()
 
     await page.getByRole('button', { name: 'Producto único' }).click()

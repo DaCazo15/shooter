@@ -4,6 +4,7 @@ import { reconstruirChatDesdeTurnos } from '../utils/calculadoraChatEngine'
 
 export const CALC_CHATS_STORAGE_KEY = 'wanter_calc_chats_v1'
 export const MAX_CALC_CHATS = 10
+export const isCalcChatFullscreen = ref(false)
 
 function leerChatsLocales() {
   if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return []
@@ -110,6 +111,7 @@ export function useCalculadoraChats({ symbolRef, materialesRef } = {}) {
     externalCatalogChat.value = null
     chats.value.unshift(nuevo)
     activeChatId.value = nuevo.id
+    isCalcChatFullscreen.value = true
     errorAuditoria.value = ''
     persistirLocales()
     return { ok: true, chat: nuevo }
@@ -121,6 +123,7 @@ export function useCalculadoraChats({ symbolRef, materialesRef } = {}) {
     const encontrado = chats.value.find((c) => c.id === chatId)
     if (!encontrado) return false
     activeChatId.value = encontrado.id
+    isCalcChatFullscreen.value = true
     return true
   }
 
@@ -134,6 +137,7 @@ export function useCalculadoraChats({ symbolRef, materialesRef } = {}) {
     }
     activeChatId.value = null
     externalCatalogChat.value = null
+    isCalcChatFullscreen.value = false
     errorAuditoria.value = ''
   }
 
@@ -182,6 +186,7 @@ export function useCalculadoraChats({ symbolRef, materialesRef } = {}) {
     externalCatalogChat.value = null
     chats.value.unshift(duplicado)
     activeChatId.value = duplicado.id
+    isCalcChatFullscreen.value = true
     errorAuditoria.value = ''
     persistirLocales()
     return { ok: true, chat: duplicado }
@@ -203,6 +208,7 @@ export function useCalculadoraChats({ symbolRef, materialesRef } = {}) {
       updatedAt: new Date().toISOString()
     }
     activeChatId.value = null
+    isCalcChatFullscreen.value = true
     errorAuditoria.value = ''
     return true
   }
