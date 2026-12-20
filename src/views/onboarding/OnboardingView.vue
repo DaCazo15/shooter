@@ -59,7 +59,7 @@ const slides = [
     companero: '/images/3d/mascot-maker.jpg',
     etiqueta: 'Paso 4 · Identidad',
     titulo: 'Configura tu marca',
-    descripcion: 'Personaliza el nombre de tu negocio y tu moneda principal.'
+    descripcion: 'Personaliza el nombre de tu negocio y tu moneda.'
   }
 ]
 
