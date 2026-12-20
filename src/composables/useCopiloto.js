@@ -12,7 +12,7 @@ import { useCuentas } from './useCuentas'
 import { useAgenda } from './useAgenda'
 
 /**
- * Composable para Wanter Copilot.
+ * Composable para wanter AI.
  * Clasificación de intención local (Bag-of-Words + Levenshtein) con respuestas
  * basadas en los datos reales del negocio en el cliente.
  */
@@ -74,7 +74,7 @@ export function useCopiloto() {
       await neuralCopilot.entrenar()
       saludNegocio.value = { tieneData: true, estado: 'optimo' }
     } catch (err) {
-      console.warn('Inicialización de Wanter Copilot:', err)
+      console.warn('Inicialización de wanter AI:', err)
     } finally {
       cargandoDiagnostico.value = false
     }
@@ -130,7 +130,7 @@ export function useCopiloto() {
         content: respuesta
       })
     } catch (err) {
-      console.error('Error en Wanter Copilot:', err)
+      console.error('Error en wanter AI:', err)
       error.value = err.message
       mensajes.value.push({
         id: (Date.now() + 1).toString(),

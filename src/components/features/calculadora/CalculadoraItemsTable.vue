@@ -21,11 +21,8 @@ const modalTiposAbierto = ref(false)
       <div>
         <div class="flex items-center gap-2 text-brand-primary font-bold text-sm">
           <i class="bi bi-puzzle-fill"></i>
-          <span>Materiales e Insumos del Pedido</span>
+          <span>Materiales del Pedido</span>
         </div>
-        <p class="text-xs text-gray-500 mt-0.5">
-          Agrega insumos comprados por paquete (rollos, bolsas) o gastos fijos directos (cartulina, anime, etiquetas)
-        </p>
       </div>
 
       <!-- Botones Rápidos para Agregar Material -->

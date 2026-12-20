@@ -85,7 +85,7 @@ defineExpose({ scrollToBottom })
         <i class="bi bi-stars animate-spin text-sm"></i>
       </div>
       <div class="bg-white border border-brand-border rounded-2xl px-4 py-3 shadow-xs flex items-center gap-2">
-        <span class="text-xs text-gray-500 font-medium">Wanter Copilot analizando</span>
+        <span class="text-xs text-gray-500 font-medium">wanter AI analizando</span>
         <span class="inline-flex gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-brand-primary animate-bounce"></span>
           <span class="w-1.5 h-1.5 rounded-full bg-brand-primary animate-bounce [animation-delay:0.2s]"></span>

@@ -1,5 +1,5 @@
 /**
- * Motor de Red Neuronal y Clasificación de Lenguaje Natural para Wanter Copilot.
+ * Motor de Red Neuronal y Clasificación de Lenguaje Natural para wanter AI.
  * Inferencia 100% en el cliente, cero latencia, sin llamadas a APIs externas.
  */
 

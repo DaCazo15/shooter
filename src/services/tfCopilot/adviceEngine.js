@@ -1,5 +1,5 @@
 /**
- * Motor Generador de Consejos y Respuestas de Wanter Copilot.
+ * Motor Generador de Consejos y Respuestas de wanter AI.
  * 
  * Regla de negocio fundamental: Siempre formula consejos prácticos, cálidos y accionables,
  * e incluye respuestas basadas en datos reales del negocio (contextoNegocio).
@@ -532,7 +532,7 @@ ${prodsMuestra}${total > 4 ? `\n• *... y ${total - 4} artículos más.*` : ''}
     }
 
     case INTENTS.SALUDO_AYUDA:
-      return `¡Hola! Soy **Wanter Copilot** ✨, el asesor inteligente de tu marca.
+      return `¡Hola! Soy **wanter AI** ✨, el asesor inteligente de tu marca.
 
 Puedo ayudarte con datos reales de tu negocio y consejos prácticos en:
 • **Precios y márgenes** en la calculadora 💰

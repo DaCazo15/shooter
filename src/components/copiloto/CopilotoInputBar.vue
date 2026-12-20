@@ -21,7 +21,7 @@ defineEmits(['update:modelValue', 'submit'])
           :value="modelValue"
           @input="$emit('update:modelValue', $event.target.value)"
           type="text"
-          placeholder="Hazle una consulta a Wanter Copilot..."
+          placeholder="Hazle una consulta a wanter AI..."
           :disabled="disabled"
           class="w-full px-3 py-2 text-xs bg-transparent focus:outline-none placeholder-gray-400 font-medium"
         />

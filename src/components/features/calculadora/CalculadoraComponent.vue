@@ -186,14 +186,16 @@ const handleReiniciar = () => {
         role="tab"
         :data-testid="`calc-step-tab-${paso.id}`"
         :aria-selected="pasoActual === paso.id"
+        :aria-label="paso.titulo"
+        :title="paso.titulo"
         @click="irPaso(paso.id)"
-        class="py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer truncate"
+        class="py-2 px-1.5 sm:px-3 rounded-xl text-sm sm:text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer truncate"
         :class="pasoActual === paso.id
           ? 'bg-brand-primary text-white shadow-xs'
           : 'text-gray-600 hover:bg-brand-surface-alt'"
       >
         <i :class="['bi', paso.icono]"></i>
-        <span class="truncate">{{ paso.id + 1 }}. {{ paso.titulo }}</span>
+        <span class="hidden sm:inline truncate">{{ paso.titulo }}</span>
       </button>
     </div>
 

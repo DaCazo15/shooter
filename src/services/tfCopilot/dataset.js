@@ -1,5 +1,5 @@
 /**
- * Dataset de entrenamiento para el clasificador de intenciones conversacionales de Wanter Copilot.
+ * Dataset de entrenamiento para el clasificador de intenciones conversacionales de wanter AI.
  * Especializado en talleres de artesanía, joyería, confección y pequeños comercios.
  */
 
@@ -200,7 +200,7 @@ export const TRAINING_DATA = [
 
   // --- SALUDO Y AYUDA ---
   { text: 'Hola, ¿qué puedes hacer?', intent: INTENTS.SALUDO_AYUDA },
-  { text: 'Buenos días Wanter Copilot', intent: INTENTS.SALUDO_AYUDA },
+  { text: 'Buenos días wanter AI', intent: INTENTS.SALUDO_AYUDA },
   { text: 'Buenas tardes, necesito ayuda', intent: INTENTS.SALUDO_AYUDA },
   { text: '¿En qué me puedes colaborar hoy?', intent: INTENTS.SALUDO_AYUDA },
   { text: 'Hola asistente wanter', intent: INTENTS.SALUDO_AYUDA },

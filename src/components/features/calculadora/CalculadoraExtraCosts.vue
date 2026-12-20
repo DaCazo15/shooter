@@ -18,14 +18,14 @@ const emit = defineEmits([
   <div class="bg-white p-6 rounded-2xl border border-brand-border shadow-xs space-y-4">
     <div class="flex items-center gap-2 text-brand-primary font-bold text-sm border-b border-brand-surface pb-3">
       <i class="bi bi-clock-history"></i>
-      <span>Mano de Obra, Tiempo & Empaques (Opcional)</span>
+      <span>Mano de Obra (Opcional)</span>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <!-- Horas de Trabajo -->
       <div>
         <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-          Tiempo Total de Elaboración (Horas)
+          Tiempo de Elaboración (Horas)
         </label>
         <input
           :value="horasTrabajo"
@@ -42,7 +42,7 @@ const emit = defineEmits([
       <!-- Precio por Hora -->
       <div>
         <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-          Tarifa por Hora de Trabajo ($)
+          Tarifa por Hora ($)
         </label>
         <input
           :value="precioHora"
@@ -59,7 +59,7 @@ const emit = defineEmits([
       <!-- Costo de Empaque / Packaging -->
       <div>
         <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-          Empaque / Bolsa / Packaging ($/unidad)
+          Empaque ($/unidad)
         </label>
         <input
           :value="costoEmpaqueEnvio"

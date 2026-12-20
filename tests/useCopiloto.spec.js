@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { neuralCopilot } from '../src/services/tfCopilot/model'
 import { generarConsejoConversacional } from '../src/services/tfCopilot/adviceEngine'
 
-describe('Wanter Copilot engine', () => {
+describe('wanter AI engine', () => {
   it('entrena la red neuronal local y responde consultas de costos', async () => {
     await neuralCopilot.entrenar()
     const texto = '¿Cómo calculo el precio de una pulsera?'

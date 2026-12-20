@@ -24,20 +24,20 @@ const margenesRapidos = [
   <div class="bg-white p-4 sm:p-6 rounded-2xl border border-brand-border shadow-xs space-y-4">
     <div class="flex items-center gap-2 text-brand-primary font-bold text-sm border-b border-brand-surface pb-2.5">
       <i class="bi bi-tag-fill"></i>
-      <span>Paso 1 · Datos del Producto y Margen</span>
+      <span>Datos del Producto y Margen</span>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
       <!-- Nombre del Producto -->
       <div class="md:col-span-6">
         <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-          ¿Qué estás calculando? (Nombre del Producto)
+          ¿Qué estás calculando?
         </label>
         <input
           :value="nombreProyecto"
           @input="emit('update:nombreProyecto', $event.target.value)"
           type="text"
-          placeholder="Arreglo de 6 Flores / Bolso de Lino / Caja de Cupcakes"
+          placeholder="Nombre del Producto"
           class="w-full px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-medium text-gray-800"
         />
       </div>

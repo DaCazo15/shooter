@@ -21,8 +21,8 @@
 - **Caja Rápida & Cuentas Multimoneda**: Registro ágil de ventas y gastos conectado al balance de cuentas en USD, VES, EUR, COP y MXN.
 - **Calculadora de Costos & Cotizaciones**: Costeo fraccionado de materia prima (por paquete, unidad o lote), mano de obra, márgenes y envío directo de cotización por WhatsApp.
 - **Catálogo, Inventario & Clientes**: Control de productos, insumos con alertas de stock mínimo, proveedores y directorio de clientes.
-- **Constructor CMD (Web & Linktree)**: Editor visual con 4 temas de vitrina (*Botánico*, *Atelier Terracota*, *Boutique Rose*, *Minimal Ink*) y subdominio público.
-- **Wanter Copilot Local**: Clasificador local de intención (Bag-of-Words + distancia de Levenshtein) con diagnósticos en tiempo real sin dependencias de APIs externas.
+- **Constructor CMD (Web & Linktree)**: Editor visual con 4 temas de vitrina (_Botánico_, _Atelier Terracota_, _Boutique Rose_, _Minimal Ink_) y subdominio público.
+- **wanter AI Local**: Clasificador local de intención (Bag-of-Words + distancia de Levenshtein) con diagnósticos en tiempo real sin dependencias de APIs externas.
 
 ---
 

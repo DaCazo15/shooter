@@ -26,7 +26,7 @@ const emit = defineEmits(['cotizar-whatsapp', 'guardar-presupuesto', 'publicar-c
       <div>
         <div class="flex items-center gap-2 text-brand-primary font-bold text-sm">
           <i class="bi bi-check2-circle"></i>
-          <span>Paso 4 · Resumen y Acciones</span>
+          <span>Resumen y Acciones</span>
         </div>
         <p class="text-xs text-gray-500 mt-0.5">
           {{ nombreProyecto || 'Producto sin nombre' }} · Lote de {{ cantidadProduccion }} {{ cantidadProduccion === 1 ? 'unidad' : 'unidades' }} ({{ itemsCount }} insumos)
@@ -88,7 +88,7 @@ const emit = defineEmits(['cotizar-whatsapp', 'guardar-presupuesto', 'publicar-c
         class="w-full py-3 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
       >
         <i class="bi bi-bag-plus-fill"></i>
-        <span>Convertir a Producto de Catálogo ✨</span>
+        <span>Crear Producto</span>
       </button>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
