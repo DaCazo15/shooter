@@ -123,3 +123,19 @@ CREATE POLICY "wanter_media_auth_delete" ON storage.objects
     bucket_id = 'wanter-media'
     AND (storage.foldername(name))[1] = (select auth.uid())::text
   );
+
+-- 5. ÍNDICES PARA LLAVES FORÁNEAS (Performance Advisor)
+CREATE INDEX IF NOT EXISTS idx_movimientos_caja_cuenta_id
+  ON public.movimientos_caja (cuenta_id);
+
+CREATE INDEX IF NOT EXISTS idx_cuentas_por_pagar_proveedor_id
+  ON public.cuentas_por_pagar (proveedor_id)
+  WHERE proveedor_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_documentos_notas_pedido_id
+  ON public.documentos_notas (pedido_id)
+  WHERE pedido_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_documentos_notas_cliente_id
+  ON public.documentos_notas (cliente_id)
+  WHERE cliente_id IS NOT NULL;
