@@ -266,7 +266,7 @@ const siguiente = () => {
         @click="guardarYIrA('login')"
         class="w-full py-3 bg-zinc-200 hover:bg-zinc-300 text-zinc-800 border border-zinc-300 rounded-2xl text-xs font-bold transition cursor-pointer"
       >
-        Ya tengo cuenta · Iniciar sesión
+        Ya tengo cuenta
       </button>
     </div>
   </div>
