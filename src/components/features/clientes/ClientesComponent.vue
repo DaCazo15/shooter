@@ -1,6 +1,20 @@
 <script setup>
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useClientes } from '../../../composables/useClientes'
+import { usePedidos } from '../../../composables/usePedidos'
+import { useToast } from '../../../composables/useToast'
+import { useAuthStore } from '../../../stores/authStore'
+import { enriquecerClientesConPedidos } from '../../../utils/clientesMetrics'
+import ClientesKPIs from './ClientesKPIs.vue'
+import ClientesFilters from './ClientesFilters.vue'
+import ClientesCardList from './ClientesCardList.vue'
+import ClienteHistorialModal from './ClienteHistorialModal.vue'
 import ClienteModal from './ClienteModal.vue'
+
+const router = useRouter()
+const toast = useToast()
+const authStore = useAuthStore()
 
 const {
   clientes,
@@ -15,125 +29,181 @@ const {
   abrirWhatsApp
 } = useClientes()
 
+const { pedidos, iniciarEscuchaPedidos, detenerEscucha: detenerPedidos } = usePedidos()
+
+const busqueda = ref('')
+const segmento = ref('todos')
+const clienteHistorial = ref(null)
+
+onMounted(() => {
+  iniciarEscuchaPedidos()
+})
+
+onUnmounted(() => {
+  detenerPedidos()
+})
+
+const clientesEnriquecidos = computed(() =>
+  enriquecerClientesConPedidos(clientes.value, pedidos.value)
+)
+
+const totalClientes = computed(() => clientesEnriquecidos.value.length)
+const clientesFrecuentes = computed(
+  () => clientesEnriquecidos.value.filter(c => c.totalPedidosReales >= 2).length
+)
+const clientesConSaldo = computed(
+  () => clientesEnriquecidos.value.filter(c => c.saldoPendiente > 0).length
+)
+
+const clientesFiltrados = computed(() => {
+  const q = busqueda.value.trim().toLowerCase()
+  return clientesEnriquecidos.value.filter((c) => {
+    const matchText = !q ||
+      `${c.nombre || ''} ${c.apellido || ''}`.toLowerCase().includes(q) ||
+      (c.telefono || '').toLowerCase().includes(q) ||
+      (c.direccion || '').toLowerCase().includes(q)
+
+    const matchSegmento = segmento.value === 'todos'
+      ? true
+      : segmento.value === 'con_saldo'
+        ? c.saldoPendiente > 0
+        : c.totalPedidosReales >= 2
+
+    return matchText && matchSegmento
+  })
+})
+
+const handleWhatsAppCliente = (cliente) => {
+  if (!cliente?.telefono) {
+    toast.error('Este cliente no tiene teléfono registrado')
+    return
+  }
+  const marca = authStore.user?.businessName || 'nuestro negocio'
+  const mensaje = cliente.saldoPendiente > 0
+    ? `Hola ${cliente.nombre}, te escribimos de ${marca}. Te recordamos que tienes un saldo pendiente de $${cliente.saldoPendiente.toFixed(2)} en tus pedidos. ¿Cómo te ayudamos hoy?`
+    : ''
+  abrirWhatsApp(cliente.telefono, mensaje)
+}
+
+const irANuevoPedido = (cliente) => {
+  const nombre = `${cliente.nombre || ''} ${cliente.apellido || ''}`.trim()
+  clienteHistorial.value = null
+  router.push({
+    name: 'dashboard-pedidos',
+    query: {
+      nuevo: '1',
+      clienteNombre: nombre,
+      clienteTelefono: cliente.telefono || ''
+    }
+  })
+}
+
 const handleGuardarCliente = async (datos) => {
   try {
     await guardarCliente(datos)
+    toast.success('Cliente guardado')
   } catch (err) {
-    alert('No se pudo guardar el cliente en el servidor: ' + (err.message || 'Error de conexión'))
+    toast.error('No se pudo guardar el cliente: ' + (err.message || 'Error de conexión'))
   }
 }
 
 const handleEliminarCliente = async (id) => {
   try {
     await eliminarCliente(id)
+    toast.info('Cliente eliminado')
   } catch (err) {
-    alert('No se pudo eliminar el cliente del servidor: ' + (err.message || 'Error de conexión'))
+    toast.error('No se pudo eliminar el cliente: ' + (err.message || 'Error de conexión'))
   }
 }
 </script>
 
 <template>
-  <div class="space-y-6">
-    <!-- Header -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-brand-border shadow-xs">
-      <div>
-        <h1 class="text-2xl font-bold font-serif-title text-brand-ink">Gestión de Clientes</h1>
-        <p class="text-xs text-gray-500 mt-1">Registra, edita y contacta a tus clientes directamente</p>
-      </div>
+  <div class="space-y-4">
+    <!-- Cabecera compacta + CTA -->
+    <div class="flex items-center justify-between gap-3">
+      <h1 class="text-xl sm:text-2xl font-extrabold text-brand-ink flex items-center gap-2">
+        <span class="w-9 h-9 rounded-xl bg-brand-surface-alt text-brand-primary flex items-center justify-center text-base shrink-0" aria-hidden="true">
+          <i class="bi bi-people"></i>
+        </span>
+        <span>Clientes</span>
+      </h1>
+
       <button
         type="button"
         @click="abrirModalCrear"
-        class="px-5 py-2.5 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2"
+        class="px-4 py-2.5 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 shrink-0 cursor-pointer"
       >
-        <i class="bi bi-person-plus"></i> Registrar Cliente
+        <i class="bi bi-person-plus"></i>
+        <span>Cliente</span>
       </button>
     </div>
 
-    <!-- Estado Vacío -->
-    <div v-if="!clientes.length && !cargando" class="text-center py-16 bg-white rounded-2xl border border-dashed border-brand-border space-y-3">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-surface-alt text-brand-primary flex items-center justify-center text-2xl">
+    <!-- KPIs en fila horizontal compacta -->
+    <ClientesKPIs
+      :total-clientes="totalClientes"
+      :clientes-frecuentes="clientesFrecuentes"
+      :clientes-con-saldo="clientesConSaldo"
+    />
+
+    <!-- Buscador y segmentación -->
+    <ClientesFilters
+      v-model:busqueda="busqueda"
+      v-model:segmento="segmento"
+    />
+
+    <!-- Cargando -->
+    <div v-if="cargando && !clientes.length" class="text-center py-12">
+      <i class="bi bi-arrow-repeat animate-spin text-2xl text-brand-primary"></i>
+      <p class="text-xs text-gray-500 mt-2">Cargando clientes...</p>
+    </div>
+
+    <!-- Vacío sin clientes o sin coincidencias -->
+    <div
+      v-else-if="!clientesFiltrados.length"
+      class="text-center py-12 bg-white rounded-2xl border border-dashed border-brand-border space-y-2.5 px-4"
+    >
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-surface-alt text-brand-primary flex items-center justify-center text-xl">
         <i class="bi bi-people"></i>
       </div>
-      <h3 class="font-bold text-sm text-brand-ink">Sin clientes registrados</h3>
-      <p class="text-xs text-gray-500 max-w-sm mx-auto">Agrega tus clientes para gestionar pedidos y comunicarte de forma rápida por WhatsApp.</p>
+      <h3 class="font-bold text-sm text-brand-ink">
+        {{ clientes.length ? 'Sin resultados para ese filtro' : 'Aún no tienes clientes registrados' }}
+      </h3>
+      <p class="text-xs text-gray-500 max-w-sm mx-auto">
+        {{
+          clientes.length
+            ? 'Prueba cambiando la búsqueda o selecciona Todos.'
+            : 'Registra a tus clientes para ver cuánto te compran, saldos pendientes y enviarles WhatsApp en 1 toque.'
+        }}
+      </p>
       <button
+        v-if="!clientes.length"
+        type="button"
         @click="abrirModalCrear"
-        class="mt-2 px-5 py-2 bg-brand-primary text-white text-xs font-bold rounded-xl shadow-xs hover:bg-brand-primary-hover transition inline-flex items-center gap-1.5"
+        class="mt-1 px-4 py-2 bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold rounded-xl shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer"
       >
-        <i class="bi bi-person-plus"></i> Agregar el primero
+        <i class="bi bi-person-plus"></i> Agregar primer cliente
       </button>
     </div>
 
-    <!-- Tabla de Clientes -->
-    <div v-else-if="clientes.length > 0" class="bg-white rounded-2xl border border-brand-border shadow-xs overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left">
-          <thead>
-            <tr class="bg-brand-surface text-[10px] text-gray-500 uppercase tracking-wider font-bold border-b border-brand-border">
-              <th class="p-4">Cliente</th>
-              <th class="p-4">Contacto</th>
-              <th class="p-4">Dirección</th>
-              <th class="p-4 text-center">Pedidos</th>
-              <th class="p-4 text-center">Acciones</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-brand-surface text-xs">
-            <tr v-for="cliente in clientes" :key="cliente.id" class="hover:bg-brand-surface/60 transition">
-              <td class="p-4">
-                <div class="flex items-center gap-3">
-                  <div class="w-9 h-9 rounded-xl bg-brand-surface-alt text-brand-primary flex items-center justify-center text-sm font-bold shrink-0">
-                    {{ (cliente.nombre || '?')[0].toUpperCase() }}
-                  </div>
-                  <span class="font-bold text-brand-ink">{{ cliente.nombre }} {{ cliente.apellido }}</span>
-                </div>
-              </td>
-              <td class="p-4">
-                <div class="text-brand-ink font-medium">{{ cliente.telefono }}</div>
-                <div class="text-[11px] text-gray-400">{{ cliente.correo || 'Sin correo' }}</div>
-              </td>
-              <td class="p-4 text-gray-600">
-                {{ cliente.direccion || 'No especificada' }}
-              </td>
-              <td class="p-4 text-center">
-                <span class="px-2.5 py-1 bg-brand-surface-alt text-brand-primary text-[11px] font-bold rounded-full">
-                  {{ cliente.cantidadPedidos }}
-                </span>
-              </td>
-              <td class="p-4">
-                <div class="flex items-center justify-center gap-1.5">
-                  <button
-                    type="button"
-                    @click="abrirWhatsApp(cliente.telefono)"
-                    class="p-2 text-emerald-500 hover:bg-emerald-50 rounded-lg transition"
-                    title="Chat por WhatsApp"
-                  >
-                    <i class="bi bi-whatsapp"></i>
-                  </button>
-                  <button
-                    type="button"
-                    @click="abrirModalEditar(cliente)"
-                    class="p-2 text-brand-primary hover:bg-brand-surface-alt rounded-lg transition"
-                    title="Editar datos"
-                  >
-                    <i class="bi bi-pencil"></i>
-                  </button>
-                  <button
-                    type="button"
-                    @click="handleEliminarCliente(cliente.id)"
-                    class="p-2 text-red-400 hover:bg-red-50 rounded-lg transition"
-                    title="Eliminar cliente"
-                  >
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <!-- Tarjetas de clientes -->
+    <ClientesCardList
+      v-else
+      :clientes="clientesFiltrados"
+      @whatsapp="handleWhatsAppCliente"
+      @ver-historial="clienteHistorial = $event"
+      @editar="abrirModalEditar"
+      @eliminar="handleEliminarCliente"
+    />
 
-    <!-- Modal -->
+    <!-- Historial y nuevo pedido rápido -->
+    <ClienteHistorialModal
+      :cliente="clienteHistorial"
+      @cerrar="clienteHistorial = null"
+      @whatsapp="handleWhatsAppCliente"
+      @nuevo-pedido="irANuevoPedido"
+    />
+
+    <!-- Modal crear/editar -->
     <ClienteModal
       :mostrar="esModalAbierta"
       :cliente="clienteSeleccionado"

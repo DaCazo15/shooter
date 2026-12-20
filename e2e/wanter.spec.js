@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 test.describe('Flujos E2E completos de Wanter', () => {
   test('1. Onboarding -> Registro Demo -> Dashboard -> Pedidos -> Inventario -> Caja & Sub-tabs', async ({ page }) => {
-    test.setTimeout(60000)
+    test.setTimeout(90000)
     const errors = []
     page.on('pageerror', (err) => errors.push(err.message))
     page.on('console', (msg) => {
@@ -78,6 +78,20 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await page.getByRole('button', { name: 'Usar 50%' }).click()
     await page.getByRole('button', { name: /Guardar Pedido/i }).click()
     await expect(page.getByText('Cliente E2E')).toBeVisible()
+
+    // Clientes: registrar cliente con mismo nombre para cruzar su pedido e historial
+    await page.goto('/dashboard/clientes')
+    await expect(page.getByRole('heading', { level: 1, name: /Clientes/i })).toBeVisible()
+    await page.getByRole('button', { name: /Cliente/i }).first().click()
+    await page.getByPlaceholder('Juan', { exact: true }).fill('Cliente')
+    await page.getByPlaceholder('Pérez').fill('E2E')
+    await page.getByPlaceholder('584120000000').fill('04125550101')
+    await page.getByRole('button', { name: /Registrar/i }).first().click()
+    await expect(page.getByText('Cliente E2E')).toBeVisible()
+    await expect(page.getByText('$100.00').first()).toBeVisible()
+    await page.getByRole('button', { name: /Ver historial/i }).click()
+    await expect(page.getByText(/Historial de Pedidos/i)).toBeVisible()
+    await page.getByRole('button', { name: /Cerrar historial/i }).click()
 
     // Inventario: verificar título dinámico y crear material
     await page.goto('/dashboard/inventario')

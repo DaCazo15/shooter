@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { usePedidos, ESTADOS_TALLER } from '../../../composables/usePedidos'
 import { useClientes } from '../../../composables/useClientes'
 import { useCuentas } from '../../../composables/useCuentas'
@@ -15,6 +16,8 @@ import PedidoCard from './PedidoCard.vue'
 import PedidoModal from './PedidoModal.vue'
 import PedidoAbonoModal from './PedidoAbonoModal.vue'
 
+const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 const toast = useToast()
 const {
@@ -38,12 +41,21 @@ const filtroEstado = ref('todos')
 const modalPedidoAbierto = ref(false)
 const modalAbonoAbierto = ref(false)
 const pedidoParaAbonar = ref(null)
+const clientePrefill = ref(null)
 let unsubCuentas = null
 
 onMounted(() => {
   iniciarEscuchaPedidos()
   obtenerClientes()
   unsubCuentas = cargarCuentas()
+  if (route.query.nuevo === '1') {
+    clientePrefill.value = {
+      nombre: String(route.query.clienteNombre || ''),
+      telefono: String(route.query.clienteTelefono || '')
+    }
+    modalPedidoAbierto.value = true
+    router.replace({ name: 'dashboard-pedidos' })
+  }
 })
 
 onUnmounted(() => {
@@ -60,6 +72,7 @@ const handleCrearPedido = async (datos) => {
   try {
     await crearPedido(datos, registrarMovimiento)
     modalPedidoAbierto.value = false
+    clientePrefill.value = null
     toast.success('Pedido creado en taller')
   } catch (err) {
     toast.error(err.message || 'No se pudo crear el pedido')
@@ -191,7 +204,8 @@ const descargarTarjetaPng = (pedido) => {
       :mostrar="modalPedidoAbierto"
       :clientes="clientes"
       :cuentas="cuentas"
-      @cerrar="modalPedidoAbierto = false"
+      :cliente-inicial="clientePrefill"
+      @cerrar="modalPedidoAbierto = false; clientePrefill = null"
       @guardar="handleCrearPedido"
     />
 

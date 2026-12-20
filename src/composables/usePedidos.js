@@ -29,6 +29,11 @@ function guardarPedidosWebDemo(lista) {
   }
 }
 
+function syncDemoOrdersStorage(lista) {
+  if (!DEMO_MODE) return
+  guardarPedidosWebDemo(lista.filter(p => p.id !== 'demo_ped_1'))
+}
+
 export const ESTADOS_TALLER = [
   { id: 'pendiente', label: 'Por iniciar', badgeClass: 'bg-gray-100 text-gray-700' },
   { id: 'en_proceso', label: 'En taller', badgeClass: 'bg-brand-accent-soft text-brand-accent' },
@@ -194,6 +199,7 @@ export function usePedidos() {
         created_at: new Date().toISOString()
       })
       pedidos.value.unshift(pedidoCreado)
+      syncDemoOrdersStorage(pedidos.value)
     }
 
     if (pedidoCreado.fechaEntrega) {
@@ -238,8 +244,11 @@ export function usePedidos() {
         .eq('id', pedidoId)
         .eq('user_id', uid)
       if (error) throw error
+      pedido.abonos = abonosActualizados
+    } else {
+      pedido.abonos = abonosActualizados
+      syncDemoOrdersStorage(pedidos.value)
     }
-    pedido.abonos = abonosActualizados
 
     if (cuentaId && typeof registrarMovimientoFn === 'function') {
       await registrarMovimientoFn({
@@ -266,6 +275,9 @@ export function usePedidos() {
     }
     const pedido = pedidos.value.find(p => p.id === pedidoId)
     if (pedido) pedido.estadoTaller = estadoTaller
+    if (!supabase || !UUID_REGEX.test(uid)) {
+      syncDemoOrdersStorage(pedidos.value)
+    }
   }
 
   const eliminarPedido = async (pedidoId) => {
@@ -277,6 +289,9 @@ export function usePedidos() {
       if (error) throw error
     }
     pedidos.value = pedidos.value.filter(p => p.id !== pedidoId)
+    if (!supabase || !UUID_REGEX.test(uid)) {
+      syncDemoOrdersStorage(pedidos.value)
+    }
   }
 
   const confirmarPedidoWeb = async (pedidoId) => {

@@ -11,6 +11,10 @@ const props = defineProps({
   cuentas: {
     type: Array,
     default: () => []
+  },
+  clienteInicial: {
+    type: Object,
+    default: null
   }
 })
 
@@ -27,8 +31,8 @@ const estadoTaller = ref('pendiente')
 
 watch(() => props.mostrar, (open) => {
   if (open) {
-    clienteNombre.value = ''
-    clienteTelefono.value = ''
+    clienteNombre.value = props.clienteInicial?.nombre || ''
+    clienteTelefono.value = props.clienteInicial?.telefono || ''
     descripcion.value = ''
     total.value = ''
     abonoInicial.value = ''

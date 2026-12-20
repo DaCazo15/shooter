@@ -156,10 +156,12 @@ export function useClientes(initialUid = null) {
     }
   }
 
-  const abrirWhatsApp = (telefono) => {
+  const abrirWhatsApp = (telefono, mensaje = '') => {
     if (!telefono) return
-    const numeroLimpio = telefono.replace(/\D/g, '')
-    window.open(`https://wa.me/${numeroLimpio}`, '_blank')
+    const numeroLimpio = String(telefono).replace(/\D/g, '')
+    if (!numeroLimpio) return
+    const query = mensaje ? `?text=${encodeURIComponent(mensaje)}` : ''
+    window.open(`https://wa.me/${numeroLimpio}${query}`, '_blank', 'noopener,noreferrer')
   }
 
   const abrirModalCrear = () => {
