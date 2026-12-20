@@ -97,28 +97,35 @@ const categorias = computed(() => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <!-- Header Principal -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-brand-border shadow-xs">
-      <div>
-        <h1 class="text-2xl font-bold font-serif-title text-brand-ink">Catálogo de Productos</h1>
-        <p class="text-xs text-gray-500 mt-1">Administra tu inventario de productos terminados, precios de venta y margen comercial</p>
+  <div class="space-y-3 sm:space-y-5">
+    <!-- Header compacto en una sola fila -->
+    <div class="flex items-center justify-between gap-3 bg-white px-4 py-3 sm:px-5 sm:py-4 rounded-2xl border border-brand-border shadow-xs">
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-xl font-bold font-serif-title text-brand-ink truncate">
+          Catálogo de Productos
+        </h1>
+        <p class="hidden sm:block text-xs text-gray-500 mt-0.5 truncate">
+          Administra tus productos terminados, precios de venta y margen comercial
+        </p>
       </div>
 
       <button
+        type="button"
+        aria-label="Agregar Producto"
         @click="abrirModalCrear"
-        class="px-5 py-2.5 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2"
+        class="px-3.5 py-2 sm:px-4 sm:py-2.5 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5 shrink-0 cursor-pointer"
       >
-        <i class="bi bi-plus-circle-fill"></i>
-        <span>Agregar Producto</span>
+        <i class="bi bi-plus-lg"></i>
+        <span class="sm:hidden">Nuevo</span>
+        <span class="hidden sm:inline">Agregar Producto</span>
       </button>
     </div>
 
-    <!-- 1. Métricas / Valor del Catálogo -->
+    <!-- 1. KPIs Horizontales -->
     <CatalogoStats :metricas="metricasCatalogo" />
 
-    <!-- 2. Filtros y Búsqueda -->
-    <div class="bg-white p-4 rounded-2xl border border-brand-border shadow-xs flex flex-col md:flex-row justify-between items-center gap-4">
+    <!-- 2. Filtros y Búsqueda compactos -->
+    <div class="bg-white p-3 sm:p-4 rounded-2xl border border-brand-border shadow-xs flex flex-col md:flex-row justify-between items-stretch md:items-center gap-2.5 sm:gap-4">
       <!-- Búsqueda -->
       <div class="w-full md:w-72 relative">
         <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
@@ -132,13 +139,14 @@ const categorias = computed(() => {
         />
       </div>
 
-      <!-- Filtros por Categoría -->
-      <div class="flex flex-wrap gap-2 w-full md:w-auto">
+      <!-- Filtros por Categoría en una sola fila deslizable -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 w-full md:w-auto">
         <button
           v-for="cat in categorias"
           :key="cat"
+          type="button"
           @click="categoriaFiltro = cat"
-          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
+          class="px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold transition shrink-0 cursor-pointer"
           :class="categoriaFiltro === cat ? 'bg-brand-primary text-white shadow-xs' : 'bg-brand-surface text-gray-600 hover:bg-brand-surface-alt'"
         >
           {{ cat }}
@@ -147,12 +155,12 @@ const categorias = computed(() => {
     </div>
 
     <!-- 3. Lista / Grilla de Productos -->
-    <div v-if="cargando" class="text-center py-16 text-gray-400 text-xs font-semibold">
+    <div v-if="cargando" class="text-center py-12 text-gray-400 text-xs font-semibold">
       <i class="bi bi-arrow-repeat animate-spin text-2xl block mb-2 text-brand-primary"></i>
       Cargando catálogo...
     </div>
 
-    <div v-else-if="productosFiltrados.length === 0" class="text-center py-16 bg-white rounded-2xl border border-dashed border-brand-border p-8 space-y-3">
+    <div v-else-if="productosFiltrados.length === 0" class="text-center py-10 px-4 bg-white rounded-2xl border border-dashed border-brand-border space-y-2.5">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-surface-alt text-brand-primary flex items-center justify-center text-2xl">
         <i class="bi bi-bag-plus"></i>
       </div>

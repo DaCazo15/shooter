@@ -352,7 +352,7 @@ export function useCuentas() {
           const idx = cuentas.value.findIndex(c => c.id === id)
           if (idx !== -1) cuentas.value[idx] = { ...cuentas.value[idx], nombre, moneda, tipoCuenta, saldoInicial: saldoNum }
         } else {
-          const localId = `local_${Date.now()}`
+          const localId = `local_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
           guardarTipoCuentaLocal(localId, tipoCuenta)
           cuentas.value.unshift({
             id: localId,

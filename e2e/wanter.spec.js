@@ -21,8 +21,9 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await page.getByTestId('niche-card-ropa').click()
     await page.getByRole('button', { name: /Continuar/i }).click()
 
+    await expect(page.getByRole('heading', { name: 'Configura tu marca' })).toBeVisible()
     await page.getByPlaceholder(/Taller Luna|Nombre/i).fill('Taller E2E')
-    await page.getByRole('button', { name: /Crear mi cuenta|Finalizar|Continuar/i }).click()
+    await page.getByRole('button', { name: 'Crear mi cuenta' }).click()
     await expect(page).toHaveURL(/\/registro/, { timeout: 10000 })
 
     // Registro en Demo Mode -> Dashboard
