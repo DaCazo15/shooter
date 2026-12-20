@@ -26,10 +26,10 @@ const tituloModal = {
 <template>
   <div
     v-if="abierto"
-    class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+    class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 pt-safe-4 pb-safe-4 z-50"
     @click.self="emit('cerrar')"
   >
-    <div class="bg-white max-w-lg w-full rounded-2xl p-6 shadow-2xl space-y-4 max-h-[80vh] overflow-y-auto">
+    <div class="bg-white max-w-lg w-full rounded-2xl p-6 shadow-2xl space-y-4 max-h-full overflow-y-auto">
       <div class="flex justify-between items-center border-b border-store-border pb-3">
         <h3 class="font-bold text-base text-store-ink">
           {{ tituloModal[tipo] }}

@@ -120,7 +120,7 @@ const siguiente = () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-white text-brand-ink flex flex-col justify-between p-4 sm:p-6 pt-safe-4 pb-safe-4">
+  <div class="min-h-[100dvh] bg-white text-brand-ink flex flex-col justify-between p-4 sm:p-6 pt-safe-4 pb-safe-4 overflow-y-auto">
     <!-- Barra superior: botones grises + progreso verde/gris -->
     <div class="max-w-md mx-auto w-full flex items-center justify-between pt-1">
       <button

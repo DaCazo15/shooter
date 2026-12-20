@@ -120,10 +120,10 @@ const handleSubmit = () => {
 <template>
   <div
     v-if="mostrar"
-    class="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto"
+    class="fixed inset-0 bg-black/50 backdrop-blur-xs flex flex-col p-4 pt-safe-4 pb-safe-4 z-50 overflow-y-auto"
     @click.self="emit('cerrar')"
   >
-    <div class="bg-white max-w-2xl w-full rounded-3xl p-6 sm:p-8 shadow-2xl border border-brand-border space-y-6 my-8 animate-in fade-in zoom-in-95 duration-150">
+    <div class="bg-white max-w-2xl w-full rounded-3xl p-6 sm:p-8 shadow-2xl border border-brand-border space-y-6 my-auto mx-auto animate-in fade-in zoom-in-95 duration-150">
       <!-- Modal Header -->
       <div class="flex justify-between items-center border-b border-brand-surface pb-4">
         <div class="flex items-center gap-2.5 text-brand-primary">

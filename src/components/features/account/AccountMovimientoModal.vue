@@ -67,11 +67,11 @@ const handleSubmit = () => {
 <template>
   <div
     v-if="mostrar"
-    class="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+    class="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 pt-safe-4 pb-safe-4 z-50"
     @click.self="emit('cerrar')"
   >
-    <div class="bg-white w-full max-w-md rounded-2xl border border-brand-border shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between bg-brand-surface">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-brand-border shadow-2xl overflow-hidden max-h-full flex flex-col">
+      <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between bg-brand-surface shrink-0">
         <h3 class="text-sm font-bold text-brand-ink flex items-center gap-2">
           <i :class="tipo === 'ingreso' ? 'bi bi-arrow-down-left-circle-fill text-emerald-600' : 'bi bi-arrow-up-right-circle-fill text-brand-accent'"></i>
           <span>{{ tipo === 'ingreso' ? 'Registrar Venta / Ingreso' : 'Registrar Gasto / Egreso' }}</span>
@@ -81,7 +81,7 @@ const handleSubmit = () => {
         </button>
       </div>
 
-      <form @submit.prevent="handleSubmit" class="p-5 space-y-4">
+      <form @submit.prevent="handleSubmit" class="p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
         <!-- Switch Ingreso / Egreso -->
         <div class="grid grid-cols-2 gap-2 bg-brand-surface p-1 rounded-xl border border-brand-border">
           <button

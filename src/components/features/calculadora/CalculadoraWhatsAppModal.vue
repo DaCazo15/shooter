@@ -63,10 +63,10 @@ const handleConvertirPedido = () => {
 <template>
   <div
     v-if="mostrar"
-    class="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 z-50"
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 pt-safe pb-safe z-50"
     @click.self="emit('cerrar')"
   >
-    <div class="bg-white max-w-lg w-full rounded-t-3xl sm:rounded-3xl shadow-2xl border border-brand-border flex flex-col max-h-[92dvh] overflow-hidden">
+    <div class="bg-white max-w-lg w-full rounded-t-3xl sm:rounded-3xl shadow-2xl border border-brand-border flex flex-col max-h-full overflow-hidden">
       <!-- Header -->
       <div class="flex items-center justify-between px-5 py-4 border-b border-brand-surface bg-white">
         <div class="flex items-center gap-2.5">

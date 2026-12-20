@@ -72,11 +72,11 @@ const submitQr = async () => {
 <template>
   <div
     v-if="mode"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 pt-safe-4 pb-safe-4"
     @click.self="$emit('close')"
   >
-    <div class="w-full max-w-xl bg-white rounded-3xl border border-brand-border shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-brand-border bg-brand-surface flex items-center justify-between">
+    <div class="w-full max-w-xl bg-white rounded-3xl border border-brand-border shadow-2xl overflow-hidden max-h-full flex flex-col">
+      <div class="px-5 py-4 border-b border-brand-border bg-brand-surface flex items-center justify-between shrink-0">
         <h3 class="text-sm font-extrabold text-brand-ink">
           <template v-if="mode === 'url'">Insertar imagen por URL</template>
           <template v-else-if="mode === 'stock'">Banco de imágenes públicas (Openverse)</template>

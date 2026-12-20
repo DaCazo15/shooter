@@ -75,11 +75,11 @@ const handleSubmit = () => {
 <template>
   <div
     v-if="mostrar"
-    class="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+    class="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 pt-safe-4 pb-safe-4 z-50"
     @click.self="emit('cerrar')"
   >
-    <div class="bg-white w-full max-w-lg rounded-2xl border border-brand-border shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-      <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between bg-brand-surface">
+    <div class="bg-white w-full max-w-lg rounded-2xl border border-brand-border shadow-2xl overflow-hidden max-h-full flex flex-col">
+      <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between bg-brand-surface shrink-0">
         <h3 class="text-sm font-bold text-brand-ink flex items-center gap-2">
           <i class="bi bi-clipboard2-plus-fill text-brand-primary"></i>
           <span>Nuevo Pedido de Taller</span>

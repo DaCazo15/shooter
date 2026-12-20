@@ -40,12 +40,12 @@ const handleSubmit = () => {
 <template>
   <div
     v-if="mostrar"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 pt-safe-4 pb-safe-4"
     @click.self="emit('cerrar')"
   >
-    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden max-h-full flex flex-col">
       <!-- Encabezado -->
-      <div class="flex justify-between items-center px-6 py-4 bg-brand-ink">
+      <div class="flex justify-between items-center px-6 py-4 bg-brand-ink shrink-0">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-lg bg-brand-primary flex items-center justify-center text-white text-sm">
             <i class="bi bi-truck"></i>
@@ -60,7 +60,7 @@ const handleSubmit = () => {
       </div>
 
       <!-- Formulario -->
-      <form @submit.prevent="handleSubmit" class="p-6 space-y-4">
+      <form @submit.prevent="handleSubmit" class="p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Nombre *</label>

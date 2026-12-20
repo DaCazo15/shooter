@@ -109,11 +109,11 @@ const submit = () => {
 <template>
   <div
     v-if="open"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4 pt-safe-4 pb-safe-4"
     @click.self="$emit('close')"
   >
-    <div class="w-full max-w-xl bg-white rounded-3xl border border-brand-border shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-brand-border bg-brand-surface flex items-center justify-between">
+    <div class="w-full max-w-xl bg-white rounded-3xl border border-brand-border shadow-2xl overflow-hidden max-h-full flex flex-col">
+      <div class="px-5 py-4 border-b border-brand-border bg-brand-surface flex items-center justify-between shrink-0">
         <h3 class="text-base font-extrabold text-brand-ink">
           {{ form.id ? 'Editar tarea / evento' : 'Nueva tarea, evento o recordatorio' }}
         </h3>
@@ -126,7 +126,7 @@ const submit = () => {
         </button>
       </div>
 
-      <form @submit.prevent="submit" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+      <form @submit.prevent="submit" class="p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
         <div>
           <label class="block text-xs font-bold text-gray-600 mb-1">Título *</label>
           <input

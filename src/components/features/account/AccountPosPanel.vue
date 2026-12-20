@@ -430,7 +430,7 @@ onBeforeUnmount(() => {
     <!-- Modal cámara QR / Barras -->
     <div
       v-if="scannerAbierto"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 pt-safe-4 pb-safe-4"
       @click.self="detenerScanner"
     >
       <div class="w-full max-w-md bg-white rounded-3xl p-5 space-y-4 shadow-2xl">

@@ -34,8 +34,9 @@ public class MainActivity extends BridgeActivity {
                 );
                 Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
 
-                // Reducir espacio inferior solo por el teclado virtual para que el input no quede tapado ni duplicado
-                view.setPadding(0, 0, 0, ime.bottom);
+                // Capacitor SystemBars ya ajusta el padding inferior del DecorView para el teclado (ime.bottom).
+                // No aplicar padding extra aquí para evitar doble desplazamiento y el espacio gris vacío.
+                view.setPadding(0, 0, 0, 0);
 
                 float density = getResources().getDisplayMetrics().density;
                 if (density <= 0f) density = 1f;

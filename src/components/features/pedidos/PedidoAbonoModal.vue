@@ -46,18 +46,18 @@ const handleSubmit = () => {
 <template>
   <div
     v-if="mostrar && pedido"
-    class="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+    class="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 pt-safe-4 pb-safe-4 z-50"
     @click.self="emit('cerrar')"
   >
-    <div class="bg-white w-full max-w-md rounded-2xl border border-brand-border shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between bg-brand-surface">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-brand-border shadow-2xl overflow-hidden max-h-full flex flex-col">
+      <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between bg-brand-surface shrink-0">
         <h3 class="text-sm font-bold text-brand-ink">Registrar Abono · {{ pedido.clienteNombre }}</h3>
         <button type="button" @click="emit('cerrar')" class="text-gray-400 hover:text-gray-700 p-1">
           <i class="bi bi-x-lg"></i>
         </button>
       </div>
 
-      <form @submit.prevent="handleSubmit" class="p-5 space-y-4">
+      <form @submit.prevent="handleSubmit" class="p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
         <div class="p-3 rounded-xl bg-brand-surface-alt text-xs flex justify-between items-center">
           <span class="text-gray-600">Saldo pendiente actual:</span>
           <strong class="text-brand-accent text-sm">${{ saldoPendiente.toFixed(2) }}</strong>

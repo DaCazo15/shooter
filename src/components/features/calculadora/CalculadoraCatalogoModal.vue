@@ -62,10 +62,10 @@ const handleSubmit = () => {
 <template>
   <div
     v-if="mostrar"
-    class="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 transition-all duration-200"
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 pt-safe pb-safe z-50 transition-all duration-200"
     @click.self="emit('cerrar')"
   >
-    <div class="bg-white max-w-xl w-full rounded-t-3xl sm:rounded-3xl shadow-2xl border border-brand-border flex flex-col max-h-[92dvh] sm:max-h-[88vh] overflow-hidden animate-in fade-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200">
+    <div class="bg-white max-w-xl w-full rounded-t-3xl sm:rounded-3xl shadow-2xl border border-brand-border flex flex-col max-h-full overflow-hidden animate-in fade-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200">
       
       <!-- Mobile Drag Handle -->
       <div class="sm:hidden w-full flex justify-center pt-2 pb-1 bg-white">
