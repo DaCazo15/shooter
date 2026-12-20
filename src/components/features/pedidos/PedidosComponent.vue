@@ -103,19 +103,26 @@ const descargarTarjetaPng = (pedido) => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <!-- Header -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-brand-border shadow-xs">
-      <div>
-        <h1 class="text-2xl font-bold font-serif-title text-brand-ink">Pedidos, Abonos &amp; Comprobantes</h1>
-        <p class="text-xs text-gray-500 mt-1">Controla anticipos del 50%, saldos por cobrar, estado en taller y envía recibos por WhatsApp</p>
+  <div class="space-y-3 sm:space-y-5">
+    <!-- Header compacto en una sola fila -->
+    <div class="flex items-center justify-between gap-3 bg-white px-4 py-3 sm:px-5 sm:py-4 rounded-2xl border border-brand-border shadow-xs">
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-xl font-bold font-serif-title text-brand-ink truncate">
+          Pedidos, Abonos &amp; Comprobantes
+        </h1>
+        <p class="hidden sm:block text-xs text-gray-500 mt-0.5 truncate">
+          Controla anticipos del 50%, saldos por cobrar, estado en taller y envía recibos por WhatsApp
+        </p>
       </div>
       <button
         type="button"
+        aria-label="Nuevo Pedido"
         @click="modalPedidoAbierto = true"
-        class="px-5 py-2.5 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer"
+        class="px-3.5 py-2 sm:px-4 sm:py-2.5 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5 shrink-0 cursor-pointer"
       >
-        <i class="bi bi-plus-circle-fill"></i> Nuevo Pedido
+        <i class="bi bi-plus-lg"></i>
+        <span class="sm:hidden">Nuevo</span>
+        <span class="hidden sm:inline">Nuevo Pedido</span>
       </button>
     </div>
 
@@ -125,12 +132,12 @@ const descargarTarjetaPng = (pedido) => {
       :pedidos-activos="pedidosActivos"
     />
 
-    <!-- Filtros por estado -->
-    <div class="flex flex-wrap gap-2">
+    <!-- Filtros por estado en una sola fila horizontal deslizable -->
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
       <button
         type="button"
         @click="filtroEstado = 'todos'"
-        class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer"
+        class="px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer shrink-0"
         :class="filtroEstado === 'todos' ? 'bg-brand-ink text-white' : 'bg-white border border-brand-border text-gray-600 hover:bg-brand-surface-alt'"
       >
         Todos ({{ pedidos.length }})
@@ -140,7 +147,7 @@ const descargarTarjetaPng = (pedido) => {
         :key="est.id"
         type="button"
         @click="filtroEstado = est.id"
-        class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer"
+        class="px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer shrink-0"
         :class="filtroEstado === est.id ? 'bg-brand-ink text-white' : 'bg-white border border-brand-border text-gray-600 hover:bg-brand-surface-alt'"
       >
         {{ est.label }}
@@ -148,7 +155,7 @@ const descargarTarjetaPng = (pedido) => {
     </div>
 
     <!-- Estado Vacío -->
-    <div v-if="!pedidosFiltrados.length" class="text-center py-16 bg-white rounded-2xl border border-dashed border-brand-border space-y-3">
+    <div v-if="!pedidosFiltrados.length" class="text-center py-10 px-4 bg-white rounded-2xl border border-dashed border-brand-border space-y-2.5">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-surface-alt text-brand-primary flex items-center justify-center text-2xl">
         <i class="bi bi-clipboard2-check"></i>
       </div>
