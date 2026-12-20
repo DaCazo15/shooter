@@ -98,7 +98,7 @@ onBeforeUnmount(() => {
             <i class="bi bi-clipboard2-check"></i> Abonos 50%
           </span>
           <span class="inline-flex items-center gap-1.5">
-            <i class="bi bi-whatsapp"></i> Recibos 1-clic
+            <i class="bi bi-receipt"></i> Recibos
           </span>
         </div>
       </div>
@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
         @click="irALogin"
         class="w-full py-3 bg-zinc-200 hover:bg-zinc-300 text-zinc-800 font-bold text-xs rounded-2xl border border-zinc-300 transition cursor-pointer"
       >
-        Ya tengo cuenta · Iniciar sesión
+        Ya tengo cuenta
       </button>
     </div>
   </div>
