@@ -6,9 +6,11 @@ import { useAuthStore } from '../../stores/authStore'
 import { NICHE_OPTIONS } from '../../data/niches'
 import Tilt3DCard from '../../components/ui/Tilt3DCard.vue'
 import Model3DViewer from '../../components/ui/Model3DViewer.vue'
+import { useModelPreloader } from '../../composables/useModelPreloader'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const { modelsReady, preloadAllModels } = useModelPreloader()
 
 const pasoActual = ref(0)
 const nombreMarca = ref(authStore.user.businessName !== 'Mi Negocio' ? authStore.user.businessName : '')
@@ -89,7 +91,10 @@ const animarVisual = () => {
 }
 
 watch(pasoActual, animarVisual)
-onMounted(animarVisual)
+onMounted(() => {
+  preloadAllModels()
+  animarVisual()
+})
 onBeforeUnmount(() => {
   if (floatTween) floatTween.kill()
 })
@@ -124,7 +129,7 @@ const siguiente = () => {
         @click="pasoActual--"
         class="px-3.5 py-2 rounded-xl bg-zinc-200 hover:bg-zinc-300 text-zinc-800 border border-zinc-300 transition text-xs font-bold flex items-center gap-1.5 cursor-pointer"
       >
-        <i class="bi bi-arrow-left"></i> Atrás
+        Atrás
       </button>
       <div v-else class="flex items-center gap-2">
         <div class="w-10 h-10 rounded-xl bg-brand-ink p-1.5 flex items-center justify-center shadow-sm">
@@ -161,14 +166,21 @@ const siguiente = () => {
           class="absolute top-12 left-1/2 -translate-x-1/2 w-48 h-24 bg-brand-accent/25 rounded-full blur-3xl animate-pulse pointer-events-none"
         ></div>
 
-        <!-- Render 3D interactivo .glb + mascota compañera -->
+        <!-- Render 3D interactivo .glb (precargado con skeleton inicial, sin barra de carga) + mascota compañera -->
         <div v-if="!esPasoRubro" ref="visualRef" class="relative mx-auto w-44 h-44 sm:w-48 sm:h-48 z-10">
-          <div class="w-full h-full rounded-3xl bg-brand-surface p-1.5 shadow-xl border border-zinc-700/70 overflow-hidden">
+          <div
+            v-if="!modelsReady"
+            class="w-full h-full rounded-3xl bg-zinc-800 border border-zinc-700/70 animate-pulse flex flex-col items-center justify-center gap-3 p-4 shadow-xl"
+          >
+            <div class="w-16 h-16 rounded-2xl bg-zinc-700"></div>
+            <div class="w-24 h-2.5 rounded-full bg-zinc-700"></div>
+          </div>
+          <div v-else class="w-full h-full rounded-3xl bg-brand-surface p-1.5 shadow-xl border border-zinc-700/70 overflow-hidden">
             <Model3DViewer
-              :key="slideActual.id"
               :src="slideActual.modelo"
               :poster="slideActual.imagen"
               :alt="slideActual.titulo"
+              camera-orbit="90deg 75deg 105%"
               auto-rotate
               class="rounded-2xl"
             />
@@ -277,7 +289,6 @@ const siguiente = () => {
         class="w-full py-3.5 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-sm rounded-2xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
       >
         <span>{{ esUltimoPaso ? 'Crear mi cuenta' : 'Continuar' }}</span>
-        <i :class="esUltimoPaso ? 'bi bi-person-plus-fill' : 'bi bi-arrow-right'"></i>
       </button>
 
       <button

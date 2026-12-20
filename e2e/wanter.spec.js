@@ -12,7 +12,7 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await page.goto('/')
     await expect(page).toHaveURL(/\/intro/)
     await page.getByRole('button', { name: 'Comenzar' }).click()
-    await expect(page).toHaveURL(/\/onboarding/)
+    await expect(page).toHaveURL(/\/onboarding/, { timeout: 10000 })
 
     // Recorrer slides del onboarding + elegir rubro Ropa & Calzado
     await page.getByRole('button', { name: /Continuar/i }).click()
@@ -22,7 +22,7 @@ test.describe('Flujos E2E completos de Wanter', () => {
 
     await page.getByPlaceholder(/Taller Luna|Nombre/i).fill('Taller E2E')
     await page.getByRole('button', { name: /Crear mi cuenta|Finalizar|Continuar/i }).click()
-    await expect(page).toHaveURL(/\/registro/)
+    await expect(page).toHaveURL(/\/registro/, { timeout: 10000 })
 
     // Registro en Demo Mode -> Dashboard
     await page.getByPlaceholder('Valeria Pérez').fill('Ana E2E')

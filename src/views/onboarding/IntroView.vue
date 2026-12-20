@@ -4,8 +4,10 @@ import { useRouter } from 'vue-router'
 import gsap from 'gsap'
 import Tilt3DCard from '../../components/ui/Tilt3DCard.vue'
 import Model3DViewer from '../../components/ui/Model3DViewer.vue'
+import { useModelPreloader } from '../../composables/useModelPreloader'
 
 const router = useRouter()
+const { modelsReady, preloadAllModels } = useModelPreloader()
 let floatTween = null
 
 const irAOnboarding = () => {
@@ -17,6 +19,7 @@ const irALogin = () => {
 }
 
 onMounted(() => {
+  preloadAllModels()
   nextTick(() => {
     gsap.from('.intro-fade', {
       y: 20,
@@ -30,7 +33,6 @@ onMounted(() => {
       duration: 2.2,
       repeat: -1,
       yoyo: true,
-      stagger: 0.35,
       ease: 'sine.inOut'
     })
   })
@@ -60,39 +62,29 @@ onBeforeUnmount(() => {
       </span>
     </div>
 
-    <!-- Tarjeta oscura principal sobre fondo blanco -->
+    <!-- Tarjeta oscura principal sobre fondo blanco (solo mascot-maker.glb) -->
     <div class="max-w-md mx-auto w-full my-auto py-5 relative z-10 intro-fade">
       <div class="bg-brand-ink text-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-zinc-800 space-y-6 text-center relative overflow-hidden">
-        <!-- Halo terracota exclusivo de la animación de las mascotas -->
-        <div class="absolute top-10 left-1/2 -translate-x-1/2 w-56 h-28 bg-brand-accent/25 rounded-full blur-3xl animate-pulse pointer-events-none"></div>
+        <!-- Halo terracota exclusivo de la animación de la mascota -->
+        <div class="absolute top-12 left-1/2 -translate-x-1/2 w-52 h-28 bg-brand-accent/25 rounded-full blur-3xl animate-pulse pointer-events-none"></div>
 
-        <!-- Dúo integrado: Emprendedor (Propuesta A) + Asistente Calculadora (Propuesta B) -->
-        <div class="grid grid-cols-2 gap-3 relative z-10">
-          <Tilt3DCard :max-tilt="8" :scale="1.02" class="rounded-2xl">
-            <div class="bg-brand-ink-soft border border-zinc-700/80 rounded-2xl p-2.5 space-y-2 mascot-float">
-              <div class="aspect-square rounded-xl bg-brand-surface overflow-hidden flex items-center justify-center shadow-md">
+        <!-- Mascota única protagonizando la Intro -->
+        <div class="relative z-10 flex justify-center">
+          <Tilt3DCard :max-tilt="8" :scale="1.02" class="w-48 h-48 sm:w-52 sm:h-52 rounded-3xl">
+            <div class="w-full h-full bg-brand-ink-soft border border-zinc-700/80 rounded-3xl p-2 mascot-float shadow-xl">
+              <div v-if="!modelsReady" class="w-full h-full rounded-2xl bg-zinc-800 animate-pulse flex flex-col items-center justify-center gap-2.5">
+                <div class="w-16 h-16 rounded-2xl bg-zinc-700"></div>
+                <div class="w-24 h-2.5 rounded-full bg-zinc-700"></div>
+              </div>
+              <div v-else class="w-full h-full rounded-2xl bg-brand-surface overflow-hidden">
                 <Model3DViewer
                   src="/models/mascot-maker.glb"
                   poster="/images/3d/mascot-maker.jpg"
-                  alt="Mascota 3D Tu Marca & Taller"
+                  alt="Mascota 3D Wanter"
+                  camera-orbit="90deg 78deg 105%"
                   animated
                 />
               </div>
-              <p class="text-[11px] font-bold text-zinc-200 leading-tight">Tu Marca &amp; Taller</p>
-            </div>
-          </Tilt3DCard>
-
-          <Tilt3DCard :max-tilt="8" :scale="1.02" class="rounded-2xl">
-            <div class="bg-brand-ink-soft border border-zinc-700/80 rounded-2xl p-2.5 space-y-2 mascot-float">
-              <div class="aspect-square rounded-xl bg-brand-surface overflow-hidden flex items-center justify-center shadow-md">
-                <Model3DViewer
-                  src="/models/mascot-copilot.glb"
-                  poster="/images/3d/mascot-copilot.jpg"
-                  alt="Mascota 3D Copiloto & Costos"
-                  animated
-                />
-              </div>
-              <p class="text-[11px] font-bold text-zinc-200 leading-tight">Copiloto &amp; Costos</p>
             </div>
           </Tilt3DCard>
         </div>
@@ -121,8 +113,8 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Acciones inferiores: botones verde y gris -->
-    <div class="max-w-md mx-auto w-full space-y-2.5 relative z-10 intro-fade pb-2">
+    <!-- Acciones inferiores: botones verde y gris (sin animación de desplazamiento para clic inmediato) -->
+    <div class="max-w-md mx-auto w-full space-y-2.5 relative z-10 pb-2">
       <button
         type="button"
         @click="irAOnboarding"
