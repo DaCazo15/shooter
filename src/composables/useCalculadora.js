@@ -1,30 +1,100 @@
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
 import { getNichePreset } from '../data/niches'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const DRAFT_STORAGE_KEY = 'wanter_calculadora_draft_v1'
+
+const crearItemsBase = () => ([
+  {
+    id: 1,
+    nombre: 'Cinta satinada',
+    tipo: 'paquete',
+    precioPaquete: 7.5,
+    unidadesPaquete: 20,
+    cantidadUso: 9,
+    costoFijoLote: 0,
+    costoFijoUnidad: 0
+  }
+])
+
+function leerBorradorLocal() {
+  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+}
 
 export function useCalculadora() {
-  const nombreProyecto = ref('')
-  const cantidadProduccion = ref(1)
-  const margenGanancia = ref(50)
-  const horasTrabajo = ref(0)
-  const precioHora = ref(0)
-  const costoEmpaqueEnvio = ref(0)
+  const borrador = leerBorradorLocal()
+  const tieneBorradorGuardado = ref(Boolean(borrador))
+  const pasoActual = ref(
+    Number.isInteger(borrador?.pasoActual) && borrador.pasoActual >= 0 && borrador.pasoActual <= 3
+      ? borrador.pasoActual
+      : 0
+  )
 
-  const items = ref([
-    {
-      id: 1,
-      nombre: 'Cinta satinada',
-      tipo: 'paquete',
-      precioPaquete: 7.5,
-      unidadesPaquete: 20,
-      cantidadUso: 9,
-      costoFijoLote: 0,
-      costoFijoUnidad: 0
+  const nombreProyecto = ref(typeof borrador?.nombreProyecto === 'string' ? borrador.nombreProyecto : '')
+  const cantidadProduccion = ref(Number(borrador?.cantidadProduccion) > 0 ? Number(borrador.cantidadProduccion) : 1)
+  const margenGanancia = ref(
+    borrador?.margenGanancia !== undefined && Number.isFinite(Number(borrador.margenGanancia))
+      ? Number(borrador.margenGanancia)
+      : 50
+  )
+  const horasTrabajo = ref(Number(borrador?.horasTrabajo) >= 0 ? Number(borrador.horasTrabajo) : 0)
+  const precioHora = ref(Number(borrador?.precioHora) >= 0 ? Number(borrador.precioHora) : 0)
+  const costoEmpaqueEnvio = ref(Number(borrador?.costoEmpaqueEnvio) >= 0 ? Number(borrador.costoEmpaqueEnvio) : 0)
+
+  const items = ref(
+    Array.isArray(borrador?.items) && borrador.items.length > 0
+      ? borrador.items
+      : crearItemsBase()
+  )
+
+  const guardarBorradorLocal = () => {
+    if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return
+    try {
+      window.localStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify({
+          pasoActual: pasoActual.value,
+          nombreProyecto: nombreProyecto.value,
+          cantidadProduccion: cantidadProduccion.value,
+          margenGanancia: margenGanancia.value,
+          horasTrabajo: horasTrabajo.value,
+          precioHora: precioHora.value,
+          costoEmpaqueEnvio: costoEmpaqueEnvio.value,
+          items: items.value
+        })
+      )
+      tieneBorradorGuardado.value = true
+    } catch {
+      // Ignorar errores de cuota de almacenamiento
     }
-  ])
+  }
+
+  watch(
+    [pasoActual, nombreProyecto, cantidadProduccion, margenGanancia, horasTrabajo, precioHora, costoEmpaqueEnvio, items],
+    guardarBorradorLocal,
+    { deep: true }
+  )
+
+  const limpiarBorradorStorage = () => {
+    if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+      try {
+        window.localStorage.removeItem(DRAFT_STORAGE_KEY)
+      } catch {
+        // Ignorar
+      }
+    }
+    tieneBorradorGuardado.value = false
+  }
 
   const historial = ref([])
   const cargando = ref(false)
@@ -62,6 +132,21 @@ export function useCalculadora() {
     costoEmpaqueEnvio.value = cfg.costoEmpaqueEnvio ?? 0
     items.value = (cfg.items || []).map(item => ({ ...item }))
     return true
+  }
+
+  const reiniciarCalculadora = (nicheId = '') => {
+    limpiarBorradorStorage()
+    pasoActual.value = 0
+    if (nicheId && aplicarPresetRubro(nicheId)) {
+      return
+    }
+    nombreProyecto.value = ''
+    cantidadProduccion.value = 1
+    margenGanancia.value = 50
+    horasTrabajo.value = 0
+    precioHora.value = 0
+    costoEmpaqueEnvio.value = 0
+    items.value = crearItemsBase()
   }
 
   const calcularCostoUnitario = (item) => {
@@ -247,6 +332,8 @@ export function useCalculadora() {
 
   return {
     nombreProyecto,
+    pasoActual,
+    tieneBorradorGuardado,
     cantidadProduccion,
     margenGanancia,
     horasTrabajo,
@@ -269,6 +356,8 @@ export function useCalculadora() {
     facturacionTotalLote,
     setMargen,
     aplicarPresetRubro,
+    reiniciarCalculadora,
+    limpiarBorradorStorage,
     agregarItem,
     eliminarItem,
     calcularCostoUnitario,

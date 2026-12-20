@@ -13,21 +13,21 @@ const emit = defineEmits([
 ])
 
 const margenesRapidos = [
-  { valor: 30, etiqueta: '30% (Básico)' },
-  { valor: 40, etiqueta: '40% (Estándar)' },
-  { valor: 50, etiqueta: '50% (Recomendado ⭐)' },
-  { valor: 100, etiqueta: '100% (Duplicar x2)' }
+  { valor: 30, etiqueta: '30% Básico' },
+  { valor: 40, etiqueta: '40% Estándar' },
+  { valor: 50, etiqueta: '50% Ideal' },
+  { valor: 100, etiqueta: '100% x2' }
 ]
 </script>
 
 <template>
-  <div class="bg-white p-6 rounded-2xl border border-brand-border shadow-xs space-y-4">
-    <div class="flex items-center gap-2 text-brand-primary font-bold text-sm border-b border-brand-surface pb-3">
-      <i class="bi bi-gear-fill"></i>
-      <span>Información General del Pedido o Creación</span>
+  <div class="bg-white p-4 sm:p-6 rounded-2xl border border-brand-border shadow-xs space-y-4">
+    <div class="flex items-center gap-2 text-brand-primary font-bold text-sm border-b border-brand-surface pb-2.5">
+      <i class="bi bi-tag-fill"></i>
+      <span>Paso 1 · Datos del Producto y Margen</span>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
       <!-- Nombre del Producto -->
       <div class="md:col-span-6">
         <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
@@ -78,20 +78,22 @@ const margenesRapidos = [
     </div>
 
     <!-- Botones Rápidos de Margen -->
-    <div class="flex flex-wrap items-center gap-2 pt-1">
-      <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mr-1">Margen rápido:</span>
-      <button
-        v-for="m in margenesRapidos"
-        :key="m.valor"
-        type="button"
-        @click="emit('set-margen', m.valor)"
-        class="px-3 py-1 text-xs font-bold rounded-lg transition"
-        :class="margenGanancia === m.valor
-          ? 'bg-brand-primary text-white shadow-xs'
-          : 'bg-brand-surface hover:bg-brand-border text-gray-700'"
-      >
-        {{ m.etiqueta }}
-      </button>
+    <div class="space-y-1.5 pt-1">
+      <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Margen rápido</span>
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+        <button
+          v-for="m in margenesRapidos"
+          :key="m.valor"
+          type="button"
+          @click="emit('set-margen', m.valor)"
+          class="px-3 py-1.5 text-xs font-bold rounded-xl transition cursor-pointer"
+          :class="margenGanancia === m.valor
+            ? 'bg-brand-primary text-white shadow-xs'
+            : 'bg-brand-surface hover:bg-brand-border text-gray-700'"
+        >
+          {{ m.etiqueta }}
+        </button>
+      </div>
     </div>
   </div>
 </template>

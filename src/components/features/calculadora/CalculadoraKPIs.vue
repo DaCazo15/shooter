@@ -18,67 +18,58 @@ defineProps({
 </script>
 
 <template>
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-    <!-- Inversión de Compras (En tienda) -->
-    <div class="bg-white p-5 rounded-2xl border border-brand-border shadow-xs flex flex-col justify-between">
-      <div>
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Inversión en Compras</span>
-          <span class="text-xs text-amber-600 font-semibold bg-amber-50 px-2 py-0.5 rounded-md">Bolsillo</span>
-        </div>
-        <p class="text-2xl font-black text-amber-700 mt-1">
-          {{ authStore.user?.currencySymbol || '$' }}{{ inversionTotalCompras.toFixed(2) }}
-        </p>
-      </div>
-      <p class="text-[11px] text-gray-400 mt-2">
-        Dinero a gastar en la tienda para armar el lote de {{ cantidadProduccion }} {{ cantidadProduccion === 1 ? 'unidad' : 'unidades' }}
+  <!-- 4 métricas compactas en fila horizontal (móvil y escritorio) -->
+  <div class="grid grid-cols-4 gap-1.5 sm:gap-3">
+    <!-- 1. Inversión total en compras -->
+    <div class="bg-white px-2 py-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-brand-border shadow-xs min-w-0">
+      <span class="block text-[9px] sm:text-[11px] font-bold text-gray-500 uppercase tracking-tight truncate">
+        Inversión
+      </span>
+      <p class="text-sm sm:text-xl font-black text-amber-700 mt-0.5 truncate">
+        {{ authStore.user?.currencySymbol || '$' }}{{ inversionTotalCompras.toFixed(2) }}
       </p>
+      <span class="hidden sm:block text-[11px] text-gray-400 mt-1 truncate">
+        Lote de {{ cantidadProduccion }} {{ cantidadProduccion === 1 ? 'ud' : 'uds' }}
+      </span>
     </div>
 
-    <!-- Costo Real Unitario -->
-    <div class="bg-white p-5 rounded-2xl border border-brand-border shadow-xs flex flex-col justify-between">
-      <div>
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Costo por Unidad</span>
-          <span class="text-xs text-indigo-600 font-semibold bg-indigo-50 px-2 py-0.5 rounded-md">Consumo real</span>
-        </div>
-        <p class="text-2xl font-black text-brand-ink mt-1">
-          {{ authStore.user?.currencySymbol || '$' }}{{ costoTotalUnitario.toFixed(2) }}
-        </p>
-      </div>
-      <div class="text-[11px] text-gray-500 mt-2 flex justify-between border-t border-gray-100 pt-1.5">
-        <span>Material: ${{ costoMaterialesUnitario.toFixed(2) }}</span>
-        <span>Obra: ${{ costoManoObraUnitario.toFixed(2) }}</span>
-      </div>
+    <!-- 2. Costo unitario -->
+    <div class="bg-white px-2 py-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-brand-border shadow-xs min-w-0">
+      <span class="block text-[9px] sm:text-[11px] font-bold text-gray-500 uppercase tracking-tight truncate">
+        Costo u.
+      </span>
+      <p class="text-sm sm:text-xl font-black text-brand-ink mt-0.5 truncate">
+        {{ authStore.user?.currencySymbol || '$' }}{{ costoTotalUnitario.toFixed(2) }}
+      </p>
+      <span class="hidden sm:block text-[11px] text-gray-400 mt-1 truncate">
+        Mat ${{ costoMaterialesUnitario.toFixed(2) }} · MO ${{ costoManoObraUnitario.toFixed(2) }}
+      </span>
     </div>
 
-    <!-- PVP Sugerido -->
-    <div class="bg-linear-to-br from-brand-primary to-[#733B53] text-white p-5 rounded-2xl shadow-md flex flex-col justify-between">
-      <div>
-        <span class="text-[11px] font-bold text-brand-surface-alt uppercase tracking-wider block">Precio de Venta Sugerido (PVP)</span>
-        <p class="text-3xl font-black text-brand-surface mt-1">
-          {{ authStore.user?.currencySymbol || '$' }}{{ pvpSugeridoUnitario.toFixed(2) }}
-        </p>
-      </div>
-      <p class="text-[11px] text-rose-100 mt-2 font-medium">
-        Cobro por cada unidad con margen del {{ margenGanancia }}%
+    <!-- 3. PVP Sugerido -->
+    <div class="bg-brand-primary text-white px-2 py-2.5 sm:p-4 rounded-xl sm:rounded-2xl shadow-sm min-w-0">
+      <span class="block text-[9px] sm:text-[11px] font-bold text-brand-surface-alt uppercase tracking-tight truncate">
+        PVP
+      </span>
+      <p class="text-sm sm:text-xl font-black text-white mt-0.5 truncate">
+        {{ authStore.user?.currencySymbol || '$' }}{{ pvpSugeridoUnitario.toFixed(2) }}
       </p>
+      <span class="hidden sm:block text-[11px] text-brand-primary-light mt-1 truncate">
+        Margen {{ margenGanancia }}%
+      </span>
     </div>
 
-    <!-- Ganancia Total -->
-    <div class="bg-white p-5 rounded-2xl border border-brand-border shadow-xs flex flex-col justify-between">
-      <div>
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Ganancia Total Lote</span>
-          <span class="text-xs text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-md">+${{ gananciaNetaUnitaria.toFixed(2) }} c/u</span>
-        </div>
-        <p class="text-2xl font-black text-emerald-600 mt-1">
-          +{{ authStore.user?.currencySymbol || '$' }}{{ gananciaTotalLote.toFixed(2) }}
-        </p>
-      </div>
-      <p class="text-[11px] text-gray-500 mt-2">
-        Facturación esperada: ${{ facturacionTotalLote.toFixed(2) }}
+    <!-- 4. Ganancia neta lote -->
+    <div class="bg-white px-2 py-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-brand-border shadow-xs min-w-0">
+      <span class="block text-[9px] sm:text-[11px] font-bold text-gray-500 uppercase tracking-tight truncate">
+        Ganancia
+      </span>
+      <p class="text-sm sm:text-xl font-black text-emerald-600 mt-0.5 truncate">
+        +{{ authStore.user?.currencySymbol || '$' }}{{ gananciaTotalLote.toFixed(2) }}
       </p>
+      <span class="hidden sm:block text-[11px] text-gray-400 mt-1 truncate">
+        +${{ gananciaNetaUnitaria.toFixed(2) }} c/u
+      </span>
     </div>
   </div>
 </template>

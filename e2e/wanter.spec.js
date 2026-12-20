@@ -36,6 +36,17 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await expect(page).toHaveURL(/\/dashboard\/calculadora/)
     await expect(page.getByPlaceholder(/Arreglo de 6 Flores/i)).toHaveValue(/Blusa Lino/i)
 
+    // Navegar entre pasos de Calculadora conservando datos en localStorage
+    await page.getByPlaceholder(/Arreglo de 6 Flores/i).fill('Camisa Lino E2E')
+    await page.getByTestId('calc-next-btn').click()
+    await expect(page.getByText(/Materiales e Insumos/i)).toBeVisible()
+    await page.getByTestId('calc-next-btn').click()
+    await expect(page.getByText(/Mano de Obra, Tiempo & Empaques/i)).toBeVisible()
+    await page.getByTestId('calc-next-btn').click()
+    await expect(page.getByText(/Resumen y Acciones/i)).toBeVisible()
+    await page.getByTestId('calc-step-tab-0').click()
+    await expect(page.getByPlaceholder(/Arreglo de 6 Flores/i)).toHaveValue('Camisa Lino E2E')
+
     // CMD inicia bloqueado sin teléfono y cédula
     await page.goto('/dashboard/builder')
     await expect(page.getByTestId('cmd-verification-gate')).toBeVisible()

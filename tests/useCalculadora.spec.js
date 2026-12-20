@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('../src/config/supabase', () => ({
   supabase: null
@@ -7,6 +7,9 @@ vi.mock('../src/config/supabase', () => ({
 import { useCalculadora } from '../src/composables/useCalculadora'
 
 describe('useCalculadora', () => {
+  beforeEach(() => {
+    if (typeof localStorage !== 'undefined') localStorage.clear()
+  })
   it('calcula correctamente costo por paquete, mano de obra, indirectos y PVP sugerido', () => {
     const calc = useCalculadora()
     // Item por defecto: precioPaquete=7.5, unidadesPaquete=20, cantidadUso=9 => 7.5/20*9 = 3.375
@@ -61,5 +64,22 @@ describe('useCalculadora', () => {
     expect(calc.nombreProyecto.value).toContain('Blusa')
     expect(calc.cantidadProduccion.value).toBe(12)
     expect(calc.costoMaterialesUnitario.value).toBeCloseTo(11.5, 4)
+  })
+
+  it('persiste borrador y pasoActual en localStorage al navegar y lo limpia al reiniciar', async () => {
+    const calc1 = useCalculadora()
+    calc1.nombreProyecto.value = 'Vestido Gala'
+    calc1.pasoActual.value = 2
+    await Promise.resolve()
+
+    const calc2 = useCalculadora()
+    expect(calc2.nombreProyecto.value).toBe('Vestido Gala')
+    expect(calc2.pasoActual.value).toBe(2)
+    expect(calc2.tieneBorradorGuardado.value).toBe(true)
+
+    calc2.reiniciarCalculadora()
+    expect(calc2.nombreProyecto.value).toBe('')
+    expect(calc2.pasoActual.value).toBe(0)
+    expect(calc2.tieneBorradorGuardado.value).toBe(false)
   })
 })
