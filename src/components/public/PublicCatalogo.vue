@@ -17,7 +17,7 @@ const props = defineProps({
   }
 })
 
-const { catalogo, iniciarEscuchaCatalogo, detenerEscucha } = useCatalogo(props.uid)
+const { catalogo, iniciarEscuchaCatalogo, detenerEscucha } = useCatalogo(props.uid, { publico: true })
 const { contactarWhatsApp } = useWhatsApp()
 const cmdStore = useCmdStore()
 const cartStore = useCartStore()

@@ -108,7 +108,8 @@ export function normalizarVariantes(raw) {
   return []
 }
 
-export function useCatalogo(initialUid = null) {
+export function useCatalogo(initialUid = null, options = {}) {
+  const esPublico = Boolean(options?.publico)
   const catalogo = ref([])
   const cargando = ref(false)
   const errorGuardado = ref(null)
@@ -124,6 +125,25 @@ export function useCatalogo(initialUid = null) {
       cargando.value = false
       return
     }
+
+    if (esPublico) {
+      let { data, error } = await supabase.rpc('obtener_catalogo_publico', { p_store_uid: uid })
+      if (error) {
+        ;({ data, error } = await supabase
+          .from('catalogo')
+          .select('id, user_id, titulo, categoria, descripcion, imagen, precio, stock, variantes, destacado, codigo_barras, created_at')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false }))
+      }
+      if (error) {
+        console.warn('Error cargando catálogo público:', error.message)
+      } else {
+        catalogo.value = data || []
+      }
+      cargando.value = false
+      return
+    }
+
     const { data, error } = await supabase
       .from('catalogo')
       .select('*')
@@ -149,7 +169,7 @@ export function useCatalogo(initialUid = null) {
 
     cargarCatalogo(uid)
 
-    if (supabase && UUID_REGEX.test(uid)) {
+    if (!esPublico && supabase && UUID_REGEX.test(uid)) {
       realtimeChannel = supabase
         .channel(uniqueChannelName('catalogo', uid))
         .on(
@@ -187,7 +207,7 @@ export function useCatalogo(initialUid = null) {
     }
     const payload = calculoChat ? { ...basePayload, calculo_chat: calculoChat } : basePayload
 
-    if (supabase && UUID_REGEX.test(uid)) {
+    if (!esPublico && supabase && UUID_REGEX.test(uid)) {
       let { data, error } = await supabase.from('catalogo').insert(payload).select().single()
       if (error && calculoChat && String(error.message || '').includes('calculo_chat')) {
         ;({ data, error } = await supabase.from('catalogo').insert(basePayload).select().single())

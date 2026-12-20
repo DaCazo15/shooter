@@ -252,7 +252,7 @@ export const useCmdStore = defineStore('cmd', () => {
 
     try {
       if (supabase && UUID_REGEX.test(validUserId)) {
-        const { error } = await supabase.from('sitios_cmd').upsert({
+        const basePayload = {
           user_id: validUserId,
           tema_id: temaId.value || DEFAULT_STORE_THEME_ID,
           subdominio: (subdominio.value || 'wanter').toLowerCase().trim(),
@@ -265,7 +265,14 @@ export const useCmdStore = defineStore('cmd', () => {
             tipoSitio: tipoSitio.value
           },
           updated_at: new Date().toISOString()
+        }
+        let { error } = await supabase.from('sitios_cmd').upsert({
+          ...basePayload,
+          tipo_sitio: tipoSitio.value
         })
+        if (error && String(error.message || '').includes('tipo_sitio')) {
+          ;({ error } = await supabase.from('sitios_cmd').upsert(basePayload))
+        }
         if (error) throw error
       }
       return true

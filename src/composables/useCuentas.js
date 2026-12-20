@@ -317,29 +317,52 @@ export function useCuentas() {
     try {
       if (supabase && UUID_REGEX.test(uid) && (!id || !String(id).startsWith('local_'))) {
         if (id) {
-          const { data, error } = await supabase
+          let { data, error } = await supabase
             .from('cuentas')
-            .update({ nombre, moneda, saldo_inicial: saldoNum })
+            .update({ nombre, moneda, tipo_cuenta: tipoCuenta, saldo_inicial: saldoNum })
             .eq('id', id)
             .eq('user_id', uid)
             .select()
             .single()
+          if (error && String(error.message || '').includes('tipo_cuenta')) {
+            ;({ data, error } = await supabase
+              .from('cuentas')
+              .update({ nombre, moneda, saldo_inicial: saldoNum })
+              .eq('id', id)
+              .eq('user_id', uid)
+              .select()
+              .single())
+          }
           if (error) throw error
           guardarTipoCuentaLocal(id, tipoCuenta)
           const idx = cuentas.value.findIndex(c => c.id === id)
           if (idx !== -1 && data) cuentas.value[idx] = mapRowToCuenta({ ...data, tipoCuenta })
         } else {
-          const { data, error } = await supabase
+          let { data, error } = await supabase
             .from('cuentas')
             .insert({
               user_id: uid,
               nombre,
               moneda,
+              tipo_cuenta: tipoCuenta,
               saldo_inicial: saldoNum,
               saldo_actual: saldoNum
             })
             .select()
             .single()
+          if (error && String(error.message || '').includes('tipo_cuenta')) {
+            ;({ data, error } = await supabase
+              .from('cuentas')
+              .insert({
+                user_id: uid,
+                nombre,
+                moneda,
+                saldo_inicial: saldoNum,
+                saldo_actual: saldoNum
+              })
+              .select()
+              .single())
+          }
           if (error) throw error
           if (data?.id) guardarTipoCuentaLocal(data.id, tipoCuenta)
           if (data && !cuentas.value.some(c => c.id === data.id)) {
