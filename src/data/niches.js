@@ -9,8 +9,9 @@ export const NICHE_OPTIONS = [
     id: 'ropa',
     titulo: 'Ropa & Calzado',
     descripcion: 'Prendas, tallas, lotes al mayor o personalización.',
+    imagen: '/images/3d/niche-ropa.jpg',
     icono: 'bi-bag-heart-fill',
-    colorBadge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    colorBadge: 'bg-zinc-800 text-emerald-300 border-zinc-700',
     categoriaCatalogo: 'Ropa & Calzado',
     calculadora: {
       nombreProyecto: 'Blusa Lino / Franela',
@@ -47,8 +48,9 @@ export const NICHE_OPTIONS = [
     id: 'regalos',
     titulo: 'Detalles & Regalos',
     descripcion: 'Cajas, arreglos florales, papelería y sorpresas.',
+    imagen: '/images/3d/niche-regalos.jpg',
     icono: 'bi-gift-fill',
-    colorBadge: 'bg-amber-50 text-amber-700 border-amber-200',
+    colorBadge: 'bg-zinc-800 text-emerald-300 border-zinc-700',
     categoriaCatalogo: 'Papelería & Regalos',
     calculadora: {
       nombreProyecto: 'Caja Regalo Especial',
@@ -85,8 +87,9 @@ export const NICHE_OPTIONS = [
     id: 'bisuteria',
     titulo: 'Bisutería & Accesorios',
     descripcion: 'Pulseras, collares, anillos, bolsos y dijes.',
+    imagen: '/images/3d/niche-bisuteria.jpg',
     icono: 'bi-gem',
-    colorBadge: 'bg-sky-50 text-sky-700 border-sky-200',
+    colorBadge: 'bg-zinc-800 text-emerald-300 border-zinc-700',
     categoriaCatalogo: 'Joyería & Bisutería',
     calculadora: {
       nombreProyecto: 'Pulsera Perlas Naturales',
@@ -123,8 +126,9 @@ export const NICHE_OPTIONS = [
     id: 'reposteria',
     titulo: 'Repostería & Gourmet',
     descripcion: 'Tortas, cupcakes, galletas, postres y catering.',
+    imagen: '/images/3d/niche-reposteria.jpg',
     icono: 'bi-cake2-fill',
-    colorBadge: 'bg-rose-50 text-rose-700 border-rose-200',
+    colorBadge: 'bg-zinc-800 text-emerald-300 border-zinc-700',
     categoriaCatalogo: 'Repostería & Gourmet',
     calculadora: {
       nombreProyecto: 'Caja Cupcakes x6',

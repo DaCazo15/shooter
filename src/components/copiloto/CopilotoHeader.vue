@@ -12,8 +12,8 @@ defineEmits(['reset', 'close'])
 <template>
   <div class="px-5 py-3.5 bg-white/90 backdrop-blur-md border-b border-brand-border flex items-center justify-between shrink-0">
     <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-brand-surface border border-brand-border p-1 flex items-center justify-center shadow-xs">
-        <img src="/logo.png" alt="Wanter Logo" class="w-full h-full object-contain" />
+      <div class="w-10 h-10 rounded-xl bg-brand-surface border border-brand-border p-0.5 flex items-center justify-center shadow-xs overflow-hidden">
+        <img src="/images/3d/mascot-copilot.jpg" alt="Wanter Copilot" class="w-full h-full object-cover rounded-lg" />
       </div>
       <div>
         <div class="flex items-center gap-2">

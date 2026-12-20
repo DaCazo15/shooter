@@ -19,8 +19,8 @@ defineEmits(['toggle'])
       class="group relative flex items-center gap-3 px-4 py-3 bg-brand-ink hover:bg-brand-ink-soft text-brand-surface rounded-full shadow-2xl hover:shadow-brand-primary/20 transition-all duration-300 transform hover:scale-[1.03] border border-brand-ink-border/80"
       title="Abrir Wanter Copilot IA"
     >
-      <div class="w-8 h-8 rounded-full bg-brand-surface p-0.5 flex items-center justify-center shadow-md group-hover:rotate-12 transition duration-300 shrink-0">
-        <img src="/logo.png" alt="Wanter Logo" class="w-full h-full object-contain" />
+      <div class="w-9 h-9 rounded-full bg-brand-surface p-0.5 flex items-center justify-center shadow-md group-hover:scale-105 transition duration-300 shrink-0 overflow-hidden">
+        <img src="/images/3d/mascot-copilot.jpg" alt="Wanter Copilot" class="w-full h-full object-cover rounded-full" />
       </div>
 
       <div class="text-left pr-1 hidden sm:block">
