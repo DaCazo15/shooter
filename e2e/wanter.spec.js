@@ -100,7 +100,7 @@ test.describe('Flujos E2E completos de Wanter', () => {
 
     // Agenda: calendario compacto + tab To-Do -> grabadora de reunión -> minuta + botón PDF
     await page.goto('/dashboard/agenda')
-    await expect(page.getByRole('heading', { name: /Agenda, Tablero & Documentos/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Agenda, Calendario & Tablero/i })).toBeVisible()
     await page.getByRole('button', { name: /To-Do/i }).click()
     await page.getByTestId('agenda-record-btn').click()
     await page.getByTestId('recorder-transcript-input').fill('Cotizar 10 cajas mañana a las 3 pm. Comprar cinta satinada.')

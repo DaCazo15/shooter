@@ -2,8 +2,6 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useAgenda } from '../../../composables/useAgenda'
 import { usePedidos } from '../../../composables/usePedidos'
-import { useClientes } from '../../../composables/useClientes'
-import { useDocumentos } from '../../../composables/useDocumentos'
 import { useNotificaciones } from '../../../composables/useNotificaciones'
 import { useToast } from '../../../composables/useToast'
 import { useAuthStore } from '../../../stores/authStore'
@@ -11,7 +9,6 @@ import { generarMinutaPdf } from '../../../utils/minutaPdf'
 import AgendaCalendarGrid from './AgendaCalendarGrid.vue'
 import AgendaTodoList from './AgendaTodoList.vue'
 import AgendaTaskModal from './AgendaTaskModal.vue'
-import AgendaDocumentsPanel from './AgendaDocumentsPanel.vue'
 import AgendaMeetingRecorderModal from './AgendaMeetingRecorderModal.vue'
 
 const authStore = useAuthStore()
@@ -34,16 +31,6 @@ const {
   iniciarEscuchaPedidos,
   detenerEscucha: detenerPedidos
 } = usePedidos()
-
-const { clientes } = useClientes()
-
-const {
-  documentos,
-  iniciarEscuchaDocumentos,
-  detenerEscucha: detenerDocs,
-  guardarDocumento,
-  eliminarDocumento
-} = useDocumentos()
 
 const { solicitarPermisoNotificaciones } = useNotificaciones()
 
@@ -125,15 +112,6 @@ const handleDelete = async (id) => {
   toast.info('Tarea eliminada')
 }
 
-const handleSaveDoc = async (doc) => {
-  try {
-    await guardarDocumento(doc)
-    toast.success('Documento guardado')
-  } catch (err) {
-    toast.error(err?.message || 'No se pudo guardar el documento')
-  }
-}
-
 const handleSaveMinuteTask = async (payload) => {
   try {
     await agregarTarea(payload)
@@ -159,13 +137,11 @@ const handleDownloadMinutePdf = async (tarea) => {
 onMounted(() => {
   iniciarEscuchaAgenda()
   iniciarEscuchaPedidos()
-  iniciarEscuchaDocumentos()
 })
 
 onBeforeUnmount(() => {
   detenerEscucha()
   detenerPedidos()
-  detenerDocs()
 })
 </script>
 
@@ -174,7 +150,7 @@ onBeforeUnmount(() => {
     <!-- Header limpio solo con el título -->
     <div class="bg-white px-4 py-3 sm:px-5 sm:py-4 rounded-2xl border border-brand-border shadow-xs">
       <h1 class="text-base sm:text-xl font-bold font-serif-title text-brand-ink truncate">
-        Agenda, Tablero &amp; Documentos
+        Agenda, Calendario &amp; Tablero
       </h1>
     </div>
 
@@ -198,8 +174,8 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Navegación en 1 fila fija de 4 opciones -->
-    <div class="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-white border border-brand-border shadow-xs">
+    <!-- Navegación en 1 fila fija de 3 opciones -->
+    <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-white border border-brand-border shadow-xs">
       <button
         type="button"
         @click="vistaActiva = 'calendario'"
@@ -227,15 +203,6 @@ onBeforeUnmount(() => {
         <i class="bi bi-kanban shrink-0"></i>
         <span class="truncate">Tablero</span>
       </button>
-      <button
-        type="button"
-        @click="vistaActiva = 'documentos'"
-        class="py-2 px-1 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer truncate"
-        :class="vistaActiva === 'documentos' ? 'bg-brand-primary text-white shadow-xs' : 'text-gray-600 hover:bg-brand-surface-alt'"
-      >
-        <i class="bi bi-journal-richtext shrink-0"></i>
-        <span class="truncate">Docs ({{ documentos.length }})</span>
-      </button>
     </div>
 
     <AgendaCalendarGrid
@@ -251,15 +218,6 @@ onBeforeUnmount(() => {
       @download-minute-pdf="handleDownloadMinutePdf"
       @remove-date="handleRemoveDate"
       @delete-task="handleDelete"
-    />
-
-    <AgendaDocumentsPanel
-      v-else-if="vistaActiva === 'documentos'"
-      :documentos="documentos"
-      :pedidos="pedidos"
-      :clientes="clientes"
-      @save-doc="handleSaveDoc"
-      @delete-doc="eliminarDocumento"
     />
 
     <AgendaTodoList
@@ -292,7 +250,6 @@ onBeforeUnmount(() => {
       :business-name="authStore.user?.businessName || 'Wanter'"
       @close="grabadoraAbierta = false"
       @save-minute-task="handleSaveMinuteTask"
-      @save-minute-doc="handleSaveDoc"
     />
   </section>
 </template>

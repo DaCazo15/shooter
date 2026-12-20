@@ -14,7 +14,7 @@ const props = defineProps({
   businessName: { type: String, default: 'Wanter' }
 })
 
-const emit = defineEmits(['close', 'save-minute-task', 'save-minute-doc'])
+const emit = defineEmits(['close', 'save-minute-task'])
 
 const estado = ref('inactivo') // 'inactivo' | 'grabando' | 'pausado' | 'procesando' | 'listo'
 const segundos = ref(0)
@@ -268,28 +268,6 @@ const descargarPdf = async () => {
   })
 }
 
-const guardarEnDocumentos = () => {
-  if (!minutaGenerada.value) return
-  const m = minutaGenerada.value
-  emit('save-minute-doc', {
-    titulo: m.titulo,
-    categoria: 'Minuta de reunión',
-    bloques: [
-      { id: `b1_${Date.now()}`, tipo: 'heading', texto: m.titulo },
-      { id: `b2_${Date.now()}`, tipo: 'text', texto: m.resumen },
-      ...(m.checklistItems || []).map((it, idx) => ({
-        id: `b3_${Date.now()}_${idx}`,
-        tipo: 'todo',
-        texto: it.texto,
-        hecho: false
-      })),
-      ...(m.transcripcion
-        ? [{ id: `b4_${Date.now()}`, tipo: 'quote', texto: m.transcripcion }]
-        : [])
-    ]
-  })
-}
-
 watch(() => props.open, (isOpen) => {
   if (!isOpen) {
     limpiarRecursosAudio()
@@ -439,27 +417,15 @@ onBeforeUnmount(() => {
             </ul>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button
-              type="button"
-              data-testid="recorder-download-pdf-btn"
-              @click="descargarPdf"
-              class="py-2.5 px-4 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <i class="bi bi-file-earmark-pdf-fill"></i>
-              <span>Guardar minuta (PDF)</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="recorder-save-doc-btn"
-              @click="guardarEnDocumentos"
-              class="py-2.5 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-brand-ink border border-brand-border text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <i class="bi bi-journal-plus"></i>
-              <span>Archivar en Docs</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            data-testid="recorder-download-pdf-btn"
+            @click="descargarPdf"
+            class="w-full py-3 px-4 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <i class="bi bi-file-earmark-pdf-fill"></i>
+            <span>Guardar minuta (PDF)</span>
+          </button>
         </div>
       </div>
     </div>
