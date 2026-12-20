@@ -1,14 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-
-vi.mock('../src/config/supabase', () => ({
-  supabase: null
-}))
-
-vi.mock('../src/utils/resolverUid', () => ({
-  resolverUid: () => 'demo-user-1'
-}))
-
-import { useTaller } from '../src/composables/useTaller'
+import { describe, it, expect, beforeEach } from 'vitest'
+import { useTaller, TALLER_DRAFT_KEY } from '../src/composables/useTaller'
 import {
   crearElementoBase,
   generarPlantillasTaller
@@ -16,8 +7,7 @@ import {
 
 describe('useTaller', () => {
   beforeEach(() => {
-    const taller = useTaller()
-    taller.disenos.value = []
+    localStorage.removeItem(TALLER_DRAFT_KEY)
   })
 
   it('genera plantillas iniciales con el nombre del negocio y elementos válidos', () => {
@@ -30,22 +20,24 @@ describe('useTaller', () => {
     expect(badge.contenido).toBe('PROMO')
   })
 
-  it('guarda, actualiza y elimina diseños en el taller', async () => {
+  it('persiste y limpia el borrador activo en localStorage sin base de datos', () => {
     const taller = useTaller()
-    const guardado = await taller.guardarDiseno({
+    expect(taller.cargarBorradorLocal()).toBeNull()
+
+    const guardado = taller.guardarBorradorLocal({
       titulo: 'Tarjeta Navidad',
       formato: 'post',
       fondoColor: '#2D5A4C',
+      fondoGradiente: '',
       elementos: [crearElementoBase('titulo', { contenido: 'Feliz Navidad' })]
     })
 
-    expect(taller.disenos.value).toHaveLength(1)
-    expect(guardado.titulo).toBe('Tarjeta Navidad')
+    expect(guardado).toBe(true)
+    const cargado = taller.cargarBorradorLocal()
+    expect(cargado?.titulo).toBe('Tarjeta Navidad')
+    expect(cargado?.elementos).toHaveLength(1)
 
-    await taller.guardarDiseno({ ...guardado, titulo: 'Tarjeta Año Nuevo' })
-    expect(taller.disenos.value[0].titulo).toBe('Tarjeta Año Nuevo')
-
-    await taller.eliminarDiseno(guardado.id)
-    expect(taller.disenos.value).toHaveLength(0)
+    taller.limpiarBorradorLocal()
+    expect(taller.cargarBorradorLocal()).toBeNull()
   })
 })

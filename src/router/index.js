@@ -180,7 +180,7 @@ router.beforeEach(async (to, from, next) => {
   next()
 })
 
-const LIGHT_HEADER_ROUTES = new Set(['intro', 'onboarding', 'public-web', 'public-linktree', 'not-found'])
+const LIGHT_HEADER_ROUTES = new Set(['intro', 'onboarding', 'dashboard-taller', 'public-web', 'public-linktree', 'not-found'])
 router.afterEach((to) => {
   const isLight = LIGHT_HEADER_ROUTES.has(String(to.name || ''))
   setStatusBarAppearance(!isLight)

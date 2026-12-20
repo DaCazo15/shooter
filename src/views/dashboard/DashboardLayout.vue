@@ -1,5 +1,6 @@
 <script setup>
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import AdminNav from '../../components/layout/AdminNav.vue'
 import AdminTabs from '../../components/layout/AdminTabs.vue'
 import AdminBottomNav from '../../components/layout/AdminBottomNav.vue'
@@ -8,8 +9,12 @@ import CopilotoComponent from '../../components/copiloto/CopilotoComponent.vue'
 import { isCalcChatFullscreen } from '../../composables/useCalculadoraChats'
 import { setStatusBarAppearance } from '../../utils/platform'
 
-watch(isCalcChatFullscreen, (fullscreen) => {
-  setStatusBarAppearance(!fullscreen)
+const route = useRoute()
+const isTallerStudio = computed(() => route.name === 'dashboard-taller')
+const hideChrome = computed(() => isCalcChatFullscreen.value || isTallerStudio.value)
+
+watch(hideChrome, (hidden) => {
+  setStatusBarAppearance(!hidden)
 })
 </script>
 
@@ -18,14 +23,16 @@ watch(isCalcChatFullscreen, (fullscreen) => {
     class="flex flex-col bg-brand-surface"
     :class="isCalcChatFullscreen ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'"
   >
-    <AdminNav v-if="!isCalcChatFullscreen" />
-    <AdminTabs v-if="!isCalcChatFullscreen" />
+    <AdminNav v-if="!hideChrome" />
+    <AdminTabs v-if="!hideChrome" />
 
     <main
       class="flex-1 w-full mx-auto"
       :class="isCalcChatFullscreen
         ? 'max-w-4xl min-h-0 flex flex-col overflow-hidden p-0'
-        : 'max-w-7xl p-4 pb-24 sm:p-6 md:pb-8 lg:p-8'"
+        : isTallerStudio
+          ? 'w-full flex flex-col pb-safe'
+          : 'max-w-7xl p-4 pb-24 sm:p-6 md:pb-8 lg:p-8'"
     >
       <router-view v-slot="{ Component }">
         <transition name="fade-slide" mode="out-in">
@@ -34,14 +41,14 @@ watch(isCalcChatFullscreen, (fullscreen) => {
       </router-view>
     </main>
 
-    <div v-if="!isCalcChatFullscreen" class="hidden md:block">
+    <div v-if="!hideChrome" class="hidden md:block">
       <AdminFooter />
     </div>
 
-    <AdminBottomNav v-if="!isCalcChatFullscreen" />
+    <AdminBottomNav v-if="!hideChrome" />
 
     <!-- Copiloto IA Global para todo el Dashboard -->
-    <CopilotoComponent v-show="!isCalcChatFullscreen" />
+    <CopilotoComponent v-show="!hideChrome" />
   </div>
 </template>
 

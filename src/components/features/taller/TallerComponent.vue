@@ -1,5 +1,6 @@
 <script setup>
-import { ref, reactive, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../../stores/authStore'
 import { useCatalogo } from '../../../composables/useCatalogo'
 import { useTaller } from '../../../composables/useTaller'
@@ -11,15 +12,14 @@ import TallerInspector from './TallerInspector.vue'
 import TallerSavedModal from './TallerSavedModal.vue'
 import TallerAssetModals from './TallerAssetModals.vue'
 
+const router = useRouter()
 const authStore = useAuthStore()
 const toast = useToast()
 const { catalogo, iniciarEscuchaCatalogo, detenerEscucha: detenerCatalogo } = useCatalogo()
 const {
-  disenos,
-  iniciarEscuchaTaller,
-  detenerEscucha: detenerTaller,
-  guardarDiseno,
-  eliminarDiseno,
+  cargarBorradorLocal,
+  guardarBorradorLocal,
+  limpiarBorradorLocal,
   exportarPng,
   exportarPdf
 } = useTaller()
@@ -30,19 +30,18 @@ const plantillas = computed(() =>
 
 const clone = (val) => JSON.parse(JSON.stringify(val))
 
+const borrador = cargarBorradorLocal()
 const plantillaInicial = plantillas.value[0]
 const disenoActual = reactive({
-  id: '',
-  titulo: plantillaInicial.titulo,
-  formato: plantillaInicial.formato,
-  fondoColor: plantillaInicial.fondoColor,
-  fondoGradiente: plantillaInicial.fondoGradiente,
-  elementos: clone(plantillaInicial.elementos)
+  titulo: borrador?.titulo || plantillaInicial.titulo,
+  formato: borrador?.formato || plantillaInicial.formato,
+  fondoColor: borrador?.fondoColor || plantillaInicial.fondoColor,
+  fondoGradiente: borrador?.fondoGradiente ?? plantillaInicial.fondoGradiente,
+  elementos: clone(borrador?.elementos || plantillaInicial.elementos)
 })
 
 const selectedId = ref('')
 const history = ref([])
-const guardando = ref(false)
 const exportando = ref(false)
 const galeriaAbierta = ref(false)
 const assetModalMode = ref('')
@@ -54,6 +53,26 @@ const brushColor = ref('#C96A3B')
 const sidebarHerramientasAbierto = ref(false)
 const sidebarCapaAbierto = ref(false)
 const mesaTrabajoRef = ref(null)
+
+let draftTimer = null
+watch(
+  disenoActual,
+  () => {
+    if (draftTimer) clearTimeout(draftTimer)
+    draftTimer = setTimeout(() => {
+      guardarBorradorLocal(disenoActual)
+    }, 250)
+  },
+  { deep: true }
+)
+
+const volverAlDashboard = () => {
+  if (window.history.length > 1) {
+    router.back()
+  } else {
+    router.push({ name: 'dashboard-calculadora' })
+  }
+}
 
 const scrollAMesaTrabajo = () => {
   nextTick(() => {
@@ -174,7 +193,6 @@ const insertProduct = (prod) => {
 
 const loadTemplate = (tpl) => {
   pushHistory()
-  disenoActual.id = ''
   disenoActual.titulo = tpl.titulo
   disenoActual.formato = tpl.formato
   disenoActual.fondoColor = tpl.fondoColor
@@ -185,30 +203,17 @@ const loadTemplate = (tpl) => {
   scrollAMesaTrabajo()
 }
 
-const loadDesign = (d) => {
+const handleResetCanvas = () => {
   pushHistory()
-  disenoActual.id = d.id
-  disenoActual.titulo = d.titulo
-  disenoActual.formato = d.formato
-  disenoActual.fondoColor = d.fondoColor
-  disenoActual.fondoGradiente = d.fondoGradiente || ''
-  disenoActual.elementos = clone(d.elementos || [])
+  const base = plantillas.value[0]
+  disenoActual.titulo = 'Nuevo diseño'
+  disenoActual.formato = base.formato
+  disenoActual.fondoColor = '#FFFFFF'
+  disenoActual.fondoGradiente = ''
+  disenoActual.elementos = []
   selectedId.value = ''
-  galeriaAbierta.value = false
-  scrollAMesaTrabajo()
-}
-
-const handleSave = async () => {
-  guardando.value = true
-  try {
-    const saved = await guardarDiseno(clone(disenoActual))
-    if (saved?.id) disenoActual.id = saved.id
-    toast.success('Diseño guardado en tu Taller')
-  } catch (err) {
-    toast.error(err?.message || 'No se pudo guardar el diseño')
-  } finally {
-    guardando.value = false
-  }
+  limpiarBorradorLocal()
+  toast.info('Lienzo limpio listo para diseñar')
 }
 
 const handleExport = async (tipo) => {
@@ -229,165 +234,175 @@ const handleExport = async (tipo) => {
 }
 
 onMounted(() => {
-  iniciarEscuchaTaller()
   iniciarEscuchaCatalogo()
 })
 
 onBeforeUnmount(() => {
-  detenerTaller()
+  if (draftTimer) clearTimeout(draftTimer)
+  guardarBorradorLocal(disenoActual)
   detenerCatalogo()
 })
 </script>
 
 <template>
-  <section class="space-y-4">
-    <!-- Barra superior -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-      <div>
-        <h2 class="text-2xl font-extrabold text-brand-ink flex items-center gap-2.5">
-          <span class="w-10 h-10 rounded-2xl bg-brand-accent-soft text-brand-accent flex items-center justify-center">
-            <i class="bi bi-palette2"></i>
-          </span>
-          Taller · Estudio de Imágenes
-        </h2>
-        <p class="text-xs text-gray-500 mt-1">
-          Crea tarjetas, edita imágenes por URL, dibuja con pincel, genera QR con tu logo y exporta a PNG o PDF.
-        </p>
-      </div>
+  <section class="min-h-screen flex flex-col">
+    <!-- Cabecera mínima de estudio: solo Volver + archivo + descarga directa -->
+    <header class="sticky top-0 z-40 pt-safe bg-white/95 backdrop-blur-md border-b border-brand-border">
+      <div class="max-w-5xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          data-testid="taller-back-btn"
+          @click="volverAlDashboard"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-brand-surface hover:bg-brand-surface-alt border border-brand-border text-xs font-extrabold text-brand-ink transition shrink-0 cursor-pointer"
+        >
+          <i class="bi bi-arrow-left text-sm"></i>
+          <span>Volver</span>
+        </button>
 
-      <div class="flex flex-wrap items-center gap-2">
         <input
           v-model="disenoActual.titulo"
           type="text"
           aria-label="Nombre del diseño"
-          placeholder="Nombre del diseño"
-          class="px-3 py-2 rounded-2xl bg-white border border-brand-border text-xs font-bold text-brand-ink focus:outline-none focus:ring-2 focus:ring-brand-primary"
+          placeholder="Nombre del archivo..."
+          class="min-w-0 flex-1 max-w-xs px-3 py-2 rounded-2xl bg-brand-surface border border-brand-border text-xs font-bold text-brand-ink focus:outline-none focus:ring-2 focus:ring-brand-primary"
         />
 
-        <!-- Checkboxes mesa de trabajo -->
-        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-brand-border text-xs font-bold text-brand-ink cursor-pointer">
-          <input v-model="showRulers" @change="scrollAMesaTrabajo" type="checkbox" class="accent-brand-primary" />
-          <span>Ver reglas</span>
-        </label>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            @click="galeriaAbierta = true"
+            class="px-3 py-2 rounded-2xl bg-white hover:bg-brand-surface-alt border border-brand-border text-xs font-bold text-brand-ink transition cursor-pointer"
+            title="Plantillas rápidas"
+          >
+            <i class="bi bi-collection-fill text-brand-primary"></i>
+            <span class="hidden sm:inline ml-1.5">Plantillas</span>
+          </button>
 
-        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-brand-border text-xs font-bold text-brand-ink cursor-pointer">
-          <input v-model="showGuides" @change="scrollAMesaTrabajo" type="checkbox" class="accent-brand-primary" />
-          <span>Líneas guía</span>
-        </label>
+          <button
+            type="button"
+            :disabled="exportando"
+            @click="handleExport('png')"
+            class="px-3 py-2 rounded-2xl bg-brand-ink hover:bg-brand-ink-soft text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer"
+          >
+            <i class="bi bi-file-earmark-image sm:mr-1"></i>
+            <span>PNG</span>
+          </button>
 
-        <button
-          type="button"
-          @click="galeriaAbierta = true"
-          class="px-3.5 py-2 rounded-2xl bg-white border border-brand-border text-xs font-bold text-brand-ink hover:bg-brand-surface-alt transition cursor-pointer"
-        >
-          <i class="bi bi-collection-fill text-brand-primary mr-1.5"></i>Plantillas ({{ disenos.length }})
-        </button>
-
-        <button
-          type="button"
-          :disabled="guardando"
-          @click="handleSave"
-          class="px-4 py-2 rounded-2xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer"
-        >
-          <i class="bi bi-cloud-check-fill mr-1.5"></i>{{ guardando ? 'Guardando...' : 'Guardar' }}
-        </button>
-
-        <button
-          type="button"
-          :disabled="exportando"
-          @click="handleExport('png')"
-          class="px-3.5 py-2 rounded-2xl bg-brand-ink hover:bg-brand-ink-soft text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer"
-        >
-          <i class="bi bi-file-earmark-image mr-1"></i>PNG
-        </button>
-
-        <button
-          type="button"
-          :disabled="exportando"
-          @click="handleExport('pdf')"
-          class="px-3.5 py-2 rounded-2xl bg-brand-accent hover:opacity-90 text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer"
-        >
-          <i class="bi bi-file-earmark-pdf-fill mr-1"></i>PDF
-        </button>
+          <button
+            type="button"
+            :disabled="exportando"
+            @click="handleExport('pdf')"
+            class="px-3 py-2 rounded-2xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer"
+          >
+            <i class="bi bi-file-earmark-pdf-fill sm:mr-1"></i>
+            <span>PDF</span>
+          </button>
+        </div>
       </div>
-    </div>
+    </header>
 
-    <!-- Barra flotante superior del estudio: Herramientas (izq) y Capa seleccionada (der) -->
-    <div class="sticky top-18 z-30 flex items-center justify-between gap-2 max-w-3xl mx-auto">
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          data-testid="taller-tools-btn"
-          @click="sidebarCapaAbierto = false; sidebarHerramientasAbierto = true"
-          class="px-4 py-2.5 rounded-2xl bg-white hover:bg-brand-surface-alt border border-brand-border shadow-md text-xs font-extrabold text-brand-ink transition flex items-center gap-2 cursor-pointer"
-        >
-          <i class="bi bi-tools text-brand-primary"></i>
-          <span>Herramientas</span>
-        </button>
+    <!-- Área principal de trabajo -->
+    <div class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 py-4 space-y-3">
+      <!-- Barra flotante de estudio: Herramientas (izq), guías/reglas/limpiar y Capa seleccionada (der) -->
+      <div class="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="taller-tools-btn"
+            @click="sidebarCapaAbierto = false; sidebarHerramientasAbierto = true"
+            class="px-3.5 py-2 rounded-2xl bg-white hover:bg-brand-surface-alt border border-brand-border shadow-sm text-xs font-extrabold text-brand-ink transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <i class="bi bi-tools text-brand-primary"></i>
+            <span>Herramientas</span>
+          </button>
 
-        <button
-          type="button"
-          :disabled="history.length === 0"
-          @click="undo"
-          title="Deshacer último cambio"
-          class="px-3 py-2.5 rounded-2xl bg-white hover:bg-brand-surface-alt border border-brand-border shadow-md text-xs font-bold text-gray-600 disabled:opacity-40 cursor-pointer"
-        >
-          <i class="bi bi-arrow-counterclockwise"></i>
-        </button>
+          <button
+            type="button"
+            :disabled="history.length === 0"
+            @click="undo"
+            title="Deshacer último cambio"
+            aria-label="Deshacer último cambio"
+            class="px-3 py-2 rounded-2xl bg-white hover:bg-brand-surface-alt border border-brand-border shadow-sm text-xs font-bold text-gray-600 disabled:opacity-40 cursor-pointer"
+          >
+            <i class="bi bi-arrow-counterclockwise"></i>
+          </button>
+
+          <button
+            type="button"
+            @click="handleResetCanvas"
+            title="Limpiar lienzo"
+            aria-label="Limpiar lienzo"
+            class="px-3 py-2 rounded-2xl bg-white hover:bg-brand-surface-alt border border-brand-border shadow-sm text-xs font-bold text-gray-600 cursor-pointer"
+          >
+            <i class="bi bi-eraser"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <label class="inline-flex items-center gap-1 px-2.5 py-2 rounded-2xl bg-white border border-brand-border shadow-sm text-[11px] font-bold text-brand-ink cursor-pointer">
+            <input v-model="showRulers" @change="scrollAMesaTrabajo" type="checkbox" class="accent-brand-primary" />
+            <span>Reglas</span>
+          </label>
+
+          <label class="inline-flex items-center gap-1 px-2.5 py-2 rounded-2xl bg-white border border-brand-border shadow-sm text-[11px] font-bold text-brand-ink cursor-pointer">
+            <input v-model="showGuides" @change="scrollAMesaTrabajo" type="checkbox" class="accent-brand-primary" />
+            <span>Guías</span>
+          </label>
+
+          <button
+            v-if="elementoSeleccionado"
+            type="button"
+            data-testid="taller-layer-btn"
+            @click="sidebarHerramientasAbierto = false; sidebarCapaAbierto = true"
+            class="px-3.5 py-2 rounded-2xl bg-brand-primary hover:bg-brand-primary-hover text-white shadow-sm text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <i class="bi bi-sliders"></i>
+            <span class="capitalize">Capa: {{ elementoSeleccionado.tipo }}</span>
+          </button>
+        </div>
       </div>
 
-      <button
-        v-if="elementoSeleccionado"
-        type="button"
-        data-testid="taller-layer-btn"
-        @click="sidebarHerramientasAbierto = false; sidebarCapaAbierto = true"
-        class="px-4 py-2.5 rounded-2xl bg-brand-primary hover:bg-brand-primary-hover text-white shadow-md text-xs font-extrabold transition flex items-center gap-2 cursor-pointer"
+      <!-- Barra rápida cuando Pincel está activo -->
+      <div
+        v-if="brushActive"
+        class="px-4 py-2.5 rounded-2xl bg-brand-accent-soft border border-brand-accent/30 flex flex-wrap items-center justify-between gap-3 text-xs"
       >
-        <i class="bi bi-sliders"></i>
-        <span class="capitalize">Capa: {{ elementoSeleccionado.tipo }}</span>
-      </button>
-    </div>
+        <div class="flex items-center gap-2 font-bold text-brand-ink">
+          <i class="bi bi-brush-fill text-brand-accent"></i>
+          <span>Pincel activo ({{ brushSize }} px)</span>
+          <input
+            type="range"
+            min="2"
+            max="32"
+            v-model.number="brushSize"
+            class="w-24 accent-brand-accent"
+          />
+        </div>
+        <button
+          type="button"
+          @click="brushActive = false"
+          class="px-3 py-1 rounded-xl bg-brand-ink text-white font-bold text-[11px] cursor-pointer"
+        >
+          Terminar trazo
+        </button>
+      </div>
 
-    <!-- Barra rápida cuando Pincel está activo -->
-    <div
-      v-if="brushActive"
-      class="max-w-3xl mx-auto px-4 py-2.5 rounded-2xl bg-brand-accent-soft border border-brand-accent/30 flex flex-wrap items-center justify-between gap-3 text-xs"
-    >
-      <div class="flex items-center gap-2 font-bold text-brand-ink">
-        <i class="bi bi-brush-fill text-brand-accent"></i>
-        <span>Pincel activo ({{ brushSize }} px)</span>
-        <input
-          type="range"
-          min="2"
-          max="32"
-          v-model.number="brushSize"
-          class="w-24 accent-brand-accent"
+      <!-- Mesa de trabajo siempre céntrica -->
+      <div ref="mesaTrabajoRef" class="w-full scroll-mt-32 pb-6">
+        <TallerCanvas
+          :diseno="disenoActual"
+          :selected-id="selectedId"
+          :show-rulers="showRulers"
+          :show-guides="showGuides"
+          :brush-active="brushActive"
+          :brush-size="brushSize"
+          :brush-color="brushColor"
+          @select="selectedId = $event"
+          @update-element="updateElement"
+          @commit-history="pushHistory"
+          @add-stroke="handleAddStroke"
         />
       </div>
-      <button
-        type="button"
-        @click="brushActive = false"
-        class="px-3 py-1 rounded-xl bg-brand-ink text-white font-bold text-[11px] cursor-pointer"
-      >
-        Terminar trazo
-      </button>
-    </div>
-
-    <!-- Mesa de trabajo siempre céntrica -->
-    <div ref="mesaTrabajoRef" class="max-w-3xl mx-auto w-full scroll-mt-32">
-      <TallerCanvas
-        :diseno="disenoActual"
-        :selected-id="selectedId"
-        :show-rulers="showRulers"
-        :show-guides="showGuides"
-        :brush-active="brushActive"
-        :brush-size="brushSize"
-        :brush-color="brushColor"
-        @select="selectedId = $event"
-        @update-element="updateElement"
-        @commit-history="pushHistory"
-        @add-stroke="handleAddStroke"
-      />
     </div>
 
     <!-- Sidebars ocultos deslizables -->
@@ -429,12 +444,9 @@ onBeforeUnmount(() => {
 
     <TallerSavedModal
       :open="galeriaAbierta"
-      :disenos="disenos"
       :plantillas="plantillas"
       @close="galeriaAbierta = false"
       @load-template="loadTemplate"
-      @load-design="loadDesign"
-      @delete-design="eliminarDiseno"
     />
 
     <TallerAssetModals

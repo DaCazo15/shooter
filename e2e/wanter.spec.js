@@ -208,7 +208,10 @@ test.describe('Flujos E2E completos de Wanter', () => {
     await expect(page).toHaveURL(/\/dashboard\/calculadora/)
 
     await page.goto('/dashboard/taller')
-    await expect(page.getByText(/Taller · Estudio de Imágenes/i)).toBeVisible()
+    await expect(page.getByTestId('taller-back-btn')).toBeVisible()
+    await expect(page.getByText(/Taller · Estudio de Imágenes/i)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Guardar$/i })).toHaveCount(0)
+    await expect(page.getByRole('navigation', { name: 'Navegación móvil' })).toHaveCount(0)
 
     // Espiar scrollIntoView sobre la mesa de trabajo
     await page.evaluate(() => {
