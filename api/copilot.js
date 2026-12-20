@@ -48,6 +48,25 @@ export function sanitizeMessages(rawMessages) {
     .slice(-MAX_HISTORY_MESSAGES)
 }
 
+export function buildMeetingMinutesPrompt(context = {}) {
+  const businessName = String(context.businessName || 'Mi Taller').slice(0, 80)
+  const hoyIso = String(context.hoyIso || new Date().toISOString().slice(0, 10)).slice(0, 10)
+
+  return [
+    `Eres Wanter AI, asistente ejecutivo para "${businessName}".`,
+    `Fecha de referencia de hoy: ${hoyIso}.`,
+    'Recibirás la transcripción de una reunión o nota de voz (máx 5 minutos) y debes extraer una minuta accionable devolviendo EXCLUSIVAMENTE un JSON válido (sin markdown, sin ```json, sin texto extra).',
+    'Esquema obligatorio:',
+    '{"titulo":string,"resumen":string,"checklist":[string],"fechaSugerida":string,"horaSugerida":string,"etiqueta":"clientes"|"taller"|"proveedores"|"ventas"|"general","prioridad":"alta"|"media"|"baja"}',
+    'Reglas:',
+    '- titulo: corto y claro (máx 65 caracteres).',
+    '- resumen: 2 a 3 oraciones claras en español resumiendo acuerdos clave.',
+    '- checklist: lista de 2 a 6 tareas concretas y accionables que salieron de la reunión.',
+    '- fechaSugerida: formato YYYY-MM-DD solo si se mencionó una fecha/día (calculado desde hoy); si no, cadena vacía "".',
+    '- horaSugerida: formato HH:MM (24h) si se mencionó hora; si no, "".'
+  ].join('\n')
+}
+
 export function buildCalculatorAuditPrompt(context = {}) {
   const currency = String(context.currencySymbol || '$').slice(0, 6)
   const step = String(context.step || '').slice(0, 40)
@@ -144,6 +163,33 @@ async function invokeCloudflareAI(systemPrompt, messages) {
   return { reply, model: data?.model || model, provider: 'cloudflare-ai' }
 }
 
+async function invokeCloudflareWhisper(audioBase64) {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || ''
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN || ''
+  const binary = Buffer.from(audioBase64, 'base64')
+
+  const response = await callWithTimeout(
+    `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/openai/whisper`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiToken}`,
+        'Content-Type': 'application/octet-stream'
+      },
+      body: binary
+    }
+  )
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    throw new Error(`Cloudflare Whisper ${response.status}: ${detail.slice(0, 200)}`)
+  }
+
+  const data = await response.json()
+  const text = String(data?.result?.text || '').trim()
+  return { text, model: '@cf/openai/whisper', provider: 'cloudflare-ai' }
+}
+
 async function invokeOllamaCloud(systemPrompt, messages) {
   const apiKey = process.env.OLLAMA_API_KEY || ''
   const baseUrl = (process.env.OLLAMA_BASE_URL || DEFAULT_OLLAMA_BASE_URL).replace(/\/$/, '')
@@ -214,6 +260,26 @@ export async function POST(request) {
     }
 
     const body = await request.json().catch(() => ({}))
+
+    if (body?.mode === 'transcribe_audio') {
+      const audioBase64 = typeof body?.audioBase64 === 'string' ? body.audioBase64.trim() : ''
+      if (!audioBase64 || audioBase64.length > 10_000_000) {
+        outcome = 'invalid_input'
+        return Response.json(
+          { error: 'INVALID_AUDIO', message: 'Audio vacío o demasiado grande.' },
+          { status: 400, headers: corsHeaders }
+        )
+      }
+      if (!hasCloudflare) {
+        outcome = 'not_configured'
+        return Response.json({ error: 'WHISPER_NOT_CONFIGURED', fallback: true }, { status: 503, headers: corsHeaders })
+      }
+      mode = 'cloudflare_whisper'
+      const whisperRes = await invokeCloudflareWhisper(audioBase64)
+      outcome = 'success'
+      return Response.json(whisperRes, { status: 200, headers: corsHeaders })
+    }
+
     const messages = sanitizeMessages(body?.messages)
     if (messages.length === 0) {
       outcome = 'invalid_input'
@@ -223,11 +289,18 @@ export async function POST(request) {
       )
     }
 
-    const requestMode = body?.mode === 'audit_calculator' ? 'audit_calculator' : 'chat'
+    const requestMode =
+      body?.mode === 'audit_calculator'
+        ? 'audit_calculator'
+        : body?.mode === 'meeting_minutes'
+          ? 'meeting_minutes'
+          : 'chat'
     const systemPrompt =
       requestMode === 'audit_calculator'
         ? buildCalculatorAuditPrompt(body?.context)
-        : buildSystemPrompt(body?.context)
+        : requestMode === 'meeting_minutes'
+          ? buildMeetingMinutesPrompt(body?.context)
+          : buildSystemPrompt(body?.context)
     let result = null
 
     if (hasCloudflare) {
@@ -245,17 +318,22 @@ export async function POST(request) {
       result = await invokeOllamaCloud(systemPrompt, messages)
     }
 
-    if (requestMode === 'audit_calculator' && result?.reply) {
-      let audit = null
+    if ((requestMode === 'audit_calculator' || requestMode === 'meeting_minutes') && result?.reply) {
+      let parsedJson = null
       try {
         const cleaned = result.reply.replace(/```json|```/gi, '').trim()
         const match = cleaned.match(/\{[\s\S]*\}/)
-        if (match) audit = JSON.parse(match[0])
+        if (match) parsedJson = JSON.parse(match[0])
       } catch {
-        audit = null
+        parsedJson = null
       }
       outcome = 'success'
-      return Response.json({ ...result, audit }, { status: 200, headers: corsHeaders })
+      return Response.json(
+        requestMode === 'audit_calculator'
+          ? { ...result, audit: parsedJson }
+          : { ...result, minuta: parsedJson },
+        { status: 200, headers: corsHeaders }
+      )
     }
 
     outcome = 'success'

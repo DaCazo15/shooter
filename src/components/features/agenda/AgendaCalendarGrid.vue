@@ -14,6 +14,8 @@ const emit = defineEmits([
   'create-on-date',
   'edit-task',
   'toggle-done',
+  'toggle-checklist-item',
+  'download-minute-pdf',
   'remove-date',
   'delete-task'
 ])
@@ -177,59 +179,57 @@ const priorityDot = (prioridad) =>
         </div>
       </div>
 
-      <!-- Vista Mes -->
+      <!-- Vista Mes: celdas cuadradas en móvil sin huecos entre fechas -->
       <template v-if="subVista === 'mes'">
-        <div class="grid grid-cols-7 gap-1 mb-1">
+        <div class="grid grid-cols-7 gap-0 border border-brand-border/80 rounded-2xl overflow-hidden bg-brand-border/60">
           <div
             v-for="dia in DIAS_SEMANA_CORTOS"
             :key="dia"
-            class="text-center text-[11px] font-bold uppercase tracking-wider text-gray-400 py-1.5"
+            class="bg-brand-surface text-center text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-gray-500 py-1.5 border-b border-brand-border/80"
           >
             {{ dia }}
           </div>
-        </div>
 
-        <div class="grid grid-cols-7 gap-1.5">
           <button
             v-for="cell in calendarDays"
             :key="cell.iso"
             type="button"
             @click="$emit('select-date', cell.iso)"
-            class="relative min-h-14 sm:min-h-18 p-1.5 rounded-2xl border text-left transition flex flex-col justify-between cursor-pointer"
+            class="relative aspect-square sm:aspect-auto sm:min-h-16 p-1 sm:p-1.5 border-r border-b border-brand-border/60 text-left transition flex flex-col justify-between cursor-pointer"
             :class="[
               cell.iso === selectedDate
-                ? 'border-brand-primary bg-brand-primary-soft/60 ring-2 ring-brand-primary/25'
+                ? 'bg-brand-primary-soft ring-2 ring-inset ring-brand-primary z-10'
                 : cell.inMonth
-                  ? 'border-brand-border/70 bg-white hover:border-brand-primary/50 hover:bg-brand-surface'
-                  : 'border-transparent bg-brand-surface/50 text-gray-400'
+                  ? 'bg-white hover:bg-brand-surface'
+                  : 'bg-brand-surface/70 text-gray-400'
             ]"
           >
             <div class="flex items-center justify-between w-full">
               <span
-                class="text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center"
-                :class="cell.iso === todayIso ? 'bg-brand-accent text-white' : ''"
+                class="text-[11px] sm:text-xs font-bold w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center tabular-nums"
+                :class="cell.iso === todayIso ? 'bg-brand-primary text-white' : ''"
               >
                 {{ cell.day }}
               </span>
               <span
                 v-if="(pedidosPorFecha[cell.iso] || []).length > 0"
-                class="text-[9px] font-extrabold px-1 rounded bg-emerald-100 text-emerald-700"
+                class="text-[8px] sm:text-[9px] font-extrabold px-1 rounded bg-emerald-100 text-emerald-700"
                 title="Entregas programadas"
               >
                 <i class="bi bi-bag-check-fill"></i>
               </span>
             </div>
 
-            <div class="flex flex-wrap gap-1 mt-1">
+            <div class="flex flex-wrap items-center gap-0.5 sm:gap-1 mt-0.5">
               <span
                 v-for="(t, i) in (tareasPorFecha[cell.iso] || []).slice(0, 3)"
                 :key="`${t.id}_${i}`"
-                class="w-2 h-2 rounded-full"
+                class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full"
                 :class="t.estado === 'completada' ? 'bg-emerald-500' : priorityDot(t.prioridad)"
               ></span>
               <span
                 v-if="(tareasPorFecha[cell.iso] || []).length > 3"
-                class="text-[9px] font-bold text-gray-500 leading-none"
+                class="text-[8px] sm:text-[9px] font-bold text-gray-500 leading-none"
               >
                 +{{ (tareasPorFecha[cell.iso] || []).length - 3 }}
               </span>
@@ -373,14 +373,46 @@ const priorityDot = (prioridad) =>
                 <span v-if="tarea.recurrencia && tarea.recurrencia !== 'ninguna'" class="text-brand-primary">
                   <i class="bi bi-arrow-repeat"></i> {{ tarea.recurrencia }}
                 </span>
-                <span v-if="tarea.recordatorioAt" class="text-brand-accent">
+                <span v-if="tarea.recordatorioAt" class="text-brand-primary">
                   <i class="bi bi-bell-fill"></i> Alerta
                 </span>
               </div>
             </div>
           </div>
 
+          <!-- Checklists tildables directo desde el día -->
+          <div v-if="(tarea.checklists || []).length > 0" class="space-y-1.5 pl-7">
+            <div
+              v-for="chk in tarea.checklists"
+              :key="chk.id"
+              class="p-2 rounded-xl bg-white border border-brand-border/80 space-y-1"
+            >
+              <p class="text-[10px] font-extrabold text-brand-primary uppercase">{{ chk.titulo }}</p>
+              <label
+                v-for="it in chk.items"
+                :key="it.id"
+                class="flex items-center gap-1.5 text-[11px] text-brand-ink cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  :checked="it.hecho"
+                  @change="$emit('toggle-checklist-item', tarea.id, chk.id, it.id)"
+                  class="accent-brand-primary"
+                />
+                <span :class="it.hecho ? 'line-through text-gray-400' : ''">{{ it.texto }}</span>
+              </label>
+            </div>
+          </div>
+
           <div class="flex items-center justify-end gap-2 pt-1 border-t border-brand-border/60">
+            <button
+              v-if="(tarea.checklists || []).length > 0 || String(tarea.descripcion || '').includes('Minuta')"
+              type="button"
+              @click="$emit('download-minute-pdf', tarea)"
+              class="text-[11px] font-bold text-emerald-700 hover:bg-emerald-50 px-2 py-1 rounded-lg cursor-pointer"
+            >
+              <i class="bi bi-file-earmark-pdf-fill mr-0.5"></i>Minuta PDF
+            </button>
             <button
               type="button"
               @click="$emit('remove-date', tarea.id)"

@@ -28,6 +28,7 @@ vi.mock('@capacitor/push-notifications', () => ({
 }))
 
 import { useAgenda, calcularRecordatorioAt, expandirTareasEnRango } from '../src/composables/useAgenda'
+import { parsearMinutaLocal } from '../src/services/agendaMinutesAi'
 
 describe('useAgenda', () => {
   beforeEach(() => {
@@ -87,5 +88,18 @@ describe('useAgenda', () => {
 
     await agenda.toggleChecklistItem(tarea.id, 'c1', 'i1')
     expect(agenda.tareas.value[0].checklists[0].items[0].hecho).toBe(true)
+  })
+
+  it('extrae minuta estructurada con checklist, etiqueta y fecha desde transcripción de reunión', () => {
+    const minuta = parsearMinutaLocal(
+      'Reunión con cliente Laura para cotizar 20 cajas. Enviar catálogo mañana a las 3 pm. Comprar cinta satinada.',
+      '2026-12-20'
+    )
+
+    expect(minuta.titulo).toContain('Minuta:')
+    expect(minuta.etiqueta).toBe('clientes')
+    expect(minuta.fechaSugerida).toBe('2026-12-21')
+    expect(minuta.horaSugerida).toBe('15:00')
+    expect(minuta.checklist.length).toBeGreaterThanOrEqual(2)
   })
 })

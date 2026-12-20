@@ -233,4 +233,50 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
     expect(json.audit?.valid).toBe(true)
     expect(json.audit?.parsedData?.item?.nombre).toBe('Harina de trigo')
   })
+
+  it('soporta mode=meeting_minutes y devuelve minuta estructurada', async () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = 'cf_acct_123'
+    process.env.CLOUDFLARE_API_TOKEN = 'cfut_secret_test'
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: 'user-123' })
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          model: '@cf/meta/llama-3.1-8b-instruct-fast',
+          choices: [{
+            message: {
+              role: 'assistant',
+              content: '{"titulo":"Reunión entrega navideña","resumen":"Se acordó entregar 15 cajas el viernes.","checklist":["Comprar cajas kraft","Confirmar dirección de envío"],"fechaSugerida":"2026-12-25","horaSugerida":"10:00","etiqueta":"clientes","prioridad":"alta"}'
+            }
+          }]
+        })
+      })
+
+    vi.stubGlobal('fetch', fetchMock)
+
+    const req = new Request('https://wanter.vercel.app/api/copilot', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-jwt'
+      },
+      body: JSON.stringify({
+        mode: 'meeting_minutes',
+        messages: [{ role: 'user', content: 'Acordamos entregar 15 cajas el viernes a las 10 am' }],
+        context: { businessName: 'Wanter Taller', hoyIso: '2026-12-20' }
+      })
+    })
+
+    const res = await POST(req)
+    const json = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(json.minuta?.titulo).toBe('Reunión entrega navideña')
+    expect(json.minuta?.checklist).toHaveLength(2)
+  })
 })

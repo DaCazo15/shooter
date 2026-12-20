@@ -9,6 +9,8 @@ const props = defineProps({
 
 const emit = defineEmits([
   'quick-add',
+  'record-meeting',
+  'download-minute-pdf',
   'edit-task',
   'toggle-done',
   'change-status',
@@ -16,6 +18,8 @@ const emit = defineEmits([
   'remove-date',
   'delete-task'
 ])
+
+const todayIso = new Date().toISOString().slice(0, 10)
 
 const quickTitle = ref('')
 const filtroEstado = ref('todas')
@@ -71,6 +75,28 @@ const checklistProgress = (checklists = []) => {
   return { total, done }
 }
 
+const tareasAgrupadasTodo = computed(() => {
+  const hoy = []
+  const proximas = []
+  const sinFecha = []
+
+  for (const t of tareasFiltradas.value) {
+    if (!t.fecha) {
+      sinFecha.push(t)
+    } else if (t.fecha <= todayIso) {
+      hoy.push(t)
+    } else {
+      proximas.push(t)
+    }
+  }
+
+  return [
+    { id: 'hoy', titulo: 'Para Hoy & Atrasadas', items: hoy },
+    { id: 'proximas', titulo: 'Próximos días', items: proximas },
+    { id: 'bandeja', titulo: 'Sin fecha (Bandeja)', items: sinFecha }
+  ].filter(g => g.items.length > 0)
+})
+
 const prioridadMeta = (id) =>
   AGENDA_PRIORIDADES.find(p => p.id === id) || AGENDA_PRIORIDADES[1]
 
@@ -82,18 +108,27 @@ const etiquetaMeta = (id) =>
   <div class="space-y-4">
     <form
       @submit.prevent="submitQuick"
-      class="bg-white rounded-2xl border border-brand-border p-2.5 flex items-center gap-2 shadow-xs"
+      class="bg-white rounded-2xl border border-brand-border p-2 flex items-center gap-1.5 sm:gap-2 shadow-xs"
     >
       <i class="bi bi-plus-circle-fill text-brand-primary text-lg pl-2"></i>
       <input
         v-model="quickTitle"
         type="text"
-        placeholder="Agregar tarea rápida al To-Do list... (Enter para guardar)"
-        class="flex-1 bg-transparent text-sm text-brand-ink placeholder:text-gray-400 focus:outline-none py-1.5"
+        placeholder="Agregar tarea rápida al To-Do..."
+        class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-brand-ink placeholder:text-gray-400 focus:outline-none py-1.5"
       />
       <button
+        type="button"
+        @click="$emit('record-meeting')"
+        class="px-2.5 py-2 rounded-xl bg-brand-primary-soft hover:bg-brand-primary text-brand-primary hover:text-white text-xs font-bold transition flex items-center gap-1 shrink-0 cursor-pointer"
+        title="Grabar reunión (máx. 5 min) y sacar minuta"
+      >
+        <i class="bi bi-mic-fill"></i>
+        <span class="hidden sm:inline">Minuta</span>
+      </button>
+      <button
         type="submit"
-        class="px-4 py-2 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold transition cursor-pointer"
+        class="px-3.5 sm:px-4 py-2 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold transition shrink-0 cursor-pointer"
       >
         Añadir
       </button>
@@ -244,101 +279,140 @@ const etiquetaMeta = (id) =>
       </div>
     </div>
 
-    <!-- Vista Lista To-Do -->
-    <div v-else class="bg-white rounded-3xl border border-brand-border divide-y divide-brand-border overflow-hidden">
+    <!-- Vista Lista To-Do agrupada (Para Hoy / Próximos / Sin fecha) -->
+    <div v-else class="space-y-4">
       <div
-        v-for="tarea in tareasFiltradas"
-        :key="tarea.id"
-        class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-brand-surface/50 transition"
+        v-for="grupo in tareasAgrupadasTodo"
+        :key="grupo.id"
+        class="bg-white rounded-3xl border border-brand-border divide-y divide-brand-border overflow-hidden"
       >
-        <div class="flex items-start gap-3 min-w-0">
-          <button
-            type="button"
-            @click="$emit('toggle-done', tarea)"
-            class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition cursor-pointer"
-            :class="tarea.estado === 'completada'
-              ? 'bg-emerald-600 border-emerald-600 text-white'
-              : 'border-gray-300 bg-white hover:border-brand-primary'"
-          >
-            <i v-if="tarea.estado === 'completada'" class="bi bi-check text-xs"></i>
-          </button>
-
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <p
-                class="text-sm font-bold text-brand-ink"
-                :class="tarea.estado === 'completada' ? 'line-through text-gray-400' : ''"
-              >
-                {{ tarea.titulo }}
-              </p>
-              <span
-                class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                :class="prioridadMeta(tarea.prioridad).badgeClass"
-              >
-                {{ prioridadMeta(tarea.prioridad).label }}
-              </span>
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-surface-alt text-gray-600">
-                <i :class="['bi', etiquetaMeta(tarea.etiqueta).icon]"></i>
-                {{ etiquetaMeta(tarea.etiqueta).label }}
-              </span>
-              <span
-                v-if="checklistProgress(tarea.checklists).total > 0"
-                class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-primary-soft text-brand-primary"
-              >
-                <i class="bi bi-check2-square mr-0.5"></i>
-                {{ checklistProgress(tarea.checklists).done }}/{{ checklistProgress(tarea.checklists).total }}
-              </span>
-            </div>
-
-            <p v-if="tarea.descripcion" class="text-xs text-gray-500 mt-1">
-              {{ tarea.descripcion }}
-            </p>
-
-            <div class="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] font-semibold text-gray-500">
-              <span v-if="tarea.fecha" class="inline-flex items-center gap-1 text-brand-primary">
-                <i class="bi bi-calendar3"></i> {{ tarea.fecha }}{{ tarea.hora ? ` · ${tarea.hora}` : '' }}
-              </span>
-              <span v-else class="text-gray-400">Sin fecha en calendario</span>
-              <span v-if="tarea.recurrencia && tarea.recurrencia !== 'ninguna'" class="inline-flex items-center gap-1 text-brand-accent">
-                <i class="bi bi-arrow-repeat"></i> {{ tarea.recurrencia }}
-              </span>
-              <span v-if="tarea.recordatorioAt" class="inline-flex items-center gap-1 text-brand-accent">
-                <i class="bi bi-bell-fill"></i> Recordatorio
-              </span>
-            </div>
-          </div>
+        <div class="px-4 py-2.5 bg-brand-surface/70 flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">
+            {{ grupo.titulo }}
+          </span>
+          <span class="text-[11px] font-bold text-brand-primary">{{ grupo.items.length }}</span>
         </div>
 
-        <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
-          <button
-            v-if="tarea.fecha"
-            type="button"
-            @click="$emit('remove-date', tarea.id)"
-            class="px-2.5 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-[11px] font-bold hover:bg-amber-100 transition cursor-pointer"
-          >
-            <i class="bi bi-calendar-x mr-1"></i>Quitar fecha
-          </button>
-          <button
-            type="button"
-            @click="$emit('edit-task', tarea)"
-            class="px-2.5 py-1.5 rounded-xl border border-brand-border text-xs font-bold text-brand-ink hover:bg-brand-surface-alt transition cursor-pointer"
-          >
-            Editar
-          </button>
-          <button
-            type="button"
-            @click="$emit('delete-task', tarea.id)"
-            class="p-2 rounded-xl text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-            aria-label="Eliminar tarea"
-          >
-            <i class="bi bi-trash"></i>
-          </button>
+        <div
+          v-for="tarea in grupo.items"
+          :key="tarea.id"
+          class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-brand-surface/50 transition"
+        >
+          <div class="flex items-start gap-3 min-w-0 flex-1">
+            <button
+              type="button"
+              @click="$emit('toggle-done', tarea)"
+              class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition cursor-pointer"
+              :class="tarea.estado === 'completada'
+                ? 'bg-emerald-600 border-emerald-600 text-white'
+                : 'border-gray-300 bg-white hover:border-brand-primary'"
+            >
+              <i v-if="tarea.estado === 'completada'" class="bi bi-check text-xs"></i>
+            </button>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <p
+                  class="text-sm font-bold text-brand-ink"
+                  :class="tarea.estado === 'completada' ? 'line-through text-gray-400' : ''"
+                >
+                  {{ tarea.titulo }}
+                </p>
+                <span
+                  class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                  :class="prioridadMeta(tarea.prioridad).badgeClass"
+                >
+                  {{ prioridadMeta(tarea.prioridad).label }}
+                </span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-surface-alt text-gray-600">
+                  <i :class="['bi', etiquetaMeta(tarea.etiqueta).icon]"></i>
+                  {{ etiquetaMeta(tarea.etiqueta).label }}
+                </span>
+                <span
+                  v-if="checklistProgress(tarea.checklists).total > 0"
+                  class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-primary-soft text-brand-primary"
+                >
+                  <i class="bi bi-check2-square mr-0.5"></i>
+                  {{ checklistProgress(tarea.checklists).done }}/{{ checklistProgress(tarea.checklists).total }}
+                </span>
+              </div>
+
+              <p v-if="tarea.descripcion" class="text-xs text-gray-500 mt-1">
+                {{ tarea.descripcion }}
+              </p>
+
+              <div v-if="(tarea.checklists || []).length > 0" class="mt-2 space-y-1">
+                <div v-for="chk in tarea.checklists" :key="chk.id" class="space-y-1">
+                  <label
+                    v-for="it in chk.items"
+                    :key="it.id"
+                    class="flex items-center gap-1.5 text-xs text-brand-ink cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      :checked="it.hecho"
+                      @change="$emit('toggle-checklist-item', tarea.id, chk.id, it.id)"
+                      class="accent-brand-primary"
+                    />
+                    <span :class="it.hecho ? 'line-through text-gray-400' : ''">{{ it.texto }}</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] font-semibold text-gray-500">
+                <span v-if="tarea.fecha" class="inline-flex items-center gap-1 text-brand-primary">
+                  <i class="bi bi-calendar3"></i> {{ tarea.fecha }}{{ tarea.hora ? ` · ${tarea.hora}` : '' }}
+                </span>
+                <span v-else class="text-gray-400">Sin fecha en calendario</span>
+                <span v-if="tarea.recurrencia && tarea.recurrencia !== 'ninguna'" class="inline-flex items-center gap-1 text-brand-primary">
+                  <i class="bi bi-arrow-repeat"></i> {{ tarea.recurrencia }}
+                </span>
+                <span v-if="tarea.recordatorioAt" class="inline-flex items-center gap-1 text-brand-primary">
+                  <i class="bi bi-bell-fill"></i> Recordatorio
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center flex-wrap gap-1.5 self-end sm:self-center shrink-0">
+            <button
+              v-if="(tarea.checklists || []).length > 0 || String(tarea.descripcion || '').includes('Minuta')"
+              type="button"
+              @click="$emit('download-minute-pdf', tarea)"
+              class="px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-[11px] font-bold hover:bg-emerald-100 transition cursor-pointer"
+            >
+              <i class="bi bi-file-earmark-pdf-fill mr-1"></i>Minuta PDF
+            </button>
+            <button
+              v-if="tarea.fecha"
+              type="button"
+              @click="$emit('remove-date', tarea.id)"
+              class="px-2.5 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-[11px] font-bold hover:bg-amber-100 transition cursor-pointer"
+            >
+              <i class="bi bi-calendar-x mr-1"></i>Quitar fecha
+            </button>
+            <button
+              type="button"
+              @click="$emit('edit-task', tarea)"
+              class="px-2.5 py-1.5 rounded-xl border border-brand-border text-xs font-bold text-brand-ink hover:bg-brand-surface-alt transition cursor-pointer"
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              @click="$emit('delete-task', tarea.id)"
+              class="p-2 rounded-xl text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+              aria-label="Eliminar tarea"
+            >
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
         </div>
       </div>
 
-      <div v-if="tareasFiltradas.length === 0" class="p-10 text-center text-gray-400">
+      <div v-if="tareasFiltradas.length === 0" class="bg-white rounded-3xl border border-brand-border p-10 text-center text-gray-400">
         <i class="bi bi-check2-square text-3xl block mb-2"></i>
-        <p class="text-xs font-semibold">No hay tareas con este filtro. ¡Agrega una arriba!</p>
+        <p class="text-xs font-semibold">No hay tareas con este filtro. ¡Agrega una arriba o graba una reunión!</p>
       </div>
     </div>
   </div>
