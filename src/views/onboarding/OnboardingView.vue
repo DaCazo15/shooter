@@ -1,7 +1,6 @@
 <script setup>
-import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import gsap from 'gsap'
 import { useAuthStore } from '../../stores/authStore'
 import { NICHE_OPTIONS } from '../../data/niches'
 import Tilt3DCard from '../../components/ui/Tilt3DCard.vue'
@@ -16,8 +15,6 @@ const pasoActual = ref(0)
 const nombreMarca = ref(authStore.user.businessName !== 'Mi Negocio' ? authStore.user.businessName : '')
 const monedaSeleccionada = ref(authStore.user.currency || 'USD')
 const rubroSeleccionado = ref(authStore.user.businessNiche || 'ropa')
-const visualRef = ref(null)
-let floatTween = null
 
 const monedas = [
   { codigo: 'USD', simbolo: '$', etiqueta: 'USD ($)' },
@@ -34,7 +31,7 @@ const slides = [
     imagen: '/images/3d/slide-calculadora.jpg',
     companero: '/images/3d/mascot-copilot.jpg',
     etiqueta: 'Paso 1 · Calculadora Inteligente',
-    titulo: 'Calcula precios sin regalar tu trabajo',
+    titulo: 'Calcula precios',
     descripcion: 'Fracciona insumos por paquete o rollo, suma tus horas de taller y define tu margen de ganancia real.'
   },
   {
@@ -43,14 +40,14 @@ const slides = [
     imagen: '/images/3d/slide-pedidos.jpg',
     companero: '/images/3d/mascot-copilot.jpg',
     etiqueta: 'Paso 2 · Pedidos & Caja',
-    titulo: 'Cobra anticipos y controla tu taller',
-    descripcion: 'Registra pedidos con abono del 50%, controla el saldo pendiente por cobrar y envía comprobantes por WhatsApp.'
+    titulo: 'Controla tu taller',
+    descripcion: 'Lleva el control de tus pedidos, abonos, saldos pendientes y comprobantes.'
   },
   {
     id: 'rubro',
     etiqueta: 'Paso 3 · Tu Nicho',
     titulo: '¿Qué vendes o produces?',
-    descripcion: 'Elige tu rubro para pre-configurar tu Calculadora y la categoría principal de tu Catálogo.'
+    descripcion: 'Elige tu rubro para pre-configurar tu Calculadora.'
   },
   {
     id: 'marca',
@@ -58,8 +55,8 @@ const slides = [
     imagen: '/images/3d/slide-tienda.jpg',
     companero: '/images/3d/mascot-maker.jpg',
     etiqueta: 'Paso 4 · Identidad',
-    titulo: 'Configura tu marca en segundos',
-    descripcion: 'Personaliza el nombre de tu negocio y tu moneda principal antes de crear tu cuenta.'
+    titulo: 'Configura tu marca',
+    descripcion: 'Personaliza el nombre de tu negocio y tu moneda principal.'
   }
 ]
 
@@ -67,36 +64,8 @@ const slideActual = computed(() => slides[pasoActual.value])
 const esPasoRubro = computed(() => slideActual.value?.id === 'rubro')
 const esUltimoPaso = computed(() => pasoActual.value === slides.length - 1)
 
-const animarVisual = () => {
-  nextTick(() => {
-    if (floatTween) {
-      floatTween.kill()
-      floatTween = null
-    }
-    if (!visualRef.value) return
-    gsap.fromTo(
-      visualRef.value,
-      { scale: 0.94, opacity: 0, y: 10 },
-      { scale: 1, opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }
-    )
-    floatTween = gsap.to(visualRef.value, {
-      y: -5,
-      duration: 2.2,
-      repeat: -1,
-      yoyo: true,
-      ease: 'sine.inOut',
-      delay: 0.45
-    })
-  })
-}
-
-watch(pasoActual, animarVisual)
 onMounted(() => {
   preloadAllModels()
-  animarVisual()
-})
-onBeforeUnmount(() => {
-  if (floatTween) floatTween.kill()
 })
 
 const guardarYIrA = (routeName) => {
@@ -167,7 +136,7 @@ const siguiente = () => {
         ></div>
 
         <!-- Render 3D interactivo .glb (precargado con skeleton inicial, sin barra de carga) + mascota compañera -->
-        <div v-if="!esPasoRubro" ref="visualRef" class="relative mx-auto w-44 h-44 sm:w-48 sm:h-48 z-10">
+        <div v-if="!esPasoRubro" class="relative mx-auto w-44 h-44 sm:w-48 sm:h-48 z-10">
           <div
             v-if="!modelsReady"
             class="w-full h-full rounded-3xl bg-zinc-800 border border-zinc-700/70 animate-pulse flex flex-col items-center justify-center gap-3 p-4 shadow-xl"

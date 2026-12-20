@@ -73,7 +73,7 @@ const handleGuardar = async () => {
           <i v-if="guardando" class="bi bi-arrow-repeat animate-spin"></i>
           <i v-else-if="guardadoExitoso" class="bi bi-check-lg text-sm"></i>
           <i v-else class="bi bi-floppy-fill"></i>
-          <span>{{ guardando ? 'Guardando...' : guardadoExitoso ? '¡Guardado!' : 'Guardar Cambios de Perfil' }}</span>
+          <span>{{ guardando ? 'Guardando...' : guardadoExitoso ? '¡Guardado!' : 'Guardar Cambios' }}</span>
         </button>
       </div>
     </form>

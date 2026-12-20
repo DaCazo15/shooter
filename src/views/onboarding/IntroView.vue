@@ -56,10 +56,6 @@ onBeforeUnmount(() => {
           <span class="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Business Studio</span>
         </div>
       </div>
-
-      <span class="px-2.5 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-[10px] font-bold text-zinc-600">
-        Edición 3D
-      </span>
     </div>
 
     <!-- Tarjeta oscura principal sobre fondo blanco (solo mascot-maker.glb) -->
@@ -98,15 +94,15 @@ onBeforeUnmount(() => {
           </p>
         </div>
 
-        <!-- Puntos clave en verde y gris -->
-        <div class="flex flex-wrap justify-center gap-2 pt-1 text-[11px] font-semibold relative z-10">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-800 text-brand-primary-light border border-zinc-700">
+        <!-- Puntos clave limpios sin píldoras -->
+        <div class="flex flex-wrap justify-center gap-x-5 gap-y-2 pt-1 text-xs font-semibold text-brand-primary-light relative z-10">
+          <span class="inline-flex items-center gap-1.5">
             <i class="bi bi-calculator"></i> Costos reales
           </span>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-800 text-brand-primary-light border border-zinc-700">
+          <span class="inline-flex items-center gap-1.5">
             <i class="bi bi-clipboard2-check"></i> Abonos 50%
           </span>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-800 text-brand-primary-light border border-zinc-700">
+          <span class="inline-flex items-center gap-1.5">
             <i class="bi bi-whatsapp"></i> Recibos 1-clic
           </span>
         </div>
