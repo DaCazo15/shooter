@@ -35,7 +35,7 @@ const slides = [
     companero: '/images/3d/mascot-copilot.jpg',
     etiqueta: 'Paso 1 · Calculadora Inteligente',
     titulo: 'Calcula precios',
-    descripcion: 'Fracciona insumos por paquete o rollo, suma tus horas de taller y define tu margen de ganancia real.'
+    descripcion: 'Fracciona insumos por paquete, rollo o unidad. Suma tus horas de taller y define tu margen de ganancia real.'
   },
   {
     id: 'pedidos',
@@ -44,13 +44,13 @@ const slides = [
     companero: '/images/3d/mascot-copilot.jpg',
     etiqueta: 'Paso 2 · Pedidos & Caja',
     titulo: 'Controla tu taller',
-    descripcion: 'Registra pedidos con abono del 50%, controla el saldo pendiente por cobrar y envía comprobantes por WhatsApp.'
+    descripcion: 'Registra pedidos, anticipos y abonos del 50%, controla el saldo pendiente por cobrar y envía comprobantes.'
   },
   {
     id: 'rubro',
     etiqueta: 'Paso 3 · Tu Nicho',
-    titulo: '¿Qué vendes o produces?',
-    descripcion: 'Elige tu rubro para pre-configurar tu Calculadora y la categoría principal de tu Catálogo.'
+    titulo: '¿Qué vendes?',
+    descripcion: 'Elige tu rubro para configurar tu Calculadora.'
   },
   {
     id: 'marca',
@@ -59,7 +59,7 @@ const slides = [
     companero: '/images/3d/mascot-maker.jpg',
     etiqueta: 'Paso 4 · Identidad',
     titulo: 'Configura tu marca',
-    descripcion: 'Personaliza el nombre de tu negocio y tu moneda principal antes de crear tu cuenta.'
+    descripcion: 'Personaliza el nombre de tu negocio y tu moneda principal.'
   }
 ]
 
