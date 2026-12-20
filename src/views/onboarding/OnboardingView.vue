@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import gsap from 'gsap'
 import { useAuthStore } from '../../stores/authStore'
 import { NICHE_OPTIONS } from '../../data/niches'
+import Tilt3DCard from '../../components/ui/Tilt3DCard.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -156,19 +157,21 @@ const siguiente = () => {
           class="absolute top-12 left-1/2 -translate-x-1/2 w-48 h-24 bg-brand-accent/25 rounded-full blur-3xl animate-pulse pointer-events-none"
         ></div>
 
-        <!-- Render 3D animado + mascota compañera -->
+        <!-- Render 3D animado con perspectiva interactiva + mascota compañera -->
         <div v-if="!esPasoRubro" ref="visualRef" class="relative mx-auto w-44 h-44 sm:w-48 sm:h-48 z-10">
-          <div class="w-full h-full rounded-3xl bg-brand-surface p-2 shadow-xl border border-zinc-700/70 overflow-hidden">
-            <img
-              :src="slideActual.imagen"
-              :alt="slideActual.titulo"
-              class="w-full h-full object-cover rounded-2xl"
-            />
-          </div>
+          <Tilt3DCard :max-tilt="14" :scale="1.03" class="w-full h-full rounded-3xl">
+            <div class="w-full h-full rounded-3xl bg-brand-surface p-2 shadow-xl border border-zinc-700/70 overflow-hidden">
+              <img
+                :src="slideActual.imagen"
+                :alt="slideActual.titulo"
+                class="w-full h-full object-cover rounded-2xl"
+              />
+            </div>
+          </Tilt3DCard>
           <!-- Mascota correlacionada en esquina (Copiloto B o Artesano A) -->
           <div
             v-if="slideActual.companero"
-            class="absolute -bottom-2 -right-3 w-14 h-14 rounded-2xl bg-brand-surface p-1 shadow-xl border-2 border-brand-ink overflow-hidden"
+            class="absolute -bottom-2 -right-3 w-14 h-14 rounded-2xl bg-brand-surface p-1 shadow-xl border-2 border-brand-ink overflow-hidden pointer-events-none"
           >
             <img
               :src="slideActual.companero"
@@ -190,31 +193,38 @@ const siguiente = () => {
           </p>
         </div>
 
-        <!-- Selector visual 3D de rubro en el paso 3 (tarjetas oscuras con halo terracota solo en selección animada) -->
+        <!-- Selector visual 3D interactivo de rubro en el paso 3 -->
         <div v-if="esPasoRubro" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left relative z-10">
-          <button
+          <Tilt3DCard
             v-for="niche in NICHE_OPTIONS"
             :key="niche.id"
-            type="button"
-            :data-testid="`niche-card-${niche.id}`"
-            @click="rubroSeleccionado = niche.id"
-            class="p-3 rounded-2xl border-2 transition cursor-pointer flex items-center gap-3 relative overflow-hidden"
-            :class="rubroSeleccionado === niche.id
-              ? 'border-brand-primary bg-zinc-800 shadow-lg'
-              : 'border-zinc-700/80 bg-brand-ink-soft hover:bg-zinc-800'"
+            :max-tilt="10"
+            :scale="1.02"
+            :glare-opacity="0.14"
+            class="rounded-2xl"
           >
-            <div
-              v-if="rubroSeleccionado === niche.id"
-              class="absolute -left-2 top-1/2 -translate-y-1/2 w-16 h-16 bg-brand-accent/25 rounded-full blur-xl animate-pulse pointer-events-none"
-            ></div>
-            <div class="w-14 h-14 rounded-xl bg-brand-surface p-0.5 shrink-0 overflow-hidden shadow-md relative z-10">
-              <img :src="niche.imagen" :alt="niche.titulo" class="w-full h-full object-cover rounded-lg" />
-            </div>
-            <div class="min-w-0 relative z-10">
-              <p class="text-xs font-extrabold text-white leading-tight">{{ niche.titulo }}</p>
-              <p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">{{ niche.descripcion }}</p>
-            </div>
-          </button>
+            <button
+              type="button"
+              :data-testid="`niche-card-${niche.id}`"
+              @click="rubroSeleccionado = niche.id"
+              class="w-full h-full p-3 rounded-2xl border-2 transition cursor-pointer flex items-center gap-3 relative overflow-hidden text-left"
+              :class="rubroSeleccionado === niche.id
+                ? 'border-brand-primary bg-zinc-800 shadow-lg'
+                : 'border-zinc-700/80 bg-brand-ink-soft hover:bg-zinc-800'"
+            >
+              <div
+                v-if="rubroSeleccionado === niche.id"
+                class="absolute -left-2 top-1/2 -translate-y-1/2 w-16 h-16 bg-brand-accent/25 rounded-full blur-xl animate-pulse pointer-events-none"
+              ></div>
+              <div class="w-14 h-14 rounded-xl bg-brand-surface p-0.5 shrink-0 overflow-hidden shadow-md relative z-10">
+                <img :src="niche.imagen" :alt="niche.titulo" class="w-full h-full object-cover rounded-lg" />
+              </div>
+              <div class="min-w-0 relative z-10">
+                <p class="text-xs font-extrabold text-white leading-tight">{{ niche.titulo }}</p>
+                <p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">{{ niche.descripcion }}</p>
+              </div>
+            </button>
+          </Tilt3DCard>
         </div>
 
         <!-- Formulario oscuro en el último paso -->
