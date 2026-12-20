@@ -45,7 +45,7 @@ const handleRegister = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-linear-to-br from-brand-ink via-brand-ink-soft to-brand-ink p-4 pt-safe pb-safe relative overflow-hidden">
+  <div class="min-h-screen flex items-center justify-center bg-linear-to-br from-brand-ink via-brand-ink-soft to-brand-ink p-4 pt-safe-4 pb-safe-4 relative overflow-hidden">
     <div class="absolute -top-32 -left-32 w-96 h-96 bg-brand-primary/20 rounded-full blur-3xl pointer-events-none"></div>
     <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-brand-primary-light/15 rounded-full blur-3xl pointer-events-none"></div>
 

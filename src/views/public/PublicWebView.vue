@@ -67,7 +67,7 @@ const bloqueCta = computed(() => cmdStore.bloquesWeb.find(b => b.id === 'cta'))
 <template>
   <div
     :style="storeThemeVars"
-    class="min-h-screen flex flex-col bg-store-bg text-store-ink antialiased"
+    class="min-h-screen flex flex-col bg-store-bg text-store-ink antialiased pt-safe pb-safe"
   >
     <PublicInfoBar :bloque="bloqueCinta" />
     <PublicNavbar />

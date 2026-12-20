@@ -78,7 +78,7 @@ const getUrlDestino = (url) => {
 
 <template>
   <div
-    class="min-h-screen flex flex-col items-center justify-between p-6 antialiased transition-colors duration-300"
+    class="min-h-screen flex flex-col items-center justify-between p-6 pt-safe-6 pb-safe-6 antialiased transition-colors duration-300"
     :style="{ ...storeThemeVars, backgroundColor: cmdStore.linktree?.colorFondo || storeTheme.linktree.colorFondo }"
   >
     <!-- Contenedor Central -->

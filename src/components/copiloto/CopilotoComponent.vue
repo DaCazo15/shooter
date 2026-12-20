@@ -79,7 +79,7 @@ onBeforeUnmount(() => {
       <aside
         v-if="abierto"
         aria-label="Panel de wanter AI"
-        class="fixed inset-y-0 right-0 z-50 w-full sm:max-w-lg sm:w-120 bg-brand-surface shadow-2xl flex flex-col border-l border-brand-border overflow-hidden"
+        class="fixed inset-y-0 right-0 z-50 w-full sm:max-w-lg sm:w-120 bg-brand-surface shadow-2xl flex flex-col border-l border-brand-border overflow-hidden pt-safe pb-safe"
       >
         <CopilotoHeader
           :modo-ia="modoIA"

@@ -245,7 +245,7 @@ const parsearSegmentos = (texto = '') => {
       </div>
 
       <!-- Chips de respuesta rápida + Input fijo abajo -->
-      <div class="shrink-0 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 border-t border-brand-border bg-white space-y-2">
+      <div class="shrink-0 px-3 pt-2.5 pb-safe-3 sm:p-4 sm:pb-safe-4 border-t border-brand-border bg-white space-y-2">
         <div v-if="chatComputado.chips?.length && !chatComputado.isComplete" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           <button
             v-for="chip in chatComputado.chips"

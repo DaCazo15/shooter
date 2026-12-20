@@ -44,7 +44,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-white text-brand-ink flex flex-col justify-between p-5 sm:p-6 pt-safe pb-safe relative overflow-hidden">
+  <div class="min-h-screen bg-white text-brand-ink flex flex-col justify-between p-5 sm:p-6 pt-safe-5 pb-safe-5 relative overflow-hidden">
     <!-- Header superior limpio -->
     <div class="max-w-md mx-auto w-full flex items-center justify-between relative z-10 intro-fade">
       <div class="flex items-center gap-2.5">

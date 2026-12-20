@@ -218,7 +218,7 @@ const handleConvertirPedido = async (datosPedido) => {
 
     <!-- Vista 2: Chat activo tipo WhatsApp (KPIs + barra fijos arriba -> mensajes scrolleables -> input fijo abajo) -->
     <div v-else class="flex-1 min-h-0 flex flex-col h-full bg-brand-surface">
-      <div class="shrink-0 px-3 pt-2.5 pb-2 space-y-2 bg-brand-surface">
+      <div class="shrink-0 px-3 pt-safe-3 pb-2 space-y-2 bg-brand-surface">
         <CalculadoraKPIs
           :costoTotalUnitario="chatComputado.totals.costoTotalUnitario"
           :costoMaterialesUnitario="chatComputado.totals.costoMaterialesUnitario"

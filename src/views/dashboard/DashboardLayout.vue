@@ -1,10 +1,16 @@
 <script setup>
+import { watch } from 'vue'
 import AdminNav from '../../components/layout/AdminNav.vue'
 import AdminTabs from '../../components/layout/AdminTabs.vue'
 import AdminBottomNav from '../../components/layout/AdminBottomNav.vue'
 import AdminFooter from '../../components/layout/AdminFooter.vue'
 import CopilotoComponent from '../../components/copiloto/CopilotoComponent.vue'
 import { isCalcChatFullscreen } from '../../composables/useCalculadoraChats'
+import { setStatusBarAppearance } from '../../utils/platform'
+
+watch(isCalcChatFullscreen, (fullscreen) => {
+  setStatusBarAppearance(!fullscreen)
+})
 </script>
 
 <template>

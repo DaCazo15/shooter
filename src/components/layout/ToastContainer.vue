@@ -13,7 +13,7 @@ const iconClass = {
 <template>
   <div
     aria-live="polite"
-    class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 space-y-2 pointer-events-none pt-safe"
+    class="fixed top-safe-4 right-4 left-4 sm:left-auto sm:w-96 z-50 space-y-2 pointer-events-none"
   >
     <transition-group name="toast-slide">
       <div

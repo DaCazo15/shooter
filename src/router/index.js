@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { getHostnameSubdomain } from '../utils/subdomain'
 import { isChunkLoadError, recoverFromChunkError } from '../utils/chunkRecovery'
+import { setStatusBarAppearance } from '../utils/platform'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -177,6 +178,12 @@ router.beforeEach(async (to, from, next) => {
 
   // 3. Rutas públicas (web, bio/linktree, not-found) se permiten libremente sin login
   next()
+})
+
+const LIGHT_HEADER_ROUTES = new Set(['intro', 'onboarding', 'public-web', 'public-linktree', 'not-found'])
+router.afterEach((to) => {
+  const isLight = LIGHT_HEADER_ROUTES.has(String(to.name || ''))
+  setStatusBarAppearance(!isLight)
 })
 
 // Recarga automática única si un chunk lazy quedó obsoleto tras un nuevo deploy
