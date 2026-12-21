@@ -2,6 +2,9 @@
 import { DEFAULT_AVATAR_URL } from '../../utils/constants'
 import { useStorage } from '../../composables/useStorage'
 import { useToast } from '../../composables/useToast'
+import { useAuthStore } from '../../stores/authStore'
+import { useBusinessNameCheck } from '../../composables/useBusinessNameCheck'
+import BusinessNameAvailability from '../ui/BusinessNameAvailability.vue'
 import { DOCUMENT_TYPES, NICHE_OPTIONS } from '../../data/niches'
 import { buildPublicStoreLinks, sanitizeBusinessName } from '../../utils/subdomain'
 
@@ -15,10 +18,29 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 const { subiendo, subirImagen } = useStorage()
 const toast = useToast()
+const authStore = useAuthStore()
+
+const {
+  checking: checkingBrand,
+  available: brandAvailable,
+  reason: brandReason,
+  suggestions: brandSuggestions,
+  verificarAhora: verificarMarcaAhora,
+  programarVerificacion: programarVerificacionMarca
+} = useBusinessNameCheck({ getExcludeUid: () => authStore.user?.uid || null })
 
 const updateField = (field, value) => {
   const nextVal = field === 'businessName' ? sanitizeBusinessName(value) : value
   emit('update:modelValue', { ...props.modelValue, [field]: nextVal })
+  if (field === 'businessName') {
+    programarVerificacionMarca(nextVal)
+  }
+}
+
+const elegirSugerenciaMarca = (alt) => {
+  const clean = sanitizeBusinessName(alt)
+  emit('update:modelValue', { ...props.modelValue, businessName: clean })
+  verificarMarcaAhora(clean)
 }
 
 const handleSubirAvatar = async (event) => {
@@ -91,6 +113,13 @@ const handleSubirAvatar = async (event) => {
         <p class="text-[10px] text-gray-400 mt-1">
           Solo letras, números y espacios · <span class="font-semibold text-brand-primary">{{ buildPublicStoreLinks(modelValue.businessName).webHost }}</span>
         </p>
+        <BusinessNameAvailability
+          :checking="checkingBrand"
+          :available="brandAvailable"
+          :reason="brandReason"
+          :suggestions="brandSuggestions"
+          @select="elegirSugerenciaMarca"
+        />
       </div>
 
       <div>

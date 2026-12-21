@@ -9,12 +9,14 @@ const toast = useToast()
 const {
   notificaciones,
   noLeidasCount,
+  alertasActivas,
+  sincronizarEstadoAlertas,
+  toggleAlertasDispositivo,
   iniciarEscuchaNotificaciones,
   detenerEscucha,
   marcarComoLeida,
   marcarTodasLeidas,
-  eliminarNotificacion,
-  solicitarPermisoNotificaciones
+  eliminarNotificacion
 } = useNotificaciones()
 
 const abierto = ref(false)
@@ -49,9 +51,11 @@ const abrirNotificacion = async (notif) => {
 }
 
 const activarAlertasDispositivo = async () => {
-  const ok = await solicitarPermisoNotificaciones()
-  if (ok) {
-    toast.success('Alertas activadas en este dispositivo')
+  const res = await toggleAlertasDispositivo()
+  if (res.active) {
+    toast.success('Notificaciones activadas en este dispositivo')
+  } else if (res.reason === 'disabled') {
+    toast.info('Notificaciones desactivadas en este dispositivo')
   } else {
     toast.info('Puedes habilitar los permisos en los ajustes del navegador o teléfono')
   }
@@ -72,6 +76,7 @@ const handlePushNavigate = (event) => {
 }
 
 onMounted(() => {
+  sincronizarEstadoAlertas()
   iniciarEscuchaNotificaciones()
   document.addEventListener('click', handleClickOutside)
   window.addEventListener('wanter:navigate', handlePushNavigate)
@@ -118,11 +123,23 @@ onBeforeUnmount(() => {
         <div class="flex items-center gap-2">
           <button
             type="button"
+            role="switch"
+            data-testid="notifications-toggle-switch"
+            :aria-checked="alertasActivas"
             @click="activarAlertasDispositivo"
-            title="Activar alertas en este dispositivo"
-            class="text-[11px] font-semibold text-brand-primary hover:underline cursor-pointer"
+            :title="alertasActivas ? 'Desactivar notificaciones en este dispositivo' : 'Activar notificaciones en este dispositivo'"
+            class="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-full text-[11px] font-bold text-white transition cursor-pointer shadow-xs"
+            :class="alertasActivas ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'"
           >
-            <i class="bi bi-phone-vibrate"></i> Alertas
+            <span
+              class="relative inline-flex w-7 h-4 rounded-full bg-black/20 p-0.5 transition items-center"
+            >
+              <span
+                class="w-3 h-3 rounded-full bg-white shadow-xs transition-transform"
+                :class="alertasActivas ? 'translate-x-3' : 'translate-x-0'"
+              ></span>
+            </span>
+            <span>{{ alertasActivas ? 'Activas' : 'Apagadas' }}</span>
           </button>
           <button
             v-if="noLeidasCount > 0"

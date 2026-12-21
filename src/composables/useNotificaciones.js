@@ -9,13 +9,25 @@ import { useToast } from './useToast'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const ALERTAS_PREF_KEY = 'wanter_alertas_dispositivo'
 
 const notificaciones = ref([])
 const cargando = ref(false)
 const pushTokenActual = ref('')
+const alertasActivas = ref(false)
 let realtimeChannel = null
 let activeUid = ''
 let pushListenersAttached = false
+
+const leerPreferenciaAlertas = () => {
+  if (typeof localStorage === 'undefined') return null
+  return localStorage.getItem(ALERTAS_PREF_KEY)
+}
+
+const guardarPreferenciaAlertas = (activo) => {
+  if (typeof localStorage === 'undefined') return
+  localStorage.setItem(ALERTAS_PREF_KEY, activo ? 'true' : 'false')
+}
 
 export function useNotificaciones() {
   const toast = useToast()
@@ -84,8 +96,48 @@ export function useNotificaciones() {
     })
   }
 
+  const verificarPermisoConcedido = async () => {
+    try {
+      if (isNativeMobile()) {
+        const localPerm = await LocalNotifications.checkPermissions()
+        let pushGranted = false
+        try {
+          const pushPerm = await PushNotifications.checkPermissions()
+          pushGranted = pushPerm.receive === 'granted'
+        } catch {
+          pushGranted = false
+        }
+        return localPerm.display === 'granted' || pushGranted
+      }
+      return typeof Notification !== 'undefined' && Notification.permission === 'granted'
+    } catch {
+      return false
+    }
+  }
+
+  const actualizarEstadoTokenPush = async (activo) => {
+    if (!pushTokenActual.value || !supabase || !UUID_REGEX.test(activeUid)) return
+    try {
+      await supabase
+        .from('device_tokens')
+        .update({ activo, ultimo_uso_at: new Date().toISOString() })
+        .eq('user_id', activeUid)
+        .eq('token', pushTokenActual.value)
+    } catch (err) {
+      console.warn('No se pudo actualizar estado de alertas:', err.message)
+    }
+  }
+
+  const sincronizarEstadoAlertas = async () => {
+    const pref = leerPreferenciaAlertas()
+    const granted = await verificarPermisoConcedido()
+    alertasActivas.value = granted && pref !== 'false'
+    return alertasActivas.value
+  }
+
   const registrarPushSiAutorizado = async () => {
     if (!isNativeMobile()) return false
+    if (leerPreferenciaAlertas() === 'false') return false
     try {
       adjuntarListenersPush()
       const perm = await PushNotifications.checkPermissions()
@@ -115,20 +167,56 @@ export function useNotificaciones() {
         } catch (err) {
           console.warn('No se pudo activar registro FCM:', err.message)
         }
-        return localPerm.display === 'granted' || pushGranted
+        const ok = localPerm.display === 'granted' || pushGranted
+        if (ok) {
+          guardarPreferenciaAlertas(true)
+          alertasActivas.value = true
+        }
+        return ok
       }
       if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
         const res = await Notification.requestPermission()
-        return res === 'granted'
+        const ok = res === 'granted'
+        if (ok) {
+          guardarPreferenciaAlertas(true)
+          alertasActivas.value = true
+        }
+        return ok
       }
-      return typeof Notification !== 'undefined' && Notification.permission === 'granted'
+      const ok = typeof Notification !== 'undefined' && Notification.permission === 'granted'
+      if (ok) {
+        guardarPreferenciaAlertas(true)
+        alertasActivas.value = true
+      }
+      return ok
     } catch (err) {
       console.warn('Error solicitando permisos de notificación:', err.message)
       return false
     }
   }
 
+  const toggleAlertasDispositivo = async () => {
+    if (alertasActivas.value) {
+      guardarPreferenciaAlertas(false)
+      alertasActivas.value = false
+      await actualizarEstadoTokenPush(false)
+      return { active: false, reason: 'disabled' }
+    }
+
+    const granted = await solicitarPermisoNotificaciones()
+    if (granted) {
+      guardarPreferenciaAlertas(true)
+      alertasActivas.value = true
+      await actualizarEstadoTokenPush(true)
+      return { active: true, reason: 'enabled' }
+    }
+
+    alertasActivas.value = false
+    return { active: false, reason: 'denied' }
+  }
+
   const dispararNotificacionDispositivo = async ({ titulo, mensaje, idNum }) => {
+    if (!alertasActivas.value || leerPreferenciaAlertas() === 'false') return
     try {
       if (isNativeMobile()) {
         const perm = await LocalNotifications.checkPermissions()
@@ -153,7 +241,7 @@ export function useNotificaciones() {
   }
 
   const programarRecordatorioEntrega = async (pedido) => {
-    if (!pedido?.fechaEntrega) return
+    if (!pedido?.fechaEntrega || !alertasActivas.value || leerPreferenciaAlertas() === 'false') return
     try {
       const targetDate = new Date(`${pedido.fechaEntrega}T09:00:00`)
       if (Number.isNaN(targetDate.getTime()) || targetDate.getTime() <= Date.now()) return
@@ -189,7 +277,7 @@ export function useNotificaciones() {
     ) % 2147483647 || 1
 
   const programarRecordatorioAgenda = async (tarea) => {
-    if (!tarea?.recordatorioAt) return
+    if (!tarea?.recordatorioAt || !alertasActivas.value || leerPreferenciaAlertas() === 'false') return
     try {
       const targetDate = new Date(tarea.recordatorioAt)
       if (Number.isNaN(targetDate.getTime()) || targetDate.getTime() <= Date.now()) return
@@ -268,6 +356,7 @@ export function useNotificaciones() {
     detenerEscucha()
     activeUid = uid
     await cargarNotificaciones(uid)
+    await sincronizarEstadoAlertas()
     registrarPushSiAutorizado()
 
     if (!supabase || !UUID_REGEX.test(uid)) return
@@ -385,6 +474,9 @@ export function useNotificaciones() {
     noLeidasCount,
     cargando,
     pushTokenActual,
+    alertasActivas,
+    sincronizarEstadoAlertas,
+    toggleAlertasDispositivo,
     solicitarPermisoNotificaciones,
     registrarPushSiAutorizado,
     programarRecordatorioEntrega,

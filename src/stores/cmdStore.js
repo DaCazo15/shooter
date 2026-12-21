@@ -153,6 +153,7 @@ export const useCmdStore = defineStore('cmd', () => {
 
   const cargando = ref(false)
   const guardando = ref(false)
+  const errorGuardado = ref('')
 
   const cambiarModo = (modo) => {
     modoActual.value = modo
@@ -268,16 +269,17 @@ export const useCmdStore = defineStore('cmd', () => {
     if (!validUserId) return false
 
     guardando.value = true
+    errorGuardado.value = ''
     ownerUid.value = validUserId
 
     try {
       if (supabase && UUID_REGEX.test(validUserId)) {
         const computedSlug = generarSubdominioEmpresa(tituloSitio.value || subdominio.value) || 'mi-tienda'
         subdominio.value = computedSlug
-        const buildPayload = (slugValue) => ({
+        const payload = {
           user_id: validUserId,
           tema_id: temaId.value || DEFAULT_STORE_THEME_ID,
-          subdominio: slugValue,
+          subdominio: computedSlug,
           titulo_sitio: sanitizeBusinessName(tituloSitio.value || '', { trim: true }),
           descripcion: descripcion.value || '',
           bloques_web: bloquesWeb.value || [],
@@ -287,29 +289,23 @@ export const useCmdStore = defineStore('cmd', () => {
             tipoSitio: tipoSitio.value
           },
           updated_at: new Date().toISOString()
-        })
-
-        const upsertSitio = async (payload) => {
-          let { error } = await supabase.from('sitios_cmd').upsert({
-            ...payload,
-            tipo_sitio: tipoSitio.value
-          })
-          if (error && String(error.message || '').includes('tipo_sitio')) {
-            ;({ error } = await supabase.from('sitios_cmd').upsert(payload))
-          }
-          return error
         }
 
-        let error = await upsertSitio(buildPayload(computedSlug))
-        if (error && error.code === '23505') {
-          const fallbackSlug = `${computedSlug}-${validUserId.slice(0, 4).toLowerCase()}`
-          subdominio.value = fallbackSlug
-          error = await upsertSitio(buildPayload(fallbackSlug))
+        let { error } = await supabase.from('sitios_cmd').upsert({
+          ...payload,
+          tipo_sitio: tipoSitio.value
+        })
+        if (error && String(error.message || '').includes('tipo_sitio')) {
+          ;({ error } = await supabase.from('sitios_cmd').upsert(payload))
         }
         if (error) throw error
       }
       return true
     } catch (e) {
+      if (e?.code === '23505' || String(e?.message || '').includes('duplicate key')) {
+        errorGuardado.value = 'Ese nombre de empresa ya está en uso. Elige otro nombre único.'
+        return false
+      }
       console.warn('Guardado en Supabase no disponible, guardado localmente:', e.message)
       return true
     } finally {
@@ -361,6 +357,7 @@ export const useCmdStore = defineStore('cmd', () => {
     footerConfig,
     cargando,
     guardando,
+    errorGuardado,
     cambiarModo,
     cambiarTipoSitio,
     actualizarNombreEmpresa,

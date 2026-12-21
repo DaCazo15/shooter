@@ -1,8 +1,10 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore'
 import { useToast } from '../../composables/useToast'
+import { useBusinessNameCheck } from '../../composables/useBusinessNameCheck'
+import BusinessNameAvailability from '../../components/ui/BusinessNameAvailability.vue'
 import { buildPublicStoreLinks, sanitizeBusinessName } from '../../utils/subdomain'
 
 const router = useRouter()
@@ -16,8 +18,44 @@ const password = ref('')
 const confirmPassword = ref('')
 const localError = ref('')
 
+const {
+  checking: checkingBrand,
+  available: brandAvailable,
+  reason: brandReason,
+  suggestions: brandSuggestions,
+  verificarAhora: verificarMarcaAhora,
+  programarVerificacion: programarVerificacionMarca
+} = useBusinessNameCheck()
+
+const actualizarNombreEmpresa = (val) => {
+  const clean = sanitizeBusinessName(val)
+  businessName.value = clean
+  programarVerificacionMarca(clean)
+}
+
+const elegirSugerenciaEmpresa = (alt) => {
+  businessName.value = sanitizeBusinessName(alt)
+  verificarMarcaAhora(businessName.value)
+}
+
+onMounted(() => {
+  if (businessName.value.trim()) {
+    verificarMarcaAhora(businessName.value)
+  }
+})
+
 const handleRegister = async () => {
   localError.value = ''
+  const cleanBusiness = sanitizeBusinessName(businessName.value, { trim: true })
+  if (!cleanBusiness) {
+    localError.value = 'Ingresa un nombre válido para tu empresa (solo letras y números).'
+    return
+  }
+  const check = await verificarMarcaAhora(cleanBusiness)
+  if (check && check.available === false) {
+    localError.value = 'Ese nombre de empresa ya está registrado o no está disponible. Elige una alternativa.'
+    return
+  }
   if (password.value.length < 6) {
     localError.value = 'La contraseña debe tener al menos 6 caracteres.'
     return
@@ -31,7 +69,7 @@ const handleRegister = async () => {
     email: email.value.trim(),
     password: password.value,
     displayName: displayName.value.trim(),
-    businessName: businessName.value.trim()
+    businessName: cleanBusiness
   })
 
   if (res?.ok) {
@@ -83,7 +121,7 @@ const handleRegister = async () => {
             <label class="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Nombre del Taller o Marca</label>
             <input
               :value="businessName"
-              @input="businessName = sanitizeBusinessName($event.target.value)"
+              @input="actualizarNombreEmpresa($event.target.value)"
               type="text"
               required
               placeholder="Taller Luna"
@@ -92,6 +130,13 @@ const handleRegister = async () => {
             <p class="text-[10px] text-gray-400 mt-1">
               Solo letras, números y espacios · Web: <span class="font-semibold text-brand-primary">{{ buildPublicStoreLinks(businessName || 'tu empresa').webHost }}</span>
             </p>
+            <BusinessNameAvailability
+              :checking="checkingBrand"
+              :available="brandAvailable"
+              :reason="brandReason"
+              :suggestions="brandSuggestions"
+              @select="elegirSugerenciaEmpresa"
+            />
           </div>
 
           <div>

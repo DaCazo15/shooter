@@ -6,7 +6,9 @@ import { useAuthStore } from '../../stores/authStore'
 import { NICHE_OPTIONS } from '../../data/niches'
 import Tilt3DCard from '../../components/ui/Tilt3DCard.vue'
 import Model3DViewer from '../../components/ui/Model3DViewer.vue'
+import BusinessNameAvailability from '../../components/ui/BusinessNameAvailability.vue'
 import { useModelPreloader } from '../../composables/useModelPreloader'
+import { useBusinessNameCheck } from '../../composables/useBusinessNameCheck'
 import { buildPublicStoreLinks, sanitizeBusinessName } from '../../utils/subdomain'
 
 const router = useRouter()
@@ -15,6 +17,25 @@ const { preloadAllModels } = useModelPreloader()
 
 const pasoActual = ref(0)
 const nombreMarca = ref(authStore.user.businessName !== 'Mi Negocio' ? authStore.user.businessName : '')
+const {
+  checking: checkingBrand,
+  available: brandAvailable,
+  reason: brandReason,
+  suggestions: brandSuggestions,
+  verificarAhora: verificarMarcaAhora,
+  programarVerificacion: programarVerificacionMarca
+} = useBusinessNameCheck()
+
+const actualizarNombreMarca = (val) => {
+  const clean = sanitizeBusinessName(val)
+  nombreMarca.value = clean
+  programarVerificacionMarca(clean)
+}
+
+const elegirSugerenciaMarca = (alt) => {
+  nombreMarca.value = sanitizeBusinessName(alt)
+  verificarMarcaAhora(nombreMarca.value)
+}
 const monedaSeleccionada = ref(authStore.user.currency || 'USD')
 const rubroSeleccionado = ref(authStore.user.businessNiche || 'ropa')
 const visualRef = ref(null)
@@ -100,7 +121,11 @@ onBeforeUnmount(() => {
   if (floatTween) floatTween.kill()
 })
 
-const guardarYIrA = (routeName) => {
+const guardarYIrA = async (routeName) => {
+  if (routeName === 'register' && nombreMarca.value.trim()) {
+    const check = await verificarMarcaAhora(nombreMarca.value)
+    if (check && check.available === false) return
+  }
   const monedaObj = monedas.find(m => m.codigo === monedaSeleccionada.value) || monedas[0]
   authStore.completarOnboarding({
     businessName: nombreMarca.value.trim() || undefined,
@@ -245,7 +270,7 @@ const siguiente = () => {
             </label>
             <input
               :value="nombreMarca"
-              @input="nombreMarca = sanitizeBusinessName($event.target.value)"
+              @input="actualizarNombreMarca($event.target.value)"
               type="text"
               placeholder="Taller Luna Artesanal"
               class="w-full px-3.5 py-2.5 text-xs bg-zinc-900 text-white placeholder-zinc-500 border border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-primary font-semibold"
@@ -253,6 +278,14 @@ const siguiente = () => {
             <p class="text-[10px] text-zinc-400 mt-1">
               Solo letras, números y espacios · Tu tienda: <span class="text-emerald-400 font-semibold">{{ buildPublicStoreLinks(nombreMarca || 'tu empresa').webHost }}</span>
             </p>
+            <BusinessNameAvailability
+              :checking="checkingBrand"
+              :available="brandAvailable"
+              :reason="brandReason"
+              :suggestions="brandSuggestions"
+              :dark="true"
+              @select="elegirSugerenciaMarca"
+            />
           </div>
 
           <div>

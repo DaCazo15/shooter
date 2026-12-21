@@ -2,12 +2,14 @@
 import { ref, onMounted, watch } from 'vue'
 import { useAuthStore } from '../../stores/authStore'
 import { useCmdStore } from '../../stores/cmdStore'
+import { useToast } from '../../composables/useToast'
 import ProfileHeader from '../../components/profile/ProfileHeader.vue'
 import ProfileIdentityCard from '../../components/profile/ProfileIdentityCard.vue'
 import ProfileContactCard from '../../components/profile/ProfileContactCard.vue'
 
 const authStore = useAuthStore()
 const cmdStore = useCmdStore()
+const toast = useToast()
 
 const crearFormData = (user = {}) => ({
   displayName: user.displayName || '',
@@ -48,6 +50,7 @@ const handleGuardar = async () => {
       guardadoExitoso.value = false
     }, 3500)
   } catch (e) {
+    toast.error(e?.message || 'No se pudo guardar el perfil')
     console.error('Error guardando perfil:', e)
   } finally {
     guardando.value = false

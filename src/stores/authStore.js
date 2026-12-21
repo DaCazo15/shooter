@@ -65,6 +65,9 @@ function traducirErrorAuth(error) {
   if (msg.includes('user already registered')) return 'Este correo ya está registrado. Intenta iniciar sesión.'
   if (msg.includes('password should be at least')) return 'La contraseña debe tener al menos 6 caracteres.'
   if (msg.includes('rate limit')) return 'Demasiados intentos. Espera un momento e intenta de nuevo.'
+  if (msg.includes('idx_perfiles_business_slug_unique') || msg.includes('duplicate key')) {
+    return 'Ese nombre de empresa ya está registrado. Elige otro nombre.'
+  }
   if (msg.includes('provider is not enabled') || msg.includes('unsupported provider')) {
     return 'El acceso con Google aún no está activado en Supabase. Inicia sesión con tu correo y contraseña.'
   }
@@ -225,8 +228,18 @@ export const useAuthStore = defineStore('auth', () => {
     errorMessage.value = ''
     infoMessage.value = ''
     try {
-      const cleanBusinessName = sanitizeBusinessName(businessName || '', { trim: true }) || user.value.businessName
+      const cleanBusinessName = sanitizeBusinessName(businessName || '', { trim: true })
+      if (!cleanBusinessName || cleanBusinessName.toLowerCase() === 'mi negocio') {
+        throw new Error('Ingresa un nombre válido para tu empresa (solo letras, números y espacios).')
+      }
       if (isSupabaseConfigured() && supabase) {
+        const { data: checkRes, error: checkErr } = await supabase.rpc('verificar_nombre_empresa', {
+          p_nombre: cleanBusinessName,
+          p_exclude_uid: null
+        })
+        if (!checkErr && checkRes && checkRes.available === false) {
+          throw new Error('Ese nombre de empresa ya está en uso. Elige una de las alternativas disponibles.')
+        }
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -368,6 +381,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   const updateProfile = async (newData) => {
+    const prevUser = { ...user.value }
     const cleanData = { ...newData }
     if (Object.prototype.hasOwnProperty.call(cleanData, 'businessName')) {
       cleanData.businessName = sanitizeBusinessName(cleanData.businessName, { trim: true }) || user.value.businessName
@@ -375,6 +389,16 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = { ...user.value, ...cleanData }
     try {
       if (supabase && user.value.uid && !DEMO_MODE) {
+        if (cleanData.businessName && cleanData.businessName !== prevUser.businessName) {
+          const { data: checkRes, error: checkErr } = await supabase.rpc('verificar_nombre_empresa', {
+            p_nombre: cleanData.businessName,
+            p_exclude_uid: user.value.uid
+          })
+          if (!checkErr && checkRes && checkRes.available === false) {
+            user.value = prevUser
+            throw new Error('Ese nombre de empresa ya está registrado. Elige otro nombre.')
+          }
+        }
         const { error } = await supabase.from('perfiles').upsert({
           id: user.value.uid,
           email: user.value.email,
@@ -392,9 +416,18 @@ export const useAuthStore = defineStore('auth', () => {
           whatsapp: user.value.whatsapp,
           updated_at: new Date().toISOString()
         })
-        if (error) throw error
+        if (error) {
+          if (error.code === '23505') {
+            user.value = prevUser
+            throw new Error('Ese nombre de empresa ya está registrado. Elige otro nombre.')
+          }
+          throw error
+        }
       }
     } catch (err) {
+      if (err?.message?.includes('ya está registrado')) {
+        throw err
+      }
       console.warn('Error guardando perfil en Supabase, guardado localmente:', err.message)
     }
   }

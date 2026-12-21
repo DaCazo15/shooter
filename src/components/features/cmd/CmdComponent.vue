@@ -5,8 +5,8 @@ import { useCmdStore } from '../../../stores/cmdStore'
 import { useAuthStore } from '../../../stores/authStore'
 import { useCatalogo } from '../../../composables/useCatalogo'
 import { useWhatsApp } from '../../../composables/useWhatsApp'
+import { useToast } from '../../../composables/useToast'
 import { resolverUid } from '../../../utils/resolverUid'
-import { buildPublicStoreLinks, isWanterzHost } from '../../../utils/subdomain'
 import CmdVerificationGate from './CmdVerificationGate.vue'
 import CmdLeftSidebar from './CmdLeftSidebar.vue'
 import CmdRightInspector from './CmdRightInspector.vue'
@@ -17,6 +17,7 @@ const cmdStore = useCmdStore()
 const authStore = useAuthStore()
 const { catalogo, iniciarEscuchaCatalogo, detenerEscucha: detenerCatalogo } = useCatalogo()
 const { whatsappConfigurado } = useWhatsApp()
+const toast = useToast()
 
 const seccionActiva = ref('hero')
 const previewMode = ref('web') // 'web' | 'linktree'
@@ -24,8 +25,6 @@ const leftSidebarAbierto = ref(false)
 const rightInspectorAbierto = ref(false)
 const guardadoExitoso = ref(false)
 const previewRef = ref(null)
-const storeLinks = computed(() => buildPublicStoreLinks(cmdStore.tituloSitio || cmdStore.subdominio))
-const enDominioWanterz = computed(() => isWanterzHost())
 
 const scrollAPreview = () => {
   nextTick(() => {
@@ -87,15 +86,21 @@ watch(() => route.query?.tab, () => {
 const handleGuardar = async () => {
   const uid = resolverUid(authStore.user?.uid)
   const cleanTitulo = (cmdStore.tituloSitio || '').trim()
-  if (cleanTitulo && cleanTitulo !== authStore.user?.businessName) {
-    await authStore.updateProfile({ businessName: cleanTitulo })
-  }
-  const ok = await cmdStore.guardarEnFirestore(uid)
-  if (ok) {
-    guardadoExitoso.value = true
-    setTimeout(() => {
-      guardadoExitoso.value = false
-    }, 3500)
+  try {
+    if (cleanTitulo && cleanTitulo !== authStore.user?.businessName) {
+      await authStore.updateProfile({ businessName: cleanTitulo })
+    }
+    const ok = await cmdStore.guardarEnFirestore(uid)
+    if (ok) {
+      guardadoExitoso.value = true
+      setTimeout(() => {
+        guardadoExitoso.value = false
+      }, 3500)
+    } else if (cmdStore.errorGuardado) {
+      toast.error(cmdStore.errorGuardado)
+    }
+  } catch (err) {
+    toast.error(err?.message || 'No se pudo publicar la configuración')
   }
 }
 </script>
@@ -113,26 +118,6 @@ const handleGuardar = async () => {
       </h1>
 
       <div class="flex items-center gap-2">
-        <a
-          v-if="enDominioWanterz"
-          :href="storeLinks.webUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="px-3 py-2 bg-white hover:bg-brand-surface-alt border border-brand-border text-brand-ink font-bold text-xs rounded-xl transition flex items-center gap-1.5"
-        >
-          <i class="bi bi-box-arrow-up-right text-brand-primary"></i>
-          <span class="hidden sm:inline">Ver en Vivo</span>
-        </a>
-        <router-link
-          v-else
-          :to="{ name: 'public-web', params: { subdominio: storeLinks.slug } }"
-          target="_blank"
-          class="px-3 py-2 bg-white hover:bg-brand-surface-alt border border-brand-border text-brand-ink font-bold text-xs rounded-xl transition flex items-center gap-1.5"
-        >
-          <i class="bi bi-box-arrow-up-right text-brand-primary"></i>
-          <span class="hidden sm:inline">Ver en Vivo</span>
-        </router-link>
-
         <button
           type="button"
           @click="handleGuardar"

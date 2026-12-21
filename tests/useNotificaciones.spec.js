@@ -62,4 +62,26 @@ describe('useNotificaciones', () => {
     await store.eliminarNotificacion(store.notificaciones.value[0].id)
     expect(store.notificaciones.value).toHaveLength(1)
   })
+
+  it('alterna estado de alertas como interruptor rojo/verde al conceder permisos y apagar', async () => {
+    const store = useNotificaciones()
+    localStorage.removeItem('wanter_alertas_dispositivo')
+    store.alertasActivas.value = false
+
+    const requestPermissionMock = vi.fn().mockResolvedValue('granted')
+    vi.stubGlobal('Notification', {
+      permission: 'default',
+      requestPermission: requestPermissionMock
+    })
+
+    const onRes = await store.toggleAlertasDispositivo()
+    expect(onRes).toEqual({ active: true, reason: 'enabled' })
+    expect(store.alertasActivas.value).toBe(true)
+
+    const offRes = await store.toggleAlertasDispositivo()
+    expect(offRes).toEqual({ active: false, reason: 'disabled' })
+    expect(store.alertasActivas.value).toBe(false)
+
+    vi.unstubAllGlobals()
+  })
 })

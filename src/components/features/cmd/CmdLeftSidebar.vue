@@ -1,7 +1,11 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { STORE_THEMES } from '../../../config/storeThemes'
 import { useCmdStore } from '../../../stores/cmdStore'
+import { useAuthStore } from '../../../stores/authStore'
+import { useToast } from '../../../composables/useToast'
+import { useBusinessNameCheck } from '../../../composables/useBusinessNameCheck'
+import BusinessNameAvailability from '../../ui/BusinessNameAvailability.vue'
 import { buildPublicStoreLinks } from '../../../utils/subdomain'
 
 defineProps({
@@ -12,7 +16,54 @@ defineProps({
 const emit = defineEmits(['close', 'open-inspector', 'set-preview-mode'])
 
 const cmdStore = useCmdStore()
+const authStore = useAuthStore()
+const toast = useToast()
 const storeLinks = computed(() => buildPublicStoreLinks(cmdStore.tituloSitio || cmdStore.subdominio))
+const copiadoTipo = ref('')
+
+const {
+  checking: checkingBrand,
+  available: brandAvailable,
+  reason: brandReason,
+  suggestions: brandSuggestions,
+  verificarAhora: verificarMarcaAhora,
+  programarVerificacion: programarVerificacionMarca
+} = useBusinessNameCheck({ getExcludeUid: () => authStore.user?.uid || null })
+
+const actualizarNombreEmpresa = (val) => {
+  cmdStore.actualizarNombreEmpresa(val)
+  programarVerificacionMarca(cmdStore.tituloSitio)
+}
+
+const elegirSugerenciaEmpresa = (alt) => {
+  cmdStore.actualizarNombreEmpresa(alt)
+  verificarMarcaAhora(cmdStore.tituloSitio)
+}
+
+const copiarEnlace = async (tipo, url) => {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url)
+    } else if (typeof document !== 'undefined') {
+      const textarea = document.createElement('textarea')
+      textarea.value = url
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+    }
+    copiadoTipo.value = tipo
+    toast.success('Enlace copiado al portapapeles')
+    setTimeout(() => {
+      if (copiadoTipo.value === tipo) copiadoTipo.value = ''
+    }, 1800)
+  } catch {
+    toast.error('No se pudo copiar el enlace')
+  }
+}
 
 const seleccionarSeccion = (id, previewMode = 'web') => {
   if (previewMode) emit('set-preview-mode', previewMode)
@@ -60,23 +111,54 @@ const seleccionarSeccion = (id, previewMode = 'web') => {
               <label class="block text-xs font-bold text-gray-700 mb-1">Nombre de la Empresa</label>
               <input
                 :value="cmdStore.tituloSitio"
-                @input="cmdStore.actualizarNombreEmpresa($event.target.value)"
+                @input="actualizarNombreEmpresa($event.target.value)"
                 type="text"
                 placeholder="Wanter Atelier"
                 class="w-full px-3 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-semibold"
               />
               <p class="text-[10px] text-gray-400 mt-1">Solo letras, números y espacios (los espacios se convierten en -).</p>
+              <BusinessNameAvailability
+                :checking="checkingBrand"
+                :available="brandAvailable"
+                :reason="brandReason"
+                :suggestions="brandSuggestions"
+                @select="elegirSugerenciaEmpresa"
+              />
             </div>
 
-            <div class="p-3 bg-brand-surface border border-brand-border rounded-xl space-y-1.5" data-testid="auto-subdomains-preview">
+            <div class="p-3 bg-brand-surface border border-brand-border rounded-xl space-y-2" data-testid="auto-subdomains-preview">
               <p class="text-[10px] font-extrabold uppercase tracking-wider text-gray-500">Enlaces Automáticos</p>
               <div class="flex items-center justify-between gap-2 text-[11px]">
                 <span class="text-gray-500 font-semibold shrink-0">Web:</span>
-                <span class="font-bold text-brand-primary truncate">https://{{ storeLinks.webHost }}</span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="font-bold text-brand-primary truncate">https://{{ storeLinks.webHost }}</span>
+                  <button
+                    type="button"
+                    data-testid="copy-web-link"
+                    @click="copiarEnlace('web', storeLinks.webUrl)"
+                    title="Copiar enlace web"
+                    aria-label="Copiar enlace web"
+                    class="w-6 h-6 rounded-lg border border-brand-border bg-white hover:bg-brand-surface-alt text-gray-600 hover:text-brand-primary flex items-center justify-center shrink-0 transition cursor-pointer"
+                  >
+                    <i :class="copiadoTipo === 'web' ? 'bi bi-check2 text-emerald-600' : 'bi bi-clipboard'" class="text-[11px]"></i>
+                  </button>
+                </div>
               </div>
               <div class="flex items-center justify-between gap-2 text-[11px]">
                 <span class="text-gray-500 font-semibold shrink-0">Linktree:</span>
-                <span class="font-bold text-brand-primary truncate">https://{{ storeLinks.linktreeHost }}</span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="font-bold text-brand-primary truncate">https://{{ storeLinks.linktreeHost }}</span>
+                  <button
+                    type="button"
+                    data-testid="copy-linktree-link"
+                    @click="copiarEnlace('linktree', storeLinks.linktreeUrl)"
+                    title="Copiar enlace Linktree"
+                    aria-label="Copiar enlace Linktree"
+                    class="w-6 h-6 rounded-lg border border-brand-border bg-white hover:bg-brand-surface-alt text-gray-600 hover:text-brand-primary flex items-center justify-center shrink-0 transition cursor-pointer"
+                  >
+                    <i :class="copiadoTipo === 'linktree' ? 'bi bi-check2 text-emerald-600' : 'bi bi-clipboard'" class="text-[11px]"></i>
+                  </button>
+                </div>
               </div>
             </div>
           </section>
