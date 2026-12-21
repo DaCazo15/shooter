@@ -242,53 +242,91 @@ export function useContabilidad() {
   }
 
   const exportarReporteMensualExcel = async ({ balance, businessName = 'Wanter' }) => {
-    const XLSX = await import('xlsx')
-    const wb = XLSX.utils.book_new()
+    const { default: writeXlsxFile } = await import('write-excel-file/browser')
+
     const resumenRows = [
-      { Concepto: 'Negocio', Valor: businessName },
-      { Concepto: 'Período', Valor: balance.mes },
-      { Concepto: 'Ingresos Brutos', Valor: balance.ingresosBrutos },
-      { Concepto: 'Ingresos Netos (sin IVA)', Valor: balance.ingresosNetos },
-      { Concepto: 'IVA Débito (Cobrado)', Valor: balance.ivaDebito },
-      { Concepto: 'Egresos Brutos', Valor: balance.egresosBrutos },
-      { Concepto: 'Egresos Netos (sin IVA)', Valor: balance.egresosNetos },
-      { Concepto: 'IVA Crédito (Pagado)', Valor: balance.ivaCredito },
-      { Concepto: 'IVA Neto por Pagar', Valor: balance.ivaNeto },
-      { Concepto: 'Utilidad Neta del Mes', Valor: balance.utilidadNeta },
-      { Concepto: 'Cuentas por Cobrar (Pedidos)', Valor: balance.cuentasPorCobrar },
-      { Concepto: 'Cuentas por Pagar (Proveedores)', Valor: balance.cuentasPorPagar }
+      { Concepto: 'Negocio', Valor: String(businessName || 'Wanter') },
+      { Concepto: 'Período', Valor: String(balance.mes || '') },
+      { Concepto: 'Ingresos Brutos', Valor: String(balance.ingresosBrutos ?? 0) },
+      { Concepto: 'Ingresos Netos (sin IVA)', Valor: String(balance.ingresosNetos ?? 0) },
+      { Concepto: 'IVA Débito (Cobrado)', Valor: String(balance.ivaDebito ?? 0) },
+      { Concepto: 'Egresos Brutos', Valor: String(balance.egresosBrutos ?? 0) },
+      { Concepto: 'Egresos Netos (sin IVA)', Valor: String(balance.egresosNetos ?? 0) },
+      { Concepto: 'IVA Crédito (Pagado)', Valor: String(balance.ivaCredito ?? 0) },
+      { Concepto: 'IVA Neto por Pagar', Valor: String(balance.ivaNeto ?? 0) },
+      { Concepto: 'Utilidad Neta del Mes', Valor: String(balance.utilidadNeta ?? 0) },
+      { Concepto: 'Cuentas por Cobrar (Pedidos)', Valor: String(balance.cuentasPorCobrar ?? 0) },
+      { Concepto: 'Cuentas por Pagar (Proveedores)', Valor: String(balance.cuentasPorPagar ?? 0) }
     ]
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumenRows), 'Balance Mensual')
 
-    const movRows = balance.movsMes.map(m => ({
+    const movRows = (balance.movsMes || []).map(m => ({
       Fecha: String(m.fecha || '').slice(0, 16).replace('T', ' '),
-      Tipo: m.tipo,
-      Cuenta: m.cuentaNombre,
-      Moneda: m.moneda,
-      Concepto: m.concepto,
-      Categoria: m.categoria,
-      CategoriaTributaria: m.categoriaTributaria || 'general',
-      Subtotal: m.subtotal || m.monto,
-      IVA_Pct: m.ivaPorcentaje || 0,
-      IVA_Monto: m.ivaMonto || 0,
-      Total: m.monto,
-      Comprobante: m.comprobanteNro || ''
+      Tipo: String(m.tipo || ''),
+      Cuenta: String(m.cuentaNombre || ''),
+      Moneda: String(m.moneda || ''),
+      Concepto: String(m.concepto || ''),
+      Categoria: String(m.categoria || ''),
+      CategoriaTributaria: String(m.categoriaTributaria || 'general'),
+      Subtotal: Number(m.subtotal ?? m.monto ?? 0),
+      IVA_Pct: Number(m.ivaPorcentaje || 0),
+      IVA_Monto: Number(m.ivaMonto || 0),
+      Total: Number(m.monto || 0),
+      Comprobante: String(m.comprobanteNro || '')
     }))
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(movRows.length ? movRows : [{ Info: 'Sin movimientos' }]), 'Movimientos')
 
-    const cxpRows = cxpList.value.map(c => ({
-      Proveedor: c.proveedorNombre,
-      Concepto: c.concepto,
-      Total: c.montoTotal,
-      Pagado: c.montoPagado,
-      Pendiente: round2(c.montoTotal - c.montoPagado),
-      Moneda: c.moneda,
-      Vencimiento: c.fechaVencimiento,
-      Estado: c.estado
+    const cxpRows = (cxpList.value || []).map(c => ({
+      Proveedor: String(c.proveedorNombre || ''),
+      Concepto: String(c.concepto || ''),
+      Total: Number(c.montoTotal || 0),
+      Pagado: Number(c.montoPagado || 0),
+      Pendiente: round2((c.montoTotal || 0) - (c.montoPagado || 0)),
+      Moneda: String(c.moneda || 'USD'),
+      Vencimiento: String(c.fechaVencimiento || ''),
+      Estado: String(c.estado || '')
     }))
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cxpRows.length ? cxpRows : [{ Info: 'Sin cuentas por pagar' }]), 'CuentasPorPagar')
 
-    XLSX.writeFile(wb, `wanter-contabilidad-${balance.mes}.xlsx`)
+    await writeXlsxFile([
+      {
+        sheet: 'Balance Mensual',
+        objects: resumenRows,
+        columns: [
+          { header: 'Concepto', type: String, value: r => r.Concepto, width: 32 },
+          { header: 'Valor', type: String, value: r => r.Valor, width: 22 }
+        ]
+      },
+      {
+        sheet: 'Movimientos',
+        objects: movRows.length ? movRows : [{ Fecha: '', Tipo: '', Cuenta: '', Moneda: '', Concepto: 'Sin movimientos', Categoria: '', CategoriaTributaria: '', Subtotal: 0, IVA_Pct: 0, IVA_Monto: 0, Total: 0, Comprobante: '' }],
+        columns: [
+          { header: 'Fecha', type: String, value: r => r.Fecha, width: 18 },
+          { header: 'Tipo', type: String, value: r => r.Tipo, width: 10 },
+          { header: 'Cuenta', type: String, value: r => r.Cuenta, width: 18 },
+          { header: 'Moneda', type: String, value: r => r.Moneda, width: 10 },
+          { header: 'Concepto', type: String, value: r => r.Concepto, width: 28 },
+          { header: 'Categoría', type: String, value: r => r.Categoria, width: 16 },
+          { header: 'Tributaria', type: String, value: r => r.CategoriaTributaria, width: 16 },
+          { header: 'Subtotal', type: Number, value: r => r.Subtotal, width: 12 },
+          { header: 'IVA %', type: Number, value: r => r.IVA_Pct, width: 10 },
+          { header: 'IVA Monto', type: Number, value: r => r.IVA_Monto, width: 12 },
+          { header: 'Total', type: Number, value: r => r.Total, width: 12 },
+          { header: 'Comprobante', type: String, value: r => r.Comprobante, width: 16 }
+        ]
+      },
+      {
+        sheet: 'CuentasPorPagar',
+        objects: cxpRows.length ? cxpRows : [{ Proveedor: 'Sin cuentas por pagar', Concepto: '', Total: 0, Pagado: 0, Pendiente: 0, Moneda: '', Vencimiento: '', Estado: '' }],
+        columns: [
+          { header: 'Proveedor', type: String, value: r => r.Proveedor, width: 22 },
+          { header: 'Concepto', type: String, value: r => r.Concepto, width: 26 },
+          { header: 'Total', type: Number, value: r => r.Total, width: 12 },
+          { header: 'Pagado', type: Number, value: r => r.Pagado, width: 12 },
+          { header: 'Pendiente', type: Number, value: r => r.Pendiente, width: 12 },
+          { header: 'Moneda', type: String, value: r => r.Moneda, width: 10 },
+          { header: 'Vencimiento', type: String, value: r => r.Vencimiento, width: 14 },
+          { header: 'Estado', type: String, value: r => r.Estado, width: 12 }
+        ]
+      }
+    ]).toFile(`wanter-contabilidad-${balance.mes}.xlsx`)
   }
 
   const exportarReporteMensualPdf = async ({ balance, businessName = 'Wanter', titulo = 'Estado de Resultados Mensual' }) => {

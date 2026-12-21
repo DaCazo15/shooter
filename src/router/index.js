@@ -50,6 +50,12 @@ const router = createRouter({
       meta: { requiresGuest: true }
     },
     {
+      path: '/recuperar',
+      name: 'reset-password',
+      component: () => import('../views/auth/ResetPasswordView.vue'),
+      meta: { requiresAuth: false }
+    },
+    {
       path: '/dashboard',
       component: () => import('../views/dashboard/DashboardLayout.vue'),
       meta: { requiresAuth: true },

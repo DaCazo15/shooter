@@ -9,7 +9,6 @@ const ALLOWED_ORIGINS = new Set([
   'https://wanterz.com',
   'https://www.wanterz.com',
   'https://wanter.dcazorla-0190.workers.dev',
-  'https://wanter.vercel.app',
   'https://localhost',
   'http://localhost',
   'http://localhost:5173',
@@ -22,7 +21,6 @@ function resolveAllowedOrigin(origin) {
   if (ALLOWED_ORIGINS.has(origin)) return origin
   if (/^https:\/\/[a-z0-9-]+\.wanterz\.com$/i.test(origin)) return origin
   if (/^https:\/\/[a-z0-9-]+\.dcazorla-0190\.workers\.dev$/i.test(origin)) return origin
-  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return origin
   return ''
 }
 

@@ -1,16 +1,19 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { handleCopilotPost, buildCorsHeaders, buildSystemPrompt, sanitizeMessages } from '../api/copilotCore.js'
+import cloudflareWorker, { resetCopilotRateLimitForTests } from '../worker/index.js'
 
-vi.mock('@vercel/functions', () => ({
-  metric: vi.fn()
-}))
-
-import { POST, OPTIONS, buildCorsHeaders, buildSystemPrompt, sanitizeMessages } from '../api/copilot.js'
-import cloudflareWorker from '../worker/index.js'
+const POST = (req) => handleCopilotPost(req, process.env).then((res) => res.response)
+const OPTIONS = (req) =>
+  new Response(null, {
+    status: 204,
+    headers: buildCorsHeaders(req.headers.get('origin') || '')
+  })
 
 describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
   const originalEnv = { ...process.env }
 
   beforeEach(() => {
+    resetCopilotRateLimitForTests()
     process.env.VITE_SUPABASE_URL = 'https://test.supabase.co'
     process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test'
     delete process.env.CLOUDFLARE_ACCOUNT_ID
@@ -28,7 +31,7 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
     expect(buildCorsHeaders('https://localhost')['Access-Control-Allow-Origin']).toBe('https://localhost')
     expect(buildCorsHeaders('https://wanterz.com')['Access-Control-Allow-Origin']).toBe('https://wanterz.com')
     expect(buildCorsHeaders('https://mitienda.wanterz.com')['Access-Control-Allow-Origin']).toBe('https://mitienda.wanterz.com')
-    expect(buildCorsHeaders('https://wanter-preview.vercel.app')['Access-Control-Allow-Origin']).toBe('https://wanter-preview.vercel.app')
+    expect(buildCorsHeaders('https://wanter-preview.vercel.app')['Access-Control-Allow-Origin']).toBeUndefined()
     expect(buildCorsHeaders('https://evil.example')['Access-Control-Allow-Origin']).toBeUndefined()
 
     const req = {
@@ -42,7 +45,7 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
   })
 
   it('rechaza con 401 si no viene un token Bearer válido', async () => {
-    const req = new Request('https://wanter.vercel.app/api/copilot', {
+    const req = new Request('https://wanterz.com/api/copilot', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages: [{ role: 'user', content: 'Hola' }] })
@@ -60,7 +63,7 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
       })
     )
 
-    const req = new Request('https://wanter.vercel.app/api/copilot', {
+    const req = new Request('https://wanterz.com/api/copilot', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -96,7 +99,7 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
 
     vi.stubGlobal('fetch', fetchMock)
 
-    const req = new Request('https://wanter.vercel.app/api/copilot', {
+    const req = new Request('https://wanterz.com/api/copilot', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -150,7 +153,7 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
 
     vi.stubGlobal('fetch', fetchMock)
 
-    const req = new Request('https://wanter.vercel.app/api/copilot', {
+    const req = new Request('https://wanterz.com/api/copilot', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -216,7 +219,7 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
 
     vi.stubGlobal('fetch', fetchMock)
 
-    const req = new Request('https://wanter.vercel.app/api/copilot', {
+    const req = new Request('https://wanterz.com/api/copilot', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -262,7 +265,7 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
 
     vi.stubGlobal('fetch', fetchMock)
 
-    const req = new Request('https://wanter.vercel.app/api/copilot', {
+    const req = new Request('https://wanterz.com/api/copilot', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -339,5 +342,47 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
     const spaRes = await cloudflareWorker.fetch(spaReq, mockEnv)
     expect(spaRes.status).toBe(200)
     expect(assetsFetchMock).toHaveBeenCalledWith(spaReq)
+    expect(spaRes.headers.get('content-security-policy')).toContain("default-src 'self'")
+    expect(spaRes.headers.get('strict-transport-security')).toContain('max-age=31536000')
+    expect(spaRes.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(spaRes.headers.get('x-frame-options')).toBe('DENY')
+    expect(spaRes.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')
+    expect(spaRes.headers.get('permissions-policy')).toContain('microphone=(self)')
+    expect(spaRes.headers.get('cross-origin-opener-policy')).toBe('same-origin-allow-popups')
+  })
+
+  it('aplica rate limit por IP (429 + Retry-After) en /api/copilot cuando se superan 20 peticiones por minuto', async () => {
+    const mockEnv = {
+      SUPABASE_URL: 'https://test.supabase.co',
+      SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+      ASSETS: { fetch: vi.fn() }
+    }
+
+    for (let i = 0; i < 20; i += 1) {
+      const req = new Request('https://wanterz.com/api/copilot', {
+        method: 'POST',
+        headers: {
+          Origin: 'https://wanterz.com',
+          'cf-connecting-ip': '203.0.113.42',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'Hola' }] })
+      })
+      const res = await cloudflareWorker.fetch(req, mockEnv)
+      expect(res.status).toBe(401)
+    }
+
+    const blockedReq = new Request('https://wanterz.com/api/copilot', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://wanterz.com',
+        'cf-connecting-ip': '203.0.113.42',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'Hola' }] })
+    })
+    const blockedRes = await cloudflareWorker.fetch(blockedReq, mockEnv)
+    expect(blockedRes.status).toBe(429)
+    expect(Number(blockedRes.headers.get('retry-after'))).toBeGreaterThanOrEqual(1)
   })
 })

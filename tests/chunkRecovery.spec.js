@@ -14,7 +14,7 @@ describe('chunkRecovery', () => {
     expect(
       isChunkLoadError(
         new TypeError(
-          'Failed to fetch dynamically imported module: https://wanter.vercel.app/assets/OnboardingView-_onWJQBa.js'
+          'Failed to fetch dynamically imported module: https://wanterz.com/assets/OnboardingView-_onWJQBa.js'
         )
       )
     ).toBe(true)

@@ -129,9 +129,6 @@ export function useCatalogo(initialUid = null, options = {}) {
     if (esPublico) {
       let { data, error } = await supabase.rpc('obtener_catalogo_publico_v2', { p_store_uid: uid })
       if (error) {
-        ;({ data, error } = await supabase.rpc('obtener_catalogo_publico', { p_store_uid: uid }))
-      }
-      if (error) {
         ;({ data, error } = await supabase
           .from('catalogo')
           .select('id, user_id, titulo, categoria, subcategoria, descripcion, imagen, precio, stock, variantes, destacado, codigo_barras, created_at')

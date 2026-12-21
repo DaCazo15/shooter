@@ -190,6 +190,19 @@ export const useAuthStore = defineStore('auth', () => {
     return authInitPromise
   }
 
+  const registrarAuditoria = async (eventType, severity = 'info', metadata = {}) => {
+    if (!isSupabaseConfigured() || !supabase) return
+    try {
+      await supabase.rpc('registrar_evento_seguridad', {
+        p_event_type: eventType,
+        p_severity: severity,
+        p_metadata: metadata
+      })
+    } catch {
+      // Silencioso para no bloquear flujo del usuario
+    }
+  }
+
   const login = async (email, password) => {
     isLoading.value = true
     errorMessage.value = ''
@@ -197,11 +210,15 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       if (isSupabaseConfigured() && supabase) {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-        if (error) throw error
+        if (error) {
+          registrarAuditoria('login_failed', 'warning', { reason: error.message?.slice(0, 80) || 'auth_error' })
+          throw error
+        }
         if (data.user) {
           isAuthenticated.value = true
           onboardingCompletado.value = true
           await cargarPerfilSupabase(data.user)
+          registrarAuditoria('login_success', 'info', {})
         }
         return true
       } else if (DEMO_MODE) {
@@ -444,6 +461,61 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  const requestPasswordReset = async (targetEmail) => {
+    isLoading.value = true
+    errorMessage.value = ''
+    infoMessage.value = ''
+    try {
+      const cleanEmail = String(targetEmail || '').trim()
+      if (!cleanEmail) throw new Error('Ingresa un correo electrónico válido.')
+      if (isSupabaseConfigured() && supabase) {
+        const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: `${window.location.origin}/recuperar`
+        })
+        if (error) throw error
+        await registrarAuditoria('password_reset_requested', 'info', {})
+        infoMessage.value = 'Te enviamos un enlace temporal a tu correo (caduca automáticamente por seguridad).'
+        return true
+      } else if (DEMO_MODE) {
+        infoMessage.value = 'Enlace de recuperación simulado enviado.'
+        return true
+      }
+      throw new Error('Supabase no está configurado correctamente.')
+    } catch (err) {
+      errorMessage.value = traducirErrorAuth(err)
+      return false
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  const updatePassword = async (newPassword) => {
+    isLoading.value = true
+    errorMessage.value = ''
+    infoMessage.value = ''
+    try {
+      if (!newPassword || String(newPassword).length < 6) {
+        throw new Error('La nueva contraseña debe tener al menos 6 caracteres.')
+      }
+      if (isSupabaseConfigured() && supabase) {
+        const { error } = await supabase.auth.updateUser({ password: newPassword })
+        if (error) throw error
+        await registrarAuditoria('password_updated', 'info', {})
+        infoMessage.value = 'Contraseña actualizada correctamente.'
+        return true
+      } else if (DEMO_MODE) {
+        infoMessage.value = 'Contraseña actualizada en modo demo.'
+        return true
+      }
+      throw new Error('Supabase no está configurado correctamente.')
+    } catch (err) {
+      errorMessage.value = traducirErrorAuth(err)
+      return false
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   return {
     user,
     isAuthenticated,
@@ -462,7 +534,9 @@ export const useAuthStore = defineStore('auth', () => {
     checkGoogleProvider,
     loginWithGoogle,
     logout,
-    updateProfile
+    updateProfile,
+    requestPasswordReset,
+    updatePassword
   }
 }, {
   persist: {

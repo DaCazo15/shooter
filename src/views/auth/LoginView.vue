@@ -10,6 +10,7 @@ const authStore = useAuthStore()
 const email = ref('')
 const password = ref('')
 const recordarme = ref(true)
+const modoRecuperacion = ref(false)
 const esMovilNativo = isNativeMobile()
 
 onMounted(() => {
@@ -21,6 +22,10 @@ const handleLogin = async () => {
   if (exito) {
     router.push({ name: 'dashboard-calculadora' })
   }
+}
+
+const handleRecuperarClave = async () => {
+  await authStore.requestPasswordReset(email.value)
 }
 
 const handleGoogleLogin = async () => {
@@ -59,8 +64,53 @@ const handleGoogleLogin = async () => {
           <i class="bi bi-exclamation-circle-fill text-red-500"></i>
           <span>{{ authStore.errorMessage }}</span>
         </div>
+        <div v-if="authStore.infoMessage" class="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center gap-2">
+          <i class="bi bi-check-circle-fill text-emerald-600"></i>
+          <span>{{ authStore.infoMessage }}</span>
+        </div>
 
-        <form @submit.prevent="handleLogin" class="space-y-4">
+        <form v-if="modoRecuperacion" @submit.prevent="handleRecuperarClave" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+              Correo Electrónico de tu cuenta
+            </label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400 pointer-events-none">
+                <i class="bi bi-envelope"></i>
+              </span>
+              <input
+                v-model="email"
+                type="email"
+                required
+                placeholder="tu@negocio.com"
+                class="w-full pl-10 pr-4 py-2.5 bg-white border border-brand-border rounded-xl text-sm text-brand-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-transparent transition"
+              />
+            </div>
+            <p class="text-[11px] text-gray-500 mt-1.5">
+              Te enviaremos un enlace temporal que caduca automáticamente.
+            </p>
+          </div>
+
+          <button
+            type="submit"
+            :disabled="authStore.isLoading"
+            class="w-full py-3 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <i v-if="authStore.isLoading" class="bi bi-arrow-repeat animate-spin"></i>
+            <i v-else class="bi bi-envelope-check"></i>
+            <span>Enviar enlace de recuperación</span>
+          </button>
+
+          <button
+            type="button"
+            @click="modoRecuperacion = false; authStore.errorMessage = ''; authStore.infoMessage = ''"
+            class="w-full text-center text-xs font-bold text-gray-500 hover:text-brand-primary cursor-pointer"
+          >
+            Volver al inicio de sesión
+          </button>
+        </form>
+
+        <form v-else @submit.prevent="handleLogin" class="space-y-4">
           <div>
             <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
               Correo Electrónico
@@ -106,6 +156,13 @@ const handleGoogleLogin = async () => {
               />
               Recordar este equipo
             </label>
+            <button
+              type="button"
+              @click="modoRecuperacion = true; authStore.errorMessage = ''; authStore.infoMessage = ''"
+              class="text-brand-primary font-bold hover:underline cursor-pointer"
+            >
+              ¿Olvidaste tu clave?
+            </button>
           </div>
 
           <button
