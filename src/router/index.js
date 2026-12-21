@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
-import { getHostnameSubdomain } from '../utils/subdomain'
+import { getHostnameSubdomainInfo } from '../utils/subdomain'
 import { isChunkLoadError, recoverFromChunkError } from '../utils/chunkRecovery'
 import { setStatusBarAppearance } from '../utils/platform'
 
@@ -10,10 +10,13 @@ const router = createRouter({
     {
       path: '/',
       redirect: () => {
-        // Si se accede mediante un subdominio (mitienda.wanter.com o mitienda.localhost)
-        const hostSubdomain = getHostnameSubdomain()
-        if (hostSubdomain) {
-          return { name: 'public-web', params: { subdominio: hostSubdomain } }
+        // Si se accede mediante subdominio (<empresa>.wanterz.com o <empresa>-link.wanterz.com)
+        const hostInfo = getHostnameSubdomainInfo()
+        if (hostInfo?.subdominio) {
+          return {
+            name: hostInfo.mode === 'linktree' ? 'public-linktree' : 'public-web',
+            params: { subdominio: hostInfo.subdominio }
+          }
         }
 
         // Si es la app principal, dirigir a Intro si no hay sesión iniciada

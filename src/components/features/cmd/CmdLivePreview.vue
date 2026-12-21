@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useCmdStore } from '../../../stores/cmdStore'
 import { getStoreTheme } from '../../../config/storeThemes'
+import { buildPublicStoreLinks } from '../../../utils/subdomain'
 
 const props = defineProps({
   previewMode: { type: String, default: 'web' }, // 'web' | 'linktree'
@@ -15,6 +16,7 @@ const cmdStore = useCmdStore()
 const viewport = ref('mobile') // 'mobile' | 'desktop'
 
 const themeColors = computed(() => getStoreTheme(cmdStore.temaId).colors)
+const storeLinks = computed(() => buildPublicStoreLinks(cmdStore.tituloSitio || cmdStore.subdominio))
 const bloquesActivos = computed(() => cmdStore.bloquesWeb.filter(b => b.activo))
 const productosDemo = computed(() => {
   if (props.productos.length > 0) return props.productos.slice(0, 4)
@@ -80,7 +82,7 @@ const productosDemo = computed(() => {
         <div class="flex items-center gap-1.5 truncate">
           <i class="bi bi-lock-fill text-emerald-600 text-[10px]"></i>
           <span class="truncate font-semibold">
-            wanterz.com/{{ previewMode === 'linktree' ? 'bio' : 'web' }}/{{ cmdStore.subdominio || 'wanter' }}
+            {{ previewMode === 'linktree' ? storeLinks.linktreeHost : storeLinks.webHost }}
           </span>
         </div>
         <span class="text-[10px] font-bold text-brand-primary shrink-0">Toca un bloque para editar</span>

@@ -3,6 +3,7 @@ import { DEFAULT_AVATAR_URL } from '../../utils/constants'
 import { useStorage } from '../../composables/useStorage'
 import { useToast } from '../../composables/useToast'
 import { DOCUMENT_TYPES, NICHE_OPTIONS } from '../../data/niches'
+import { buildPublicStoreLinks, sanitizeBusinessName } from '../../utils/subdomain'
 
 const props = defineProps({
   modelValue: {
@@ -16,7 +17,8 @@ const { subiendo, subirImagen } = useStorage()
 const toast = useToast()
 
 const updateField = (field, value) => {
-  emit('update:modelValue', { ...props.modelValue, [field]: value })
+  const nextVal = field === 'businessName' ? sanitizeBusinessName(value) : value
+  emit('update:modelValue', { ...props.modelValue, [field]: nextVal })
 }
 
 const handleSubirAvatar = async (event) => {
@@ -86,6 +88,9 @@ const handleSubirAvatar = async (event) => {
           placeholder="Wanter Atelier"
           class="w-full px-3.5 py-2.5 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-medium"
         />
+        <p class="text-[10px] text-gray-400 mt-1">
+          Solo letras, números y espacios · <span class="font-semibold text-brand-primary">{{ buildPublicStoreLinks(modelValue.businessName).webHost }}</span>
+        </p>
       </div>
 
       <div>

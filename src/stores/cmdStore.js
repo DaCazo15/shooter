@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { supabase } from '../config/supabase'
 import { DEFAULT_STORE_THEME_ID, getStoreTheme } from '../config/storeThemes'
 import { DEFAULT_AVATAR_URL } from '../utils/constants'
+import { generarSubdominioEmpresa, sanitizeBusinessName } from '../utils/subdomain'
 
 export const DEFAULT_BLOQUES_WEB = [
   {
@@ -161,6 +162,25 @@ export const useCmdStore = defineStore('cmd', () => {
     tipoSitio.value = tipo === 'ecommerce' ? 'ecommerce' : 'landing'
   }
 
+  const actualizarNombreEmpresa = (nombre, { syncTitulo = true } = {}) => {
+    const limpio = sanitizeBusinessName(nombre)
+    if (syncTitulo) {
+      tituloSitio.value = limpio
+    }
+    const slug = generarSubdominioEmpresa(limpio)
+    subdominio.value = slug || 'mi-tienda'
+  }
+
+  const sincronizarDesdeEmpresa = async (nombreEmpresa, userId = '') => {
+    const limpio = sanitizeBusinessName(nombreEmpresa, { trim: true })
+    if (!limpio || limpio === 'Mi Negocio') return
+    tituloSitio.value = limpio
+    subdominio.value = generarSubdominioEmpresa(limpio) || 'mi-tienda'
+    if (userId) {
+      await guardarEnFirestore(userId)
+    }
+  }
+
   const aplicarTemaPreset = (nuevoTemaId) => {
     const preset = getStoreTheme(nuevoTemaId)
     temaId.value = preset.id
@@ -252,11 +272,13 @@ export const useCmdStore = defineStore('cmd', () => {
 
     try {
       if (supabase && UUID_REGEX.test(validUserId)) {
-        const basePayload = {
+        const computedSlug = generarSubdominioEmpresa(tituloSitio.value || subdominio.value) || 'mi-tienda'
+        subdominio.value = computedSlug
+        const buildPayload = (slugValue) => ({
           user_id: validUserId,
           tema_id: temaId.value || DEFAULT_STORE_THEME_ID,
-          subdominio: (subdominio.value || 'wanter').toLowerCase().trim(),
-          titulo_sitio: tituloSitio.value || '',
+          subdominio: slugValue,
+          titulo_sitio: sanitizeBusinessName(tituloSitio.value || '', { trim: true }),
           descripcion: descripcion.value || '',
           bloques_web: bloquesWeb.value || [],
           linktree: linktree.value || {},
@@ -265,13 +287,24 @@ export const useCmdStore = defineStore('cmd', () => {
             tipoSitio: tipoSitio.value
           },
           updated_at: new Date().toISOString()
-        }
-        let { error } = await supabase.from('sitios_cmd').upsert({
-          ...basePayload,
-          tipo_sitio: tipoSitio.value
         })
-        if (error && String(error.message || '').includes('tipo_sitio')) {
-          ;({ error } = await supabase.from('sitios_cmd').upsert(basePayload))
+
+        const upsertSitio = async (payload) => {
+          let { error } = await supabase.from('sitios_cmd').upsert({
+            ...payload,
+            tipo_sitio: tipoSitio.value
+          })
+          if (error && String(error.message || '').includes('tipo_sitio')) {
+            ;({ error } = await supabase.from('sitios_cmd').upsert(payload))
+          }
+          return error
+        }
+
+        let error = await upsertSitio(buildPayload(computedSlug))
+        if (error && error.code === '23505') {
+          const fallbackSlug = `${computedSlug}-${validUserId.slice(0, 4).toLowerCase()}`
+          subdominio.value = fallbackSlug
+          error = await upsertSitio(buildPayload(fallbackSlug))
         }
         if (error) throw error
       }
@@ -330,6 +363,8 @@ export const useCmdStore = defineStore('cmd', () => {
     guardando,
     cambiarModo,
     cambiarTipoSitio,
+    actualizarNombreEmpresa,
+    sincronizarDesdeEmpresa,
     aplicarTemaPreset,
     toggleBloqueWeb,
     moverBloqueWeb,

@@ -7,6 +7,7 @@ import { NICHE_OPTIONS } from '../../data/niches'
 import Tilt3DCard from '../../components/ui/Tilt3DCard.vue'
 import Model3DViewer from '../../components/ui/Model3DViewer.vue'
 import { useModelPreloader } from '../../composables/useModelPreloader'
+import { buildPublicStoreLinks, sanitizeBusinessName } from '../../utils/subdomain'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -243,11 +244,15 @@ const siguiente = () => {
               Nombre de tu taller o marca
             </label>
             <input
-              v-model="nombreMarca"
+              :value="nombreMarca"
+              @input="nombreMarca = sanitizeBusinessName($event.target.value)"
               type="text"
               placeholder="Taller Luna Artesanal"
               class="w-full px-3.5 py-2.5 text-xs bg-zinc-900 text-white placeholder-zinc-500 border border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-primary font-semibold"
             />
+            <p class="text-[10px] text-zinc-400 mt-1">
+              Solo letras, números y espacios · Tu tienda: <span class="text-emerald-400 font-semibold">{{ buildPublicStoreLinks(nombreMarca || 'tu empresa').webHost }}</span>
+            </p>
           </div>
 
           <div>

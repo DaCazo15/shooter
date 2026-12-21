@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { supabase, isSupabaseConfigured } from '../config/supabase'
 import { isNativeMobile } from '../utils/platform'
+import { sanitizeBusinessName } from '../utils/subdomain'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || ''
@@ -92,9 +93,12 @@ export const useAuthStore = defineStore('auth', () => {
   const completarOnboarding = (preferencias = {}) => {
     onboardingCompletado.value = true
     if (preferencias && typeof preferencias === 'object') {
+      const cleanBusiness = preferencias.businessName
+        ? sanitizeBusinessName(preferencias.businessName, { trim: true })
+        : ''
       user.value = {
         ...user.value,
-        ...(preferencias.businessName ? { businessName: preferencias.businessName } : {}),
+        ...(cleanBusiness ? { businessName: cleanBusiness } : {}),
         ...(preferencias.displayName ? { displayName: preferencias.displayName } : {}),
         ...(preferencias.businessNiche ? { businessNiche: preferencias.businessNiche } : {}),
         ...(preferencias.currency ? { currency: preferencias.currency } : {}),
@@ -221,6 +225,7 @@ export const useAuthStore = defineStore('auth', () => {
     errorMessage.value = ''
     infoMessage.value = ''
     try {
+      const cleanBusinessName = sanitizeBusinessName(businessName || '', { trim: true }) || user.value.businessName
       if (isSupabaseConfigured() && supabase) {
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -228,7 +233,7 @@ export const useAuthStore = defineStore('auth', () => {
           options: {
             data: {
               display_name: displayName || user.value.displayName,
-              business_name: businessName || user.value.businessName
+              business_name: cleanBusinessName
             }
           }
         })
@@ -241,7 +246,7 @@ export const useAuthStore = defineStore('auth', () => {
             uid,
             email,
             displayName: displayName || user.value.displayName,
-            businessName: businessName || user.value.businessName
+            businessName: cleanBusinessName
           }
           user.value = perfil
           onboardingCompletado.value = true
@@ -272,7 +277,7 @@ export const useAuthStore = defineStore('auth', () => {
           uid: 'demo-user-1',
           email,
           displayName: displayName || user.value.displayName,
-          businessName: businessName || user.value.businessName
+          businessName: cleanBusinessName
         }
         isAuthenticated.value = true
         onboardingCompletado.value = true
@@ -363,7 +368,11 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   const updateProfile = async (newData) => {
-    user.value = { ...user.value, ...newData }
+    const cleanData = { ...newData }
+    if (Object.prototype.hasOwnProperty.call(cleanData, 'businessName')) {
+      cleanData.businessName = sanitizeBusinessName(cleanData.businessName, { trim: true }) || user.value.businessName
+    }
+    user.value = { ...user.value, ...cleanData }
     try {
       if (supabase && user.value.uid && !DEMO_MODE) {
         const { error } = await supabase.from('perfiles').upsert({

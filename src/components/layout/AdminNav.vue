@@ -2,6 +2,7 @@
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore'
 import { useCmdStore } from '../../stores/cmdStore'
+import { buildPublicStoreLinks, isWanterzHost } from '../../utils/subdomain'
 import NavbarLogo from './navbar/NavbarLogo.vue'
 import NavbarQuickActions from './navbar/NavbarQuickActions.vue'
 import NavbarNotifications from './navbar/NavbarNotifications.vue'
@@ -17,11 +18,13 @@ const handleLogout = async () => {
 }
 
 const abrirWeb = () => {
-  window.open(`/web/${cmdStore.subdominio || 'wanter'}`, '_blank')
+  const links = buildPublicStoreLinks(cmdStore.tituloSitio || cmdStore.subdominio)
+  window.open(isWanterzHost() ? links.webUrl : links.webPath, '_blank')
 }
 
 const abrirLinktree = () => {
-  window.open(`/bio/${cmdStore.subdominio || 'wanter'}`, '_blank')
+  const links = buildPublicStoreLinks(cmdStore.tituloSitio || cmdStore.subdominio)
+  window.open(isWanterzHost() ? links.linktreeUrl : links.linktreePath, '_blank')
 }
 </script>
 

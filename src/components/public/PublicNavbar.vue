@@ -1,11 +1,15 @@
 <script setup>
+import { computed } from 'vue'
 import { useCmdStore } from '../../stores/cmdStore'
 import { useCartStore } from '../../stores/cartStore'
 import { useWhatsApp } from '../../composables/useWhatsApp'
+import { buildPublicStoreLinks, isWanterzHost } from '../../utils/subdomain'
 
 const cmdStore = useCmdStore()
 const cartStore = useCartStore()
 const { contactarWhatsApp } = useWhatsApp()
+const storeLinks = computed(() => buildPublicStoreLinks(cmdStore.subdominio || cmdStore.tituloSitio))
+const enDominioWanterz = computed(() => isWanterzHost())
 </script>
 
 <template>
@@ -24,8 +28,16 @@ const { contactarWhatsApp } = useWhatsApp()
         >
           Catálogo
         </a>
+        <a
+          v-if="enDominioWanterz"
+          :href="storeLinks.linktreeUrl"
+          class="text-xs font-bold text-gray-700 hover:text-store-primary transition hidden sm:inline-block"
+        >
+          Enlaces &amp; Redes
+        </a>
         <router-link
-          :to="{ name: 'public-linktree', params: { subdominio: cmdStore.subdominio || 'wanter' } }"
+          v-else
+          :to="{ name: 'public-linktree', params: { subdominio: storeLinks.slug } }"
           class="text-xs font-bold text-gray-700 hover:text-store-primary transition hidden sm:inline-block"
         >
           Enlaces &amp; Redes

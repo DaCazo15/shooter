@@ -51,4 +51,12 @@ describe('cmdStore', () => {
     cmdStore.cambiarTipoSitio('landing')
     expect(cmdStore.tipoSitio).toBe('landing')
   })
+
+  it('genera subdominio automático sin caracteres especiales al actualizar nombre de empresa', () => {
+    const cmdStore = useCmdStore()
+    cmdStore.actualizarNombreEmpresa('Bazar Luna #99!')
+
+    expect(cmdStore.tituloSitio).toBe('Bazar Luna 99')
+    expect(cmdStore.subdominio).toBe('bazar-luna-99')
+  })
 })

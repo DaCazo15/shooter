@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore'
 import { useToast } from '../../composables/useToast'
+import { buildPublicStoreLinks, sanitizeBusinessName } from '../../utils/subdomain'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -81,12 +82,16 @@ const handleRegister = async () => {
           <div>
             <label class="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Nombre del Taller o Marca</label>
             <input
-              v-model="businessName"
+              :value="businessName"
+              @input="businessName = sanitizeBusinessName($event.target.value)"
               type="text"
               required
               placeholder="Taller Luna"
               class="w-full px-3.5 py-2.5 bg-white border border-brand-border rounded-xl text-xs text-brand-ink focus:outline-none focus:ring-2 focus:ring-brand-primary"
             />
+            <p class="text-[10px] text-gray-400 mt-1">
+              Solo letras, números y espacios · Web: <span class="font-semibold text-brand-primary">{{ buildPublicStoreLinks(businessName || 'tu empresa').webHost }}</span>
+            </p>
           </div>
 
           <div>

@@ -1,8 +1,11 @@
 <script setup>
 import { computed } from 'vue'
 import { useCmdStore } from '../../../stores/cmdStore'
+import { buildPublicStoreLinks, isWanterzHost } from '../../../utils/subdomain'
 
 const cmdStore = useCmdStore()
+const storeLinks = computed(() => buildPublicStoreLinks(cmdStore.tituloSitio || cmdStore.subdominio))
+const enDominioWanterz = computed(() => isWanterzHost())
 
 const tituloPerfil = computed({
   get: () => cmdStore.linktree.tituloPerfil || cmdStore.linktree.titulo || '',
@@ -38,8 +41,19 @@ const iconosDisponibles = [
   <div class="space-y-4">
     <div class="flex items-center justify-between gap-2">
       <p class="text-[11px] text-gray-500">Diseño, encabezado y botones para tus redes.</p>
+      <a
+        v-if="enDominioWanterz"
+        :href="storeLinks.linktreeUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-xs font-bold text-brand-primary hover:underline inline-flex items-center gap-1 px-2.5 py-1 bg-brand-surface-alt rounded-lg shrink-0"
+      >
+        <i class="bi bi-box-arrow-up-right"></i>
+        <span>Abrir</span>
+      </a>
       <router-link
-        :to="{ name: 'public-linktree', params: { subdominio: cmdStore.subdominio || 'wanter' } }"
+        v-else
+        :to="{ name: 'public-linktree', params: { subdominio: storeLinks.slug } }"
         target="_blank"
         class="text-xs font-bold text-brand-primary hover:underline inline-flex items-center gap-1 px-2.5 py-1 bg-brand-surface-alt rounded-lg shrink-0"
       >

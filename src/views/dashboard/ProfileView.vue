@@ -1,11 +1,13 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 import { useAuthStore } from '../../stores/authStore'
+import { useCmdStore } from '../../stores/cmdStore'
 import ProfileHeader from '../../components/profile/ProfileHeader.vue'
 import ProfileIdentityCard from '../../components/profile/ProfileIdentityCard.vue'
 import ProfileContactCard from '../../components/profile/ProfileContactCard.vue'
 
 const authStore = useAuthStore()
+const cmdStore = useCmdStore()
 
 const crearFormData = (user = {}) => ({
   displayName: user.displayName || '',
@@ -40,6 +42,7 @@ const handleGuardar = async () => {
   guardando.value = true
   try {
     await authStore.updateProfile(formData.value)
+    await cmdStore.sincronizarDesdeEmpresa(authStore.user?.businessName, authStore.user?.uid)
     guardadoExitoso.value = true
     setTimeout(() => {
       guardadoExitoso.value = false

@@ -6,6 +6,7 @@ import { useAuthStore } from '../../../stores/authStore'
 import { useCatalogo } from '../../../composables/useCatalogo'
 import { useWhatsApp } from '../../../composables/useWhatsApp'
 import { resolverUid } from '../../../utils/resolverUid'
+import { buildPublicStoreLinks, isWanterzHost } from '../../../utils/subdomain'
 import CmdVerificationGate from './CmdVerificationGate.vue'
 import CmdLeftSidebar from './CmdLeftSidebar.vue'
 import CmdRightInspector from './CmdRightInspector.vue'
@@ -23,6 +24,8 @@ const leftSidebarAbierto = ref(false)
 const rightInspectorAbierto = ref(false)
 const guardadoExitoso = ref(false)
 const previewRef = ref(null)
+const storeLinks = computed(() => buildPublicStoreLinks(cmdStore.tituloSitio || cmdStore.subdominio))
+const enDominioWanterz = computed(() => isWanterzHost())
 
 const scrollAPreview = () => {
   nextTick(() => {
@@ -62,6 +65,11 @@ onMounted(async () => {
   const uid = resolverUid(authStore.user?.uid)
   iniciarEscuchaCatalogo()
   await cmdStore.cargarDeFirestore(uid)
+  if (authStore.user?.businessName && authStore.user.businessName !== 'Mi Negocio') {
+    if (!cmdStore.tituloSitio || cmdStore.tituloSitio === 'Wanter Atelier' || cmdStore.subdominio === 'wanter') {
+      cmdStore.actualizarNombreEmpresa(authStore.user.businessName)
+    }
+  }
   if (!cmdStore.footerConfig?.whatsapp && authStore.user?.whatsapp) {
     cmdStore.footerConfig.whatsapp = authStore.user.whatsapp
   }
@@ -78,6 +86,10 @@ watch(() => route.query?.tab, () => {
 
 const handleGuardar = async () => {
   const uid = resolverUid(authStore.user?.uid)
+  const cleanTitulo = (cmdStore.tituloSitio || '').trim()
+  if (cleanTitulo && cleanTitulo !== authStore.user?.businessName) {
+    await authStore.updateProfile({ businessName: cleanTitulo })
+  }
   const ok = await cmdStore.guardarEnFirestore(uid)
   if (ok) {
     guardadoExitoso.value = true
@@ -101,8 +113,19 @@ const handleGuardar = async () => {
       </h1>
 
       <div class="flex items-center gap-2">
+        <a
+          v-if="enDominioWanterz"
+          :href="storeLinks.webUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-3 py-2 bg-white hover:bg-brand-surface-alt border border-brand-border text-brand-ink font-bold text-xs rounded-xl transition flex items-center gap-1.5"
+        >
+          <i class="bi bi-box-arrow-up-right text-brand-primary"></i>
+          <span class="hidden sm:inline">Ver en Vivo</span>
+        </a>
         <router-link
-          :to="{ name: 'public-web', params: { subdominio: cmdStore.subdominio || 'wanter' } }"
+          v-else
+          :to="{ name: 'public-web', params: { subdominio: storeLinks.slug } }"
           target="_blank"
           class="px-3 py-2 bg-white hover:bg-brand-surface-alt border border-brand-border text-brand-ink font-bold text-xs rounded-xl transition flex items-center gap-1.5"
         >

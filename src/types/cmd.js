@@ -1,5 +1,6 @@
 import { DEFAULT_AVATAR_URL } from '../utils/constants'
 import { DEFAULT_STORE_THEME_ID } from '../config/storeThemes'
+import { generarSubdominioEmpresa } from '../utils/subdomain'
 
 export const MODOS_CMD = {
   WEB: 'web',
@@ -42,12 +43,4 @@ export const CONFIG_CMD_INICIAL = {
   linktree: { ...CONFIG_LINKTREE_DEFECTO }
 }
 
-export const limpiarSubdominio = (texto) => {
-  if (!texto) return ''
-  return texto
-    .toLowerCase()
-    .trim()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9-]/g, '')
-}
+export const limpiarSubdominio = (texto) => generarSubdominioEmpresa(texto)

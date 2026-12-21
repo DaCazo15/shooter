@@ -2,7 +2,7 @@
 import { onMounted, computed, nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useCmdStore } from '../../stores/cmdStore'
-import { getHostnameSubdomain } from '../../utils/subdomain'
+import { buildPublicStoreLinks, getHostnameSubdomain, isWanterzHost } from '../../utils/subdomain'
 import { getStoreTheme, getStoreThemeCssVars } from '../../config/storeThemes'
 import { DEFAULT_AVATAR_URL } from '../../utils/constants'
 import gsap from 'gsap'
@@ -12,6 +12,8 @@ const cmdStore = useCmdStore()
 
 const storeTheme = computed(() => getStoreTheme(cmdStore.temaId))
 const storeThemeVars = computed(() => getStoreThemeCssVars(cmdStore.temaId))
+const storeLinks = computed(() => buildPublicStoreLinks(route.params.subdominio || cmdStore.subdominio || cmdStore.tituloSitio))
+const enDominioWanterz = computed(() => isWanterzHost())
 
 const enlacesActivos = computed(() => {
   if (!cmdStore.linktree?.enlaces) return []
@@ -134,8 +136,16 @@ const getUrlDestino = (url) => {
         </a>
 
         <!-- Botón Ver Web Principal -->
+        <a
+          v-if="enDominioWanterz"
+          :href="storeLinks.webUrl"
+          class="gsap-link-item block w-full p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-store-bg text-xs font-bold transition text-center border border-white/10"
+        >
+          <i class="bi bi-globe me-1.5"></i> Visitar Tienda Completa
+        </a>
         <RouterLink
-          :to="{ name: 'public-web', params: { subdominio: route.params.subdominio || cmdStore.subdominio || 'wanter' } }"
+          v-else
+          :to="{ name: 'public-web', params: { subdominio: storeLinks.slug } }"
           class="gsap-link-item block w-full p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-store-bg text-xs font-bold transition text-center border border-white/10"
         >
           <i class="bi bi-globe me-1.5"></i> Visitar Tienda Completa
