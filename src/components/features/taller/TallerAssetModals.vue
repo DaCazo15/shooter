@@ -16,7 +16,7 @@ const stockResults = ref([])
 const searchingStock = ref(false)
 const stockError = ref('')
 
-const qrInput = ref('https://wanter.vercel.app')
+const qrInput = ref('https://wanter.dcazorla-0190.workers.dev')
 const qrLoading = ref(false)
 const qrError = ref('')
 

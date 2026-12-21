@@ -4,6 +4,7 @@
 
 const PLATFORM_HOSTS = [
   'vercel.app',
+  'workers.dev',
   'netlify.app',
   'web.app',
   'firebaseapp.com',
@@ -58,8 +59,9 @@ export function getHostnameSubdomain() {
     if (!hostWithoutPlatform) return null
 
     const parts = hostWithoutPlatform.split('.')
-    // Solo si hay un subdominio adicional ANTES del nombre del proyecto (tienda.mi-app.vercel.app)
-    if (parts.length > 1) {
+    // workers.dev usa <worker>.<cuenta>.workers.dev (2 segmentos base); el resto usa 1 (<proyecto>.vercel.app)
+    const minPlatformParts = platformMatch === 'workers.dev' ? 2 : 1
+    if (parts.length > minPlatformParts) {
       const sub = parts[0].toLowerCase()
       if (!SUBDOMINIOS_RESERVADOS.includes(sub)) {
         return sub
