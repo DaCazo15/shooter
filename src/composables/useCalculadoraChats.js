@@ -160,7 +160,10 @@ export function useCalculadoraChats({ symbolRef, materialesRef } = {}) {
     }
 
     const now = new Date().toISOString()
-    const clonedTurnos = JSON.parse(JSON.stringify(sourceChat.turnos || []))
+    const rawTurnos = JSON.parse(JSON.stringify(sourceChat.turnos || []))
+    const clonedTurnos = rawTurnos.length > 0 && rawTurnos[rawTurnos.length - 1]?.step === 'margen'
+      ? rawTurnos.slice(0, -1)
+      : rawTurnos
     const baseName = customTitle || (sourceChat.title && sourceChat.title !== 'Nuevo cálculo' ? `${sourceChat.title} (copia)` : 'Cálculo duplicado')
 
     const nombreIdx = clonedTurnos.findIndex((t) => t.step === 'nombre')
@@ -176,7 +179,7 @@ export function useCalculadoraChats({ symbolRef, materialesRef } = {}) {
       id: `chat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       title: baseName,
       productType: sourceChat.productType || 'unico',
-      status: sourceChat.status || 'borrador',
+      status: 'borrador',
       turnos: clonedTurnos,
       createdAt: now,
       updatedAt: now
@@ -190,6 +193,27 @@ export function useCalculadoraChats({ symbolRef, materialesRef } = {}) {
     errorAuditoria.value = ''
     persistirLocales()
     return { ok: true, chat: duplicado }
+  }
+
+  const iniciarChatParaProducto = (producto) => {
+    if (!producto) return false
+    if (producto.calculo_chat) return abrirChatDeProducto(producto)
+    externalCatalogChat.value = {
+      id: `cat_${producto.id}`,
+      linkedProductId: producto.id,
+      linkedProduct: producto,
+      title: producto.titulo || 'Producto del catálogo',
+      productType: 'unico',
+      status: 'borrador',
+      turnos: [],
+      summary: { pvp: producto.precio || 0, costo: producto.costo || 0, gananciaLote: 0, cantidad: producto.stock || 1 },
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    }
+    activeChatId.value = null
+    isCalcChatFullscreen.value = true
+    errorAuditoria.value = ''
+    return true
   }
 
   const abrirChatDeProducto = (producto) => {
@@ -358,6 +382,7 @@ export function useCalculadoraChats({ symbolRef, materialesRef } = {}) {
     eliminarChat,
     duplicarChat,
     abrirChatDeProducto,
+    iniciarChatParaProducto,
     exportarSnapshotParaCatalogo,
     liberarChatTrasPublicar,
     enviarRespuesta,

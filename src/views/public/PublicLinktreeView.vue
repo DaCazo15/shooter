@@ -78,7 +78,7 @@ const getUrlDestino = (url) => {
 
 <template>
   <div
-    class="min-h-screen flex flex-col items-center justify-between p-6 pt-safe-6 pb-safe-6 antialiased transition-colors duration-300"
+    class="min-h-screen flex flex-col justify-between p-4 sm:p-6 pt-safe-4 pb-safe-4 antialiased transition-colors duration-300"
     :style="{ ...storeThemeVars, backgroundColor: cmdStore.linktree?.colorFondo || storeTheme.linktree.colorFondo }"
   >
     <!-- Contenedor Central -->
@@ -143,11 +143,14 @@ const getUrlDestino = (url) => {
       </div>
     </div>
 
-    <!-- Pie / Footer con GSAP -->
-    <div class="text-center py-4">
-      <RouterLink to="/" class="text-[11px] font-bold text-store-bg/50 hover:text-store-bg transition flex items-center justify-center gap-1.5">
-        <span>Powered by</span>
-        <span class="font-serif-title text-store-primary-light">Wanter</span>
+    <!-- Insignia obligatoria Wanter en esquina inferior derecha (14px minimalista) -->
+    <div class="w-full flex justify-end pt-3">
+      <RouterLink
+        to="/"
+        class="text-[14px] leading-none font-bold lowercase tracking-tight text-store-bg/65 hover:text-store-bg transition"
+        aria-label="Wanter"
+      >
+        wanter
       </RouterLink>
     </div>
   </div>

@@ -1,8 +1,9 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useCatalogo } from '../../../composables/useCatalogo'
 import { useClientes } from '../../../composables/useClientes'
 import { useToast } from '../../../composables/useToast'
+import AccountPosTicketModal from './AccountPosTicketModal.vue'
 
 const props = defineProps({
   cuentas: { type: Array, default: () => [] },
@@ -23,7 +24,32 @@ const montoPrincipal = ref('')
 const clienteId = ref('')
 const ivaPct = ref(0)
 const cobrando = ref(false)
+const ticketModalAbierto = ref(false)
 const ticketReciente = ref(null)
+
+watch(
+  () => props.cuentas,
+  (lista) => {
+    if (!cuentaId.value && lista.length > 0) cuentaId.value = lista[0].id
+    if (!cuentaSecundariaId.value && lista.length > 1) cuentaSecundariaId.value = lista[1].id
+  },
+  { immediate: true }
+)
+
+const totalItemsCarrito = computed(() =>
+  carrito.value.reduce((acc, it) => acc + (Number(it.cantidad) || 0), 0)
+)
+
+const abrirTicketVenta = () => {
+  if (carrito.value.length === 0) return
+  ticketReciente.value = null
+  ticketModalAbierto.value = true
+}
+
+const cerrarTicketVenta = () => {
+  ticketModalAbierto.value = false
+  ticketReciente.value = null
+}
 
 const scannerAbierto = ref(false)
 const scannerCargando = ref(false)
@@ -233,48 +259,49 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5">
     <!-- Buscador + Scanner + Catálogo rápido -->
-    <div class="lg:col-span-7 space-y-4">
-      <div class="bg-white rounded-3xl border border-brand-border p-4 space-y-3 shadow-xs">
-        <div class="flex flex-col sm:flex-row gap-2">
-          <div class="relative flex-1">
-            <i class="bi bi-upc-scan absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-primary"></i>
+    <div class="lg:col-span-7">
+      <div class="bg-white rounded-2xl sm:rounded-3xl border border-brand-border p-3.5 sm:p-4 space-y-3 shadow-xs">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1 min-w-0">
+            <i class="bi bi-upc-scan absolute left-3 top-1/2 -translate-y-1/2 text-brand-primary text-xs"></i>
             <input
               v-model="busqueda"
               type="text"
               @keydown.enter.prevent="procesarCodigo(busqueda)"
-              placeholder="Buscar producto o escanear código de barras / QR (Enter)..."
-              class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-brand-surface border border-brand-border text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+              placeholder="Buscar o escanear código..."
+              class="w-full pl-8 pr-3 py-2 rounded-xl bg-brand-surface border border-brand-border text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
             />
           </div>
           <button
             type="button"
             @click="abrirScanner"
-            class="px-4 py-2.5 rounded-xl bg-brand-ink hover:bg-brand-ink-soft text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer"
+            title="Escanear con cámara"
+            class="px-3 py-2 rounded-xl bg-brand-ink hover:bg-brand-ink-soft text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition shrink-0 cursor-pointer"
           >
             <i class="bi bi-camera-fill"></i>
-            <span>Escanear cámara</span>
+            <span class="hidden sm:inline">Escanear</span>
           </button>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-104 overflow-y-auto pt-1">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 h-56 sm:h-72 lg:h-104 overflow-y-auto overscroll-contain content-start pr-0.5">
           <button
             v-for="prod in productosFiltrados"
             :key="prod.id"
             type="button"
             @click="agregarAlCarrito(prod)"
-            class="p-3 rounded-2xl border border-brand-border hover:border-brand-primary bg-brand-surface/70 hover:bg-brand-primary-soft/40 text-left transition flex flex-col justify-between gap-2 cursor-pointer"
+            class="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border border-brand-border hover:border-brand-primary bg-brand-surface/70 hover:bg-brand-primary-soft/40 text-left transition flex flex-col justify-between gap-1.5 cursor-pointer"
           >
             <div class="flex items-start justify-between gap-1">
               <p class="text-xs font-extrabold text-brand-ink line-clamp-2">{{ prod.titulo }}</p>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white border border-brand-border text-gray-500">
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white border border-brand-border text-gray-500 shrink-0">
                 {{ prod.stock }}
               </span>
             </div>
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-black text-brand-primary">${{ Number(prod.precio || 0).toFixed(2) }}</span>
-              <span v-if="prod.codigo_barras" class="text-[9px] font-mono text-gray-400 truncate max-w-20">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs sm:text-sm font-black text-brand-primary">${{ Number(prod.precio || 0).toFixed(2) }}</span>
+              <span v-if="prod.codigo_barras" class="text-[9px] font-mono text-gray-400 truncate max-w-16">
                 {{ prod.codigo_barras }}
               </span>
             </div>
@@ -287,145 +314,116 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Carrito / Ticket POS -->
-    <div class="lg:col-span-5 space-y-4">
-      <div class="bg-white rounded-3xl border border-brand-border p-5 space-y-4 shadow-xs">
-        <div class="flex items-center justify-between border-b border-brand-border pb-3">
-          <h3 class="text-sm font-extrabold text-brand-ink flex items-center gap-2">
-            <i class="bi bi-cart-check-fill text-brand-primary"></i>
-            <span>Ticket de Venta POS</span>
-          </h3>
+    <!-- Lista fija del Carrito de Venta -->
+    <div class="lg:col-span-5">
+      <div class="bg-white rounded-2xl sm:rounded-3xl border border-brand-border p-3.5 sm:p-5 flex flex-col gap-3 shadow-xs">
+        <div class="flex items-center justify-between border-b border-brand-border pb-2.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="bi bi-cart3 text-brand-primary text-base"></i>
+            <h3 class="text-sm font-extrabold text-brand-ink truncate">Carrito de Venta</h3>
+            <span
+              v-if="totalItemsCarrito > 0"
+              class="px-2 py-0.5 rounded-lg bg-brand-primary-soft text-brand-primary text-[10px] font-extrabold"
+            >
+              {{ totalItemsCarrito }}
+            </span>
+          </div>
           <button
             v-if="carrito.length > 0"
             type="button"
             @click="carrito = []"
-            class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+            class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer shrink-0"
           >
             Vaciar
           </button>
         </div>
 
-        <div v-if="carrito.length === 0" class="py-8 text-center text-xs text-gray-400">
-          Toca un producto o escanea su código para iniciar la venta.
+        <!-- Contenedor de tamaño fijo con scroll interno -->
+        <div class="h-48 sm:h-64 lg:h-72 overflow-y-auto overscroll-contain pr-0.5">
+          <div v-if="carrito.length === 0" class="h-full flex flex-col items-center justify-center text-center px-3 text-gray-400 space-y-1.5">
+            <i class="bi bi-bag-plus text-2xl text-gray-300"></i>
+            <p class="text-xs font-medium">
+              Toca un producto o escanea su código para agregarlo al carrito.
+            </p>
+          </div>
+
+          <div v-else class="space-y-2">
+            <div
+              v-for="(item, idx) in carrito"
+              :key="item.id"
+              class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-brand-surface border border-brand-border"
+            >
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold text-brand-ink truncate">{{ item.titulo }}</p>
+                <p class="text-[11px] text-gray-500">${{ item.precio.toFixed(2) }} c/u</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  @click="item.cantidad > 1 ? (item.cantidad -= 1) : carrito.splice(idx, 1)"
+                  class="w-6 h-6 rounded-lg bg-white border border-brand-border text-xs font-bold cursor-pointer"
+                >
+                  -
+                </button>
+                <span class="text-xs font-extrabold w-5 text-center tabular-nums">{{ item.cantidad }}</span>
+                <button
+                  type="button"
+                  @click="item.cantidad += 1"
+                  class="w-6 h-6 rounded-lg bg-white border border-brand-border text-xs font-bold cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+              <span class="text-xs font-extrabold text-brand-ink w-14 text-right tabular-nums shrink-0">
+                ${{ (item.precio * item.cantidad).toFixed(2) }}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div v-else class="space-y-2.5 max-h-56 overflow-y-auto">
-          <div
-            v-for="(item, idx) in carrito"
-            :key="item.id"
-            class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-brand-surface border border-brand-border"
+        <!-- Resumen compacto + Botón Finalizar Venta -->
+        <div class="pt-2.5 border-t border-brand-border space-y-2.5">
+          <div class="flex items-center justify-between text-xs px-1">
+            <span class="font-semibold text-gray-500">Subtotal del carrito</span>
+            <span class="text-base font-black text-brand-ink tabular-nums">${{ subtotal.toFixed(2) }}</span>
+          </div>
+
+          <button
+            type="button"
+            data-testid="pos-finalizar-venta-btn"
+            :disabled="carrito.length === 0 || cuentas.length === 0"
+            @click="abrirTicketVenta"
+            class="w-full py-2.5 sm:py-3 rounded-2xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-extrabold shadow-sm transition disabled:opacity-45 cursor-pointer flex items-center justify-center gap-1.5"
           >
-            <div class="min-w-0 flex-1">
-              <p class="text-xs font-bold text-brand-ink truncate">{{ item.titulo }}</p>
-              <p class="text-[11px] text-gray-500">${{ item.precio.toFixed(2) }} c/u</p>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button
-                type="button"
-                @click="item.cantidad > 1 ? (item.cantidad -= 1) : carrito.splice(idx, 1)"
-                class="w-6 h-6 rounded-lg bg-white border border-brand-border text-xs font-bold cursor-pointer"
-              >
-                -
-              </button>
-              <span class="text-xs font-extrabold w-5 text-center">{{ item.cantidad }}</span>
-              <button
-                type="button"
-                @click="item.cantidad += 1"
-                class="w-6 h-6 rounded-lg bg-white border border-brand-border text-xs font-bold cursor-pointer"
-              >
-                +
-              </button>
-            </div>
-            <span class="text-xs font-extrabold text-brand-ink w-16 text-right">
-              ${{ (item.precio * item.cantidad).toFixed(2) }}
-            </span>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-brand-border">
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Cuenta / Caja</label>
-            <select v-model="cuentaId" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-surface text-xs font-bold">
-              <option v-for="c in cuentas" :key="c.id" :value="c.id">{{ c.nombre }} ({{ c.moneda }})</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">IVA (%)</label>
-            <select v-model.number="ivaPct" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-surface text-xs font-bold">
-              <option :value="0">0% (Exento)</option>
-              <option :value="16">16% (General)</option>
-              <option :value="19">19%</option>
-            </select>
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-[10px] font-bold uppercase text-gray-500 mb-1">Cliente (opcional)</label>
-            <select v-model="clienteId" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-surface text-xs font-bold">
-              <option value="">Cliente mostrador</option>
-              <option v-for="cl in clientes" :key="cl.id" :value="cl.id">{{ cl.nombre }} {{ cl.apellido }}</option>
-            </select>
-          </div>
-
-          <div v-if="cuentas.length > 1" class="sm:col-span-2 space-y-2 pt-1">
-            <label class="flex items-center gap-2 text-xs font-bold text-brand-ink cursor-pointer">
-              <input v-model="pagoMixto" type="checkbox" class="rounded accent-brand-primary" />
-              <span>Pago mixto / dividido entre 2 cuentas</span>
-            </label>
-
-            <div v-if="pagoMixto" class="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-brand-surface border border-brand-border">
-              <div>
-                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Abono cuenta 1</label>
-                <input
-                  v-model.number="montoPrincipal"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  placeholder="0.00"
-                  class="w-full px-2.5 py-1.5 rounded-lg border border-brand-border bg-white text-xs font-bold"
-                />
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Restante cuenta 2</label>
-                <select v-model="cuentaSecundariaId" class="w-full px-2.5 py-1.5 rounded-lg border border-brand-border bg-white text-xs font-bold">
-                  <option v-for="c in cuentas" :key="c.id" :value="c.id">{{ c.nombre }} ({{ c.moneda }})</option>
-                </select>
-                <p class="text-[10px] font-bold text-brand-primary mt-1 tabular-nums">
-                  Cobra: {{ restantePagoMixto.toFixed(2) }}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="p-3.5 rounded-2xl bg-brand-surface border border-brand-border space-y-1 text-xs">
-          <div class="flex justify-between text-gray-500">
-            <span>Subtotal</span>
-            <span>${{ subtotal.toFixed(2) }}</span>
-          </div>
-          <div class="flex justify-between text-gray-500">
-            <span>IVA ({{ ivaPct }}%)</span>
-            <span>${{ ivaMonto.toFixed(2) }}</span>
-          </div>
-          <div class="flex justify-between text-base font-black text-brand-ink pt-1 border-t border-brand-border">
-            <span>Total a cobrar</span>
-            <span class="text-brand-primary">${{ total.toFixed(2) }}</span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          :disabled="carrito.length === 0 || cobrando || cuentas.length === 0"
-          @click="cobrarVenta"
-          class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition disabled:opacity-50 cursor-pointer"
-        >
-          <i class="bi bi-cash-coin mr-1.5"></i>{{ cobrando ? 'Procesando...' : `Cobrar $${total.toFixed(2)}` }}
-        </button>
-
-        <div v-if="ticketReciente" class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs space-y-1">
-          <p class="font-extrabold text-emerald-900">Último ticket: {{ ticketReciente.nro }}</p>
-          <p class="text-emerald-700">{{ ticketReciente.cliente }} · Total ${{ ticketReciente.total.toFixed(2) }}</p>
+            <i class="bi bi-receipt"></i>
+            <span>Finalizar Venta</span>
+          </button>
         </div>
       </div>
     </div>
+
+    <!-- Modal Ticket de Venta -->
+    <AccountPosTicketModal
+      :mostrar="ticketModalAbierto"
+      :carrito="carrito"
+      :cuentas="cuentas"
+      :clientes="clientes"
+      v-model:cuentaId="cuentaId"
+      v-model:cuentaSecundariaId="cuentaSecundariaId"
+      v-model:pagoMixto="pagoMixto"
+      v-model:montoPrincipal="montoPrincipal"
+      v-model:clienteId="clienteId"
+      v-model:ivaPct="ivaPct"
+      :subtotal="subtotal"
+      :ivaMonto="ivaMonto"
+      :total="total"
+      :restantePagoMixto="restantePagoMixto"
+      :cobrando="cobrando"
+      :ticketReciente="ticketReciente"
+      @cerrar="cerrarTicketVenta"
+      @cobrar="cobrarVenta"
+      @nueva-venta="cerrarTicketVenta"
+    />
 
     <!-- Modal cámara QR / Barras -->
     <div

@@ -9,7 +9,6 @@ export function extraerDigitosWhatsApp(valor = '') {
 }
 
 export function construirMensajeCompraWhatsApp({
-  tituloSitio = 'Wanter Atelier',
   items = [],
   total = 0,
   codigoPedido = '',
@@ -25,8 +24,8 @@ export function construirMensajeCompraWhatsApp({
   })
 
   const encabezado = codigoPedido
-    ? `¡Hola ${tituloSitio}! Quiero finalizar mi compra (Pedido #${codigoPedido}):`
-    : `¡Hola ${tituloSitio}! Quiero finalizar mi compra:`
+    ? `¡Hola!, me gustaría finalizar mi compra (Pedido #${codigoPedido}):`
+    : '¡Hola!, me gustaría finalizar mi compra:'
 
   const partes = [
     encabezado,
@@ -67,11 +66,16 @@ export function useWhatsApp() {
 
   const contactarWhatsApp = (producto = null) => {
     const telefono = obtenerTelefonoWhatsApp()
+    const rawTitulo = String(cmdStore.footerConfig?.nombreMarca || cmdStore.tituloSitio || '').trim()
+    const nombreComercio =
+      rawTitulo && rawTitulo !== 'Wanter Atelier'
+        ? rawTitulo
+        : String(authStore.user?.businessName || 'tu tienda').trim()
 
-    let mensaje = `¡Hola ${cmdStore.tituloSitio}! Me gustaría consultar información sobre sus productos.`
+    let mensaje = `¡Hola ${nombreComercio}! Me gustaría consultar información sobre sus productos.`
 
     if (producto) {
-      mensaje = `¡Hola! Estoy interesada en adquirir "${producto.titulo}" ($${Number(producto.precio || 0).toFixed(2)}). ¿Tienen disponibilidad?`
+      mensaje = `¡Hola ${nombreComercio}! Estoy interesada en adquirir "${producto.titulo}" ($${Number(producto.precio || 0).toFixed(2)}). ¿Tienen disponibilidad?`
     }
 
     const url = `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`

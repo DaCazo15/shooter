@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch, nextTick } from 'vue'
 import { getTipoProductoMeta } from '../../../utils/calculadoraChatEngine'
+import CalculadoraGuidedItemBar from './CalculadoraGuidedItemBar.vue'
 
 const props = defineProps({
   chat: { type: Object, required: true },
@@ -244,8 +245,18 @@ const parsearSegmentos = (texto = '') => {
         <span>{{ errorAuditoria }}</span>
       </div>
 
-      <!-- Chips de respuesta rápida + Input fijo abajo -->
+      <!-- Chips de respuesta rápida + Barra guiada + Input fijo abajo -->
       <div class="shrink-0 px-3 pt-2.5 pb-safe-3 sm:p-4 sm:pb-safe-4 border-t border-brand-border bg-white space-y-2">
+        <CalculadoraGuidedItemBar
+          v-if="!chatComputado.isComplete && ['receta', 'empaque', 'insumo'].includes(chatComputado.currentStep)"
+          :step="chatComputado.currentStep"
+          :product-type="chatComputado.productType"
+          :cantidad-produccion="Number(chatComputado.draft?.cantidadProduccion || 1)"
+          :currency-symbol="symbol"
+          :disabled="auditando"
+          @submit-item="(texto) => emit('enviar-respuesta', texto)"
+        />
+
         <div v-if="chatComputado.chips?.length && !chatComputado.isComplete" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           <button
             v-for="chip in chatComputado.chips"

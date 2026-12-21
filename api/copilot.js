@@ -82,6 +82,7 @@ export function buildCalculatorAuditPrompt(context = {}) {
     '{"valid":boolean,"feedback":string,"parsedData":{"productType"?:string,"nombre"?:string,"cantidad"?:number,"costo"?:number,"esLote"?:boolean,"action"?:"finish_items"|"add_item","item"?:{"nombre":string,"tipo":"paquete"|"lote"|"unidad","precioPaquete"?:number,"unidadesPaquete"?:number,"cantidadUso"?:number,"costoFijoLote"?:number,"costoFijoUnidad"?:number},"horasTrabajo"?:number,"precioHora"?:number,"costoEmpaqueEnvio"?:number,"margen"?:number}}',
     'Reglas estrictas:',
     '- Si el usuario escribe algo incoherente, ofensivo, ambiguo o inválido (por ejemplo texto sin números cuando se espera un precio/margen, número negativo, o cantidad usada mayor a lo que trae el paquete), responde valid=false y da un feedback corto, amable y claro en español explicando qué dato falta.',
+    '- En el paso "extras", si el usuario menciona varios gastos (ej. "2.5 de envío y 0.5 de empaque c/u"), debes SUMARLOS en costoEmpaqueEnvio (dividiendo entre la cantidad del lote solo si indica explícitamente que un gasto es por el lote/total).',
     '- Si valid=true, incluye parsedData con los números limpios extraídos y feedback vacío.'
   ]
     .filter(Boolean)

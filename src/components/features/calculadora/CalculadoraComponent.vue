@@ -41,6 +41,7 @@ const {
   eliminarChat,
   duplicarChat,
   abrirChatDeProducto,
+  iniciarChatParaProducto,
   exportarSnapshotParaCatalogo,
   liberarChatTrasPublicar,
   enviarRespuesta,
@@ -58,18 +59,48 @@ let detenerInventario = null
 const resolverQueryCatalogo = () => {
   const productoId = route.query?.productoId
   const duplicarId = route.query?.duplicarProductoId
-  if (!productoId && !duplicarId) return
+  const recalcularId = route.query?.recalcularProductoId
+  const crearNuevo = route.query?.nuevo === '1'
 
-  const targetId = String(productoId || duplicarId)
+  if (!productoId && !duplicarId && !recalcularId && !crearNuevo) return
+
+  if (crearNuevo) {
+    const res = crearNuevoChat()
+    if (!res.ok) toast.warning(res.message)
+    router.replace({ name: 'dashboard-calculadora' })
+    return
+  }
+
+  const targetId = String(productoId || duplicarId || recalcularId)
   const itemCatalogo = catalogo.value.find((p) => String(p.id) === targetId)
   const chatLocal = obtenerChatCatalogoLocal(targetId)
+
+  if (!itemCatalogo && !chatLocal && catalogoCargando.value) {
+    return
+  }
+
   const producto = itemCatalogo
     ? { ...itemCatalogo, calculo_chat: itemCatalogo.calculo_chat || chatLocal }
     : chatLocal
       ? { id: targetId, titulo: chatLocal.title || 'Producto', calculo_chat: chatLocal }
       : null
 
-  if (!producto?.calculo_chat) return
+  if (!producto) {
+    router.replace({ name: 'dashboard-calculadora' })
+    return
+  }
+
+  if (recalcularId) {
+    iniciarChatParaProducto(producto)
+    router.replace({ name: 'dashboard-calculadora' })
+    return
+  }
+
+  if (!producto.calculo_chat) {
+    iniciarChatParaProducto(producto)
+    router.replace({ name: 'dashboard-calculadora' })
+    return
+  }
 
   if (productoId) {
     abrirChatDeProducto(producto)
@@ -77,6 +108,8 @@ const resolverQueryCatalogo = () => {
     const res = duplicarChat(producto.calculo_chat, `${producto.titulo || producto.calculo_chat.title} (copia)`)
     if (!res.ok) {
       toast.warning(res.message)
+    } else {
+      toast.success('Cálculo duplicado como nuevo borrador')
     }
   }
   router.replace({ name: 'dashboard-calculadora' })
@@ -130,6 +163,7 @@ const datosParaCatalogo = computed(() => {
   return {
     titulo: linked?.titulo || draft.nombreProyecto || niche?.calculadora?.nombreProyecto || 'Producto Especial',
     categoria: linked?.categoria || niche?.categoriaCatalogo || 'Hogar & Decoración',
+    subcategoria: linked?.subcategoria || '',
     imagen: linked?.imagen || '',
     precio: Number(totals.pvpSugeridoUnitario || 0),
     costo,

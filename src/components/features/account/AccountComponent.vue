@@ -167,7 +167,7 @@ const handleActualizarTasa = (moneda, valor) => {
         :class="subTab === 'pos' ? 'bg-brand-primary text-white shadow-xs' : 'text-gray-600 hover:bg-brand-surface-alt'"
       >
         <i class="bi bi-upc-scan shrink-0"></i>
-        <span class="truncate">POS Rápido</span>
+        <span class="truncate">POS</span>
       </button>
 
       <button
@@ -177,7 +177,8 @@ const handleActualizarTasa = (moneda, valor) => {
         :class="subTab === 'contabilidad' ? 'bg-brand-primary text-white shadow-xs' : 'text-gray-600 hover:bg-brand-surface-alt'"
       >
         <i class="bi bi-graph-up-arrow shrink-0"></i>
-        <span class="truncate">Contabilidad &amp; Reportes</span>
+        <span class="sm:hidden truncate">Contabilidad</span>
+        <span class="hidden sm:inline truncate">Contabilidad</span>
       </button>
     </div>
 

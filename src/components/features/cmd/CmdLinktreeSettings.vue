@@ -4,7 +4,6 @@ import { useCmdStore } from '../../../stores/cmdStore'
 
 const cmdStore = useCmdStore()
 
-// Sincronización bidireccional de alias
 const tituloPerfil = computed({
   get: () => cmdStore.linktree.tituloPerfil || cmdStore.linktree.titulo || '',
   set: (val) => {
@@ -36,187 +35,168 @@ const iconosDisponibles = [
 </script>
 
 <template>
-  <div class="bg-white p-6 rounded-2xl border border-brand-border shadow-xs space-y-6">
-    <div class="flex items-center justify-between border-b border-brand-surface pb-3 text-brand-primary">
-      <div class="flex items-center gap-2">
-        <i class="bi bi-diagram-2 text-lg"></i>
-        <div>
-          <h2 class="text-base font-bold text-brand-ink">Personalización del Perfil Linktree</h2>
-          <p class="text-[11px] text-gray-500 font-normal">Configura el diseño, encabezado y enlaces directos para tus redes sociales.</p>
-        </div>
-      </div>
+  <div class="space-y-4">
+    <div class="flex items-center justify-between gap-2">
+      <p class="text-[11px] text-gray-500">Diseño, encabezado y botones para tus redes.</p>
       <router-link
         :to="{ name: 'public-linktree', params: { subdominio: cmdStore.subdominio || 'wanter' } }"
         target="_blank"
-        class="text-xs font-bold text-brand-primary hover:underline flex items-center gap-1.5 px-3 py-1.5 bg-brand-surface-alt rounded-xl hover:bg-brand-border transition"
+        class="text-xs font-bold text-brand-primary hover:underline inline-flex items-center gap-1 px-2.5 py-1 bg-brand-surface-alt rounded-lg shrink-0"
       >
-        <i class="bi bi-box-arrow-up-right"></i> Previsualizar Linktree
+        <i class="bi bi-box-arrow-up-right"></i>
+        <span>Abrir</span>
       </router-link>
     </div>
 
-    <!-- Ajustes Principales de Perfil -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <!-- Ajustes Principales -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
-        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Título del Perfil</label>
+        <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Título del Perfil</label>
         <input
           v-model="tituloPerfil"
           type="text"
-          placeholder="Nombre de tu negocio o marca"
-          class="w-full px-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl font-bold"
+          placeholder="Nombre de tu negocio"
+          class="w-full px-3 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl font-bold"
         />
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">URL del Avatar / Foto de Perfil</label>
+        <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">URL del Avatar / Foto</label>
         <input
           v-model="cmdStore.linktree.avatarUrl"
           type="text"
-          placeholder="https://ejemplo.com/avatar.jpg"
-          class="w-full px-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl font-medium"
+          placeholder="https://..."
+          class="w-full px-3 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl font-medium"
         />
       </div>
 
       <div class="sm:col-span-2">
-        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Biografía / Descripción corta</label>
+        <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Biografía corta</label>
         <textarea
           v-model="biografia"
           rows="2"
-          placeholder="Breve descripción visible debajo del avatar..."
-          class="w-full px-3.5 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl"
+          placeholder="Breve descripción..."
+          class="w-full px-3 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl"
         ></textarea>
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Color de Fondo de la Pantalla</label>
+        <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Color Fondo</label>
         <div class="flex items-center gap-2">
           <input
             type="color"
             v-model="cmdStore.linktree.colorFondo"
-            class="w-9 h-9 p-0.5 rounded-lg border border-brand-border cursor-pointer"
+            class="w-8 h-8 p-0.5 rounded-lg border border-brand-border cursor-pointer shrink-0"
           />
           <input
             v-model="cmdStore.linktree.colorFondo"
             type="text"
             placeholder="#18181B"
-            class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl font-mono text-xs"
+            class="w-full min-w-0 px-2.5 py-2 bg-brand-surface border border-brand-border rounded-xl font-mono text-xs"
           />
         </div>
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Color de los Botones</label>
+        <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Color Botones</label>
         <div class="flex items-center gap-2">
           <input
             type="color"
             v-model="cmdStore.linktree.colorBoton"
-            class="w-9 h-9 p-0.5 rounded-lg border border-brand-border cursor-pointer"
+            class="w-8 h-8 p-0.5 rounded-lg border border-brand-border cursor-pointer shrink-0"
           />
           <input
             v-model="cmdStore.linktree.colorBoton"
             type="text"
             placeholder="#2D5A4C"
-            class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl font-mono text-xs"
+            class="w-full min-w-0 px-2.5 py-2 bg-brand-surface border border-brand-border rounded-xl font-mono text-xs"
           />
         </div>
       </div>
 
-      <div>
-        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Color de Texto de los Botones</label>
+      <div class="sm:col-span-2">
+        <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Color Texto Botones</label>
         <div class="flex items-center gap-2">
           <input
             type="color"
             v-model="cmdStore.linktree.colorTextoBoton"
-            class="w-9 h-9 p-0.5 rounded-lg border border-brand-border cursor-pointer"
+            class="w-8 h-8 p-0.5 rounded-lg border border-brand-border cursor-pointer shrink-0"
           />
           <input
             v-model="cmdStore.linktree.colorTextoBoton"
             type="text"
             placeholder="#F9F9F6"
-            class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl font-mono text-xs"
+            class="w-full min-w-0 px-2.5 py-2 bg-brand-surface border border-brand-border rounded-xl font-mono text-xs"
           />
         </div>
       </div>
     </div>
 
-    <!-- Lista de Enlaces Dinámica -->
-    <div class="space-y-3 pt-2">
-      <div class="flex justify-between items-center">
-        <div>
-          <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wider">Enlaces & Botones del Linktree</h3>
-          <p class="text-[11px] text-gray-400">Marca la casilla para hacer visible cada enlace en tu página pública.</p>
-        </div>
+    <!-- Lista de Enlaces -->
+    <div class="space-y-2.5 pt-3 border-t border-brand-border">
+      <div class="flex justify-between items-center gap-2">
+        <h3 class="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Enlaces del Linktree</h3>
         <button
           type="button"
           @click="cmdStore.agregarEnlaceLinktree"
-          class="px-3.5 py-1.5 bg-brand-surface-alt text-brand-primary font-bold text-xs rounded-xl hover:bg-brand-border transition flex items-center gap-1.5"
+          class="px-3 py-1.5 bg-brand-primary text-white font-bold text-xs rounded-xl hover:bg-brand-primary-hover transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <i class="bi bi-plus-lg"></i> Agregar Enlace
+          <i class="bi bi-plus-lg"></i>
+          <span>Enlace</span>
         </button>
       </div>
 
-      <div v-if="!cmdStore.linktree.enlaces || cmdStore.linktree.enlaces.length === 0" class="text-center py-6 text-xs text-gray-400 bg-brand-surface rounded-xl border border-dashed border-brand-border">
-        No hay enlaces configurados. Haz clic en "Agregar Enlace" para crear el primero.
+      <div
+        v-if="!cmdStore.linktree.enlaces || cmdStore.linktree.enlaces.length === 0"
+        class="text-center py-5 text-xs text-gray-400 bg-brand-surface rounded-xl border border-dashed border-brand-border"
+      >
+        No hay enlaces configurados.
       </div>
 
       <div
         v-for="(enlace, idx) in cmdStore.linktree.enlaces"
         :key="enlace.id || idx"
-        class="grid grid-cols-12 gap-2 sm:gap-3 items-center bg-brand-surface p-3 rounded-xl border border-brand-border transition"
-        :class="{ 'opacity-60 bg-gray-50': !enlace.activo }"
+        class="bg-brand-surface p-2.5 rounded-xl border border-brand-border space-y-2 transition"
+        :class="{ 'opacity-60': !enlace.activo }"
       >
-        <!-- Toggle Activo -->
-        <div class="col-span-2 sm:col-span-1 flex items-center justify-center">
-          <label class="inline-flex items-center cursor-pointer" :title="enlace.activo ? 'Visible en Linktree' : 'Oculto en Linktree'">
-            <input
-              type="checkbox"
-              v-model="enlace.activo"
-              class="w-4 h-4 rounded text-brand-primary focus:ring-brand-primary cursor-pointer"
-            />
-          </label>
-        </div>
-
-        <!-- Selector de Ícono -->
-        <div class="col-span-10 sm:col-span-3">
+        <div class="flex items-center gap-2">
+          <input
+            type="checkbox"
+            v-model="enlace.activo"
+            class="w-4 h-4 rounded accent-brand-primary cursor-pointer shrink-0"
+            :title="enlace.activo ? 'Visible en Linktree' : 'Oculto en Linktree'"
+          />
           <select
             v-model="enlace.icono"
-            class="w-full px-2.5 py-1.5 bg-white border border-brand-border rounded-lg text-xs font-medium focus:ring-1 focus:ring-brand-primary"
+            class="flex-1 min-w-0 px-2.5 py-1.5 bg-white border border-brand-border rounded-lg text-xs font-medium"
           >
             <option v-for="ico in iconosDisponibles" :key="ico.valor" :value="ico.valor">
               {{ ico.etiqueta }}
             </option>
           </select>
+          <button
+            type="button"
+            @click="cmdStore.eliminarEnlaceLinktree(idx)"
+            class="text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg transition shrink-0 cursor-pointer"
+            title="Eliminar enlace"
+          >
+            <i class="bi bi-trash text-xs"></i>
+          </button>
         </div>
 
-        <!-- Texto / Etiqueta -->
-        <div class="col-span-12 sm:col-span-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input
             v-model="enlace.etiqueta"
             type="text"
             placeholder="Texto del botón"
-            class="w-full px-3 py-1.5 bg-white border border-brand-border rounded-lg text-xs font-medium focus:ring-1 focus:ring-brand-primary"
+            class="w-full px-2.5 py-1.5 bg-white border border-brand-border rounded-lg text-xs font-medium"
           />
-        </div>
-
-        <!-- URL Destino -->
-        <div class="col-span-10 sm:col-span-4">
           <input
             v-model="enlace.url"
             type="text"
             placeholder="https://..."
-            class="w-full px-3 py-1.5 bg-white border border-brand-border rounded-lg text-xs focus:ring-1 focus:ring-brand-primary"
+            class="w-full px-2.5 py-1.5 bg-white border border-brand-border rounded-lg text-xs"
           />
-        </div>
-
-        <!-- Eliminar -->
-        <div class="col-span-2 sm:col-span-1 text-center">
-          <button
-            type="button"
-            @click="cmdStore.eliminarEnlaceLinktree(idx)"
-            class="text-red-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition"
-            title="Eliminar enlace"
-          >
-            <i class="bi bi-trash"></i>
-          </button>
         </div>
       </div>
     </div>

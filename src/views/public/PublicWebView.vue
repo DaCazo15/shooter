@@ -48,6 +48,7 @@ watch(() => route.params.subdominio, () => {
 // Estado del modal legal (coordinado por el orquestador)
 const modalLegalAbierto = ref(false)
 const modalLegalTipo = ref('terminos')
+const catalogoRef = ref(null)
 
 const abrirModalLegal = (tipo) => {
   modalLegalTipo.value = tipo
@@ -72,7 +73,7 @@ const bloqueCta = computed(() => cmdStore.bloquesWeb.find(b => b.id === 'cta'))
     <PublicInfoBar :bloque="bloqueCinta" />
     <PublicNavbar />
     <PublicHeroBanner :bloque="bloqueHero" />
-    <PublicCatalogo :bloque="bloqueCatalogo" :uid="ownerUid" />
+    <PublicCatalogo ref="catalogoRef" :bloque="bloqueCatalogo" :uid="ownerUid" />
     <PublicCtaBanner :bloque="bloqueCta" />
     <PublicFooter @abrir-legal="abrirModalLegal" />
     <PublicWhatsAppFloat />
@@ -84,6 +85,10 @@ const bloqueCta = computed(() => cmdStore.bloquesWeb.find(b => b.id === 'cta'))
     />
 
     <PublicCartFloatingBar v-if="cmdStore.tipoSitio === 'ecommerce'" />
-    <PublicCartDrawer v-if="cmdStore.tipoSitio === 'ecommerce'" :owner-uid="ownerUid" />
+    <PublicCartDrawer
+      v-if="cmdStore.tipoSitio === 'ecommerce'"
+      :owner-uid="ownerUid"
+      @pedido-creado="catalogoRef?.refrescarCatalogo()"
+    />
   </div>
 </template>

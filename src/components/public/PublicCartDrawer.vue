@@ -11,6 +11,8 @@ const props = defineProps({
   }
 })
 
+const emit = defineEmits(['pedido-creado'])
+
 const cartStore = useCartStore()
 const { finalizarCompraWhatsApp } = useWhatsApp()
 const { registrarPedidoWeb } = usePedidos()
@@ -46,6 +48,7 @@ const handleComprarPorWhatsApp = async () => {
     if (codigoPedido) {
       pedidoGenerado.value = { codigo: codigoPedido, total: totalSnapshot }
     }
+    emit('pedido-creado', res)
   } catch (err) {
     console.warn('No se pudo pre-registrar el pedido web:', err?.message || err)
   } finally {

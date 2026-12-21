@@ -41,7 +41,6 @@ describe('cartStore & WhatsApp checkout', () => {
 
   it('construye el mensaje estructurado de compra por WhatsApp con variantes y código', () => {
     const msg = construirMensajeCompraWhatsApp({
-      tituloSitio: 'Wanter Atelier',
       codigoPedido: 'WNT-9042',
       items: [
         { titulo: 'Pulsera Perlas', variante: 'Dorado', precio: 12, cantidad: 2 },
@@ -52,8 +51,7 @@ describe('cartStore & WhatsApp checkout', () => {
       notaEntrega: 'Entrega centro'
     })
 
-    expect(msg).toContain('Wanter Atelier')
-    expect(msg).toContain('#WNT-9042')
+    expect(msg).toContain('¡Hola!, me gustaría finalizar mi compra (Pedido #WNT-9042):')
     expect(msg).toContain('2x Pulsera Perlas [Dorado] ($12.00 c/u) = $24.00')
     expect(msg).toContain('Total del pedido: $42.00')
     expect(msg).toContain('Cliente: Ana Pérez')

@@ -82,6 +82,20 @@ const handleDuplicarCalculo = (item) => {
   router.push({ name: 'dashboard-calculadora', query: { duplicarProductoId: item.id } })
 }
 
+const handleAbrirChatDesdeModal = (item) => {
+  cerrarModal()
+  if (item?.id) {
+    if (item.calculo_chat) {
+      guardarChatCatalogoLocal(item.id, item.calculo_chat)
+      router.push({ name: 'dashboard-calculadora', query: { productoId: item.id } })
+    } else {
+      router.push({ name: 'dashboard-calculadora', query: { recalcularProductoId: item.id } })
+    }
+    return
+  }
+  router.push({ name: 'dashboard-calculadora', query: { nuevo: '1' } })
+}
+
 const productosFiltrados = computed(() => {
   return (catalogo.value || []).filter(p => {
     const matchCat = categoriaFiltro.value === 'Todos' || p.categoria === categoriaFiltro.value
@@ -197,6 +211,7 @@ const categorias = computed(() => {
       :cargando="cargando"
       @cerrar="cerrarModal"
       @guardar="handleGuardar"
+      @abrir-chat="handleAbrirChatDesdeModal"
     />
   </div>
 </template>

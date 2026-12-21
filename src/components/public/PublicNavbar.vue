@@ -10,15 +10,10 @@ const { contactarWhatsApp } = useWhatsApp()
 
 <template>
   <header class="bg-store-surface/85 backdrop-blur-md border-b border-store-border sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <img
-          :src="cmdStore.logoUrl || '/logo.png'"
-          alt="Logo"
-          class="w-8 h-8 rounded-lg object-contain shadow-xs"
-        />
-        <span class="font-serif-title text-xl font-bold tracking-tight text-store-ink">
-          {{ cmdStore.tituloSitio || 'Wanter Atelier' }}
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <span class="font-serif-title text-lg sm:text-xl font-bold tracking-tight text-store-ink truncate block">
+          {{ cmdStore.tituloSitio || 'Mi Tienda' }}
         </span>
       </div>
 

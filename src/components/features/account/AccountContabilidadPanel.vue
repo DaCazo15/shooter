@@ -103,113 +103,119 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <!-- Barra de mes y exportables -->
-    <div class="bg-white rounded-3xl border border-brand-border p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
-      <div class="flex items-center gap-3">
-        <div>
-          <label class="block text-[10px] font-extrabold uppercase text-gray-400">Mes contable</label>
+  <div class="space-y-3 sm:space-y-5">
+    <!-- Barra compacta de mes y exportables -->
+    <div class="bg-white rounded-2xl sm:rounded-3xl border border-brand-border p-3 sm:p-4 space-y-2.5 md:space-y-0 md:flex md:items-center md:justify-between md:gap-4 shadow-xs">
+      <div class="flex items-center justify-between gap-2 sm:justify-start sm:gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <label class="text-[10px] font-extrabold uppercase text-gray-400 shrink-0 hidden sm:inline">Mes:</label>
           <input
             v-model="mesSeleccionado"
             type="month"
-            class="px-3 py-1.5 rounded-xl border border-brand-border bg-brand-surface text-xs font-extrabold text-brand-ink"
+            aria-label="Mes contable"
+            class="px-2.5 py-1.5 rounded-xl border border-brand-border bg-brand-surface text-xs font-extrabold text-brand-ink min-w-0"
           />
         </div>
-        <div class="text-xs text-gray-500">
-          <span class="font-bold text-brand-ink">{{ balance.totalMovimientos }}</span> movimientos en el mes
-        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-brand-surface border border-brand-border text-[11px] font-bold text-gray-600 shrink-0 whitespace-nowrap">
+          {{ balance.totalMovimientos }} {{ balance.totalMovimientos === 1 ? 'mov.' : 'movs.' }}
+        </span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2">
         <button
           type="button"
+          title="Exportar Excel Mensual (.xlsx)"
           @click="exportarReporteMensualExcel({ balance, businessName: authStore.user.businessName || 'Wanter' })"
-          class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
         >
-          <i class="bi bi-file-earmark-excel-fill"></i>
-          <span>Excel Mensual (.xlsx)</span>
+          <i class="bi bi-file-earmark-excel-fill shrink-0"></i>
+          <span>Excel</span>
         </button>
 
         <button
           type="button"
+          title="Exportar Balance Mensual (.pdf)"
           @click="exportarReporteMensualPdf({ balance, businessName: authStore.user.businessName || 'Wanter' })"
-          class="px-3.5 py-2 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
         >
-          <i class="bi bi-file-earmark-pdf-fill"></i>
-          <span>Balance Mensual (.pdf)</span>
+          <i class="bi bi-file-earmark-pdf-fill shrink-0"></i>
+          <span>Balance</span>
         </button>
 
         <button
           type="button"
+          title="Exportar Cierre de Caja Hoy (.pdf)"
           @click="exportarCierreCajaPdf({ movimientos, cuentas, businessName: authStore.user.businessName || 'Wanter' })"
-          class="px-3.5 py-2 rounded-xl bg-brand-ink hover:bg-brand-ink-soft text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-brand-ink hover:bg-brand-ink-soft text-white text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
         >
-          <i class="bi bi-receipt"></i>
-          <span>Cierre de Caja Hoy (.pdf)</span>
+          <i class="bi bi-receipt shrink-0"></i>
+          <span>Cierre</span>
         </button>
       </div>
     </div>
 
-    <!-- Estado de Resultados y Resumen Fiscal -->
-    <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
-      <div class="bg-white rounded-2xl border border-brand-border p-4">
-        <p class="text-[10px] font-bold uppercase text-gray-400">Ingresos Netos</p>
-        <p class="text-lg font-black text-emerald-600 mt-1">${{ balance.ingresosNetos.toFixed(2) }}</p>
-        <p class="text-[10px] text-gray-400">Bruto: ${{ balance.ingresosBrutos.toFixed(2) }}</p>
+    <!-- KPIs compactos: 3 columnas en móvil, 6 en escritorio -->
+    <div class="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+      <div class="bg-white rounded-xl sm:rounded-2xl border border-brand-border p-2.5 sm:p-3.5 min-w-0">
+        <p class="text-[9px] sm:text-[10px] font-bold uppercase text-gray-400 truncate">Ingresos</p>
+        <p class="text-sm sm:text-base font-black text-emerald-600 mt-0.5 truncate">${{ balance.ingresosNetos.toFixed(2) }}</p>
+        <p class="hidden sm:block text-[10px] text-gray-400 truncate">Bruto: ${{ balance.ingresosBrutos.toFixed(2) }}</p>
       </div>
-      <div class="bg-white rounded-2xl border border-brand-border p-4">
-        <p class="text-[10px] font-bold uppercase text-gray-400">Egresos Netos</p>
-        <p class="text-lg font-black text-brand-accent mt-1">${{ balance.egresosNetos.toFixed(2) }}</p>
-        <p class="text-[10px] text-gray-400">Bruto: ${{ balance.egresosBrutos.toFixed(2) }}</p>
+      <div class="bg-white rounded-xl sm:rounded-2xl border border-brand-border p-2.5 sm:p-3.5 min-w-0">
+        <p class="text-[9px] sm:text-[10px] font-bold uppercase text-gray-400 truncate">Egresos</p>
+        <p class="text-sm sm:text-base font-black text-brand-accent mt-0.5 truncate">${{ balance.egresosNetos.toFixed(2) }}</p>
+        <p class="hidden sm:block text-[10px] text-gray-400 truncate">Bruto: ${{ balance.egresosBrutos.toFixed(2) }}</p>
       </div>
-      <div class="bg-white rounded-2xl border border-brand-border p-4">
-        <p class="text-[10px] font-bold uppercase text-gray-400">Utilidad Neta</p>
+      <div class="bg-white rounded-xl sm:rounded-2xl border border-brand-border p-2.5 sm:p-3.5 min-w-0">
+        <p class="text-[9px] sm:text-[10px] font-bold uppercase text-gray-400 truncate">Utilidad</p>
         <p
-          class="text-lg font-black mt-1"
+          class="text-sm sm:text-base font-black mt-0.5 truncate"
           :class="balance.utilidadNeta >= 0 ? 'text-brand-primary' : 'text-rose-600'"
         >
           ${{ balance.utilidadNeta.toFixed(2) }}
         </p>
-        <p class="text-[10px] text-gray-400">Resultado del mes</p>
+        <p class="hidden sm:block text-[10px] text-gray-400 truncate">Resultado mes</p>
       </div>
-      <div class="bg-white rounded-2xl border border-brand-border p-4">
-        <p class="text-[10px] font-bold uppercase text-gray-400">Balance IVA</p>
-        <p class="text-lg font-black text-brand-ink mt-1">${{ balance.ivaNeto.toFixed(2) }}</p>
-        <p class="text-[10px] text-gray-400">Déb ${{ balance.ivaDebito }} - Créd ${{ balance.ivaCredito }}</p>
+      <div class="bg-white rounded-xl sm:rounded-2xl border border-brand-border p-2.5 sm:p-3.5 min-w-0">
+        <p class="text-[9px] sm:text-[10px] font-bold uppercase text-gray-400 truncate">IVA Neto</p>
+        <p class="text-sm sm:text-base font-black text-brand-ink mt-0.5 truncate">${{ balance.ivaNeto.toFixed(2) }}</p>
+        <p class="hidden sm:block text-[10px] text-gray-400 truncate">Déb ${{ balance.ivaDebito }} · Créd ${{ balance.ivaCredito }}</p>
       </div>
-      <div class="bg-white rounded-2xl border border-brand-border p-4">
-        <p class="text-[10px] font-bold uppercase text-gray-400">Por Cobrar</p>
-        <p class="text-lg font-black text-amber-600 mt-1">${{ balance.cuentasPorCobrar.toFixed(2) }}</p>
-        <p class="text-[10px] text-gray-400">Saldos de pedidos</p>
+      <div class="bg-white rounded-xl sm:rounded-2xl border border-brand-border p-2.5 sm:p-3.5 min-w-0">
+        <p class="text-[9px] sm:text-[10px] font-bold uppercase text-gray-400 truncate">Por Cobrar</p>
+        <p class="text-sm sm:text-base font-black text-amber-600 mt-0.5 truncate">${{ balance.cuentasPorCobrar.toFixed(2) }}</p>
+        <p class="hidden sm:block text-[10px] text-gray-400 truncate">Pedidos</p>
       </div>
-      <div class="bg-white rounded-2xl border border-brand-border p-4">
-        <p class="text-[10px] font-bold uppercase text-gray-400">Por Pagar</p>
-        <p class="text-lg font-black text-rose-600 mt-1">${{ balance.cuentasPorPagar.toFixed(2) }}</p>
-        <p class="text-[10px] text-gray-400">A proveedores</p>
+      <div class="bg-white rounded-xl sm:rounded-2xl border border-brand-border p-2.5 sm:p-3.5 min-w-0">
+        <p class="text-[9px] sm:text-[10px] font-bold uppercase text-gray-400 truncate">Por Pagar</p>
+        <p class="text-sm sm:text-base font-black text-rose-600 mt-0.5 truncate">${{ balance.cuentasPorPagar.toFixed(2) }}</p>
+        <p class="hidden sm:block text-[10px] text-gray-400 truncate">Proveedores</p>
       </div>
     </div>
 
     <!-- Cuentas por Pagar a Proveedores -->
-    <div class="bg-white rounded-3xl border border-brand-border p-5 space-y-4 shadow-xs">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 class="text-sm font-extrabold text-brand-ink">Cuentas por Pagar a Proveedores</h3>
-          <p class="text-[11px] text-gray-500">Controla facturas a crédito, vencimientos y abonos desde caja.</p>
+    <div class="bg-white rounded-2xl sm:rounded-3xl border border-brand-border p-3.5 sm:p-5 space-y-3 sm:space-y-4 shadow-xs">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="min-w-0">
+          <h3 class="text-sm font-extrabold text-brand-ink">Cuentas por Pagar</h3>
+          <p class="text-[11px] text-gray-500">Facturas a crédito, vencimientos y abonos desde caja.</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="grid grid-cols-[1fr_auto] sm:flex items-center gap-2 w-full sm:w-auto">
           <select
             v-if="cuentas.length > 0"
             v-model="cuentaPagoId"
-            class="px-3 py-1.5 rounded-xl border border-brand-border bg-brand-surface text-xs font-bold"
+            aria-label="Cuenta para pagar facturas"
+            class="min-w-0 w-full sm:w-auto truncate px-2.5 py-2 rounded-xl border border-brand-border bg-brand-surface text-xs font-bold"
           >
-            <option v-for="c in cuentas" :key="c.id" :value="c.id">Pagar desde: {{ c.nombre }}</option>
+            <option v-for="c in cuentas" :key="c.id" :value="c.id">Caja: {{ c.nombre }}</option>
           </select>
           <button
             type="button"
             @click="mostrarFormCxp = !mostrarFormCxp"
-            class="px-3.5 py-2 rounded-xl bg-brand-primary text-white text-xs font-bold cursor-pointer"
+            class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
           >
-            + Nueva factura por pagar
+            <i class="bi bi-plus-lg"></i>
+            <span>Factura</span>
           </button>
         </div>
       </div>

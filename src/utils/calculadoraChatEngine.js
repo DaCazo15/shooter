@@ -1,7 +1,14 @@
+import {
+  extractNumbersWithUnits,
+  resolvePackageAndUsageUnits,
+  getUnitTokensPatternRegex
+} from './calculadoraUnits'
+
 /**
  * Motor conversacional determinístico para la Calculadora de Costos tipo Chat.
  * Permite avanzar por pasos adaptados al rubro/tipo de producto, auditar respuestas
- * localmente y reconstruir todo el chat al editar cualquier burbuja anterior.
+ * localmente (con conversión de unidades de peso, volumen y longitud) y reconstruir
+ * todo el chat al editar cualquier burbuja anterior.
  */
 
 export const PRODUCT_TYPES = [
@@ -14,10 +21,17 @@ export const PRODUCT_TYPES = [
   },
   {
     id: 'reposteria',
-    titulo: 'Repostería / Alimentos',
+    titulo: 'Repostería y pastelería',
     corto: 'Repostería',
     icono: 'bi-cake2-fill',
-    ejemploNombre: 'Torta Tres Leches / Caja 6 Cupcakes'
+    ejemploNombre: 'Torta de Pan / Tres Leches / Caja 6 Cupcakes'
+  },
+  {
+    id: 'cocina',
+    titulo: 'Cocina y gastronomía',
+    corto: 'Cocina',
+    icono: 'bi-fire',
+    ejemploNombre: 'Almuerzo Ejecutivo / Lasaña / Hamburguesa'
   },
   {
     id: 'arreglo',
@@ -37,6 +51,10 @@ export const PRODUCT_TYPES = [
 
 export const DEFAULT_MARGEN = 50
 
+export function isFoodCategory(productType = '') {
+  return productType === 'reposteria' || productType === 'cocina'
+}
+
 export function getTipoProductoMeta(typeId) {
   return PRODUCT_TYPES.find((t) => t.id === typeId) || PRODUCT_TYPES[0]
 }
@@ -45,6 +63,7 @@ export function detectarTipoDesdeNiche(nicheId = '') {
   const id = String(nicheId || '').toLowerCase()
   if (id === 'ropa') return 'unico'
   if (id === 'reposteria') return 'reposteria'
+  if (id === 'cocina' || id === 'alimentos') return 'cocina'
   if (id === 'regalos' || id === 'bisuteria') return 'arreglo'
   return ''
 }
@@ -52,6 +71,9 @@ export function detectarTipoDesdeNiche(nicheId = '') {
 export function getStepSequence(productType = 'unico') {
   if (productType === 'unico') {
     return ['tipo', 'nombre', 'cantidad_lote', 'costo_unico', 'extras', 'margen', 'final']
+  }
+  if (isFoodCategory(productType)) {
+    return ['tipo', 'nombre', 'cantidad_lote', 'receta', 'empaque', 'mano_obra', 'extras', 'margen', 'final']
   }
   return ['tipo', 'nombre', 'cantidad_lote', 'insumo', 'mano_obra', 'extras', 'margen', 'final']
 }
@@ -62,7 +84,10 @@ export function calcularTotalesDraft(draft = {}) {
 
   const calcularCostoUnitarioItem = (item) => {
     if (!item) return 0
-    if (item.tipo === 'unidad') return parseFloat(item.costoFijoUnidad) || 0
+    if (item.tipo === 'unidad') {
+      const costo = parseFloat(item.costoFijoUnidad) || 0
+      return item.alcance === 'lote' ? costo / cantProd : costo
+    }
     if (item.tipo === 'lote') {
       const totalLote = parseFloat(item.costoFijoLote) || 0
       return totalLote / cantProd
@@ -71,12 +96,16 @@ export function calcularTotalesDraft(draft = {}) {
     const uds = parseFloat(item.unidadesPaquete) || 0
     const uso = parseFloat(item.cantidadUso) || 0
     if (uds <= 0) return 0
-    return (precio / uds) * uso
+    const costoUso = (precio / uds) * uso
+    return item.alcance === 'lote' ? costoUso / cantProd : costoUso
   }
 
   const calcularInversionItem = (item) => {
     if (!item) return 0
-    if (item.tipo === 'unidad') return (parseFloat(item.costoFijoUnidad) || 0) * cantProd
+    if (item.tipo === 'unidad') {
+      const costo = parseFloat(item.costoFijoUnidad) || 0
+      return item.alcance === 'lote' ? costo : costo * cantProd
+    }
     if (item.tipo === 'lote') return parseFloat(item.costoFijoLote) || 0
     return parseFloat(item.precioPaquete) || 0
   }
@@ -111,7 +140,18 @@ export function calcularTotalesDraft(draft = {}) {
 export function getPromptForStep(step, { productType = 'unico', draft = {}, symbol = '$', materialesInventario = [] } = {}) {
   const meta = getTipoProductoMeta(productType)
   const cant = Math.max(1, Number(draft.cantidadProduccion) || 1)
-  const itemsCount = Array.isArray(draft.items) ? draft.items.length : 0
+  const items = Array.isArray(draft.items) ? draft.items : []
+  const itemsCount = items.length
+  const recetaCount = items.filter((i) => i.etapa === 'receta').length
+  const empaqueCount = items.filter((i) => i.etapa === 'empaque').length
+
+  const invChips = (materialesInventario || [])
+    .filter((m) => m && m.nombre && Number(m.costoUnitario) > 0)
+    .slice(0, 4)
+    .map((m) => ({
+      label: `+ ${m.nombre} (${symbol}${Number(m.costoUnitario).toFixed(2)})`,
+      value: `${m.nombre} ${Number(m.costoUnitario).toFixed(2)}`
+    }))
 
   switch (step) {
     case 'tipo':
@@ -122,22 +162,21 @@ export function getPromptForStep(step, { productType = 'unico', draft = {}, symb
           value: t.id,
           icon: t.icono
         })),
-        placeholder: 'Ej: Producto único, Repostería, Arreglo...'
+        placeholder: 'Ej: Producto único, Repostería, Cocina, Arreglo...'
       }
 
     case 'nombre':
       return {
-        text: `Perfecto (${meta.corto}). ¿Cómo se llama el producto o pedido que estás calculando?`,
+        text: `Perfecto (${meta.corto}). ¿Cómo se llama el producto o plato que estás calculando?`,
         chips: [],
         placeholder: `Ej: ${meta.ejemploNombre}`
       }
 
     case 'cantidad_lote':
       return {
-        text:
-          productType === 'reposteria'
-            ? `Anotado: **${draft.nombreProyecto}**. ¿Cuántas porciones, unidades o cajas rinde esta preparación?`
-            : `Anotado: **${draft.nombreProyecto}**. ¿Cuántas unidades tiene este lote o compra? (si es 1 sola, elige 1)`,
+        text: isFoodCategory(productType)
+          ? `Anotado: **${draft.nombreProyecto}**. ¿Cuántas porciones, unidades o cajas rinde esta receta?`
+          : `Anotado: **${draft.nombreProyecto}**. ¿Cuántas unidades tiene este lote o compra? (si es 1 sola, elige 1)`,
         chips:
           productType === 'unico'
             ? [
@@ -146,12 +185,12 @@ export function getPromptForStep(step, { productType = 'unico', draft = {}, symb
                 { label: '12 (docena)', value: '12' }
               ]
             : [
-                { label: '1 unidad', value: '1' },
-                { label: '6 uds', value: '6' },
-                { label: '12 uds', value: '12' },
-                { label: '24 uds', value: '24' }
+                { label: '1 porción', value: '1' },
+                { label: '5 porciones', value: '5' },
+                { label: '8 porciones', value: '8' },
+                { label: '12 uds', value: '12' }
               ],
-        placeholder: 'Ej: 1 o 12'
+        placeholder: 'Ej: 5 o 12'
       }
 
     case 'costo_unico':
@@ -164,15 +203,46 @@ export function getPromptForStep(step, { productType = 'unico', draft = {}, symb
         placeholder: `Ej: 15 o lote 120 (${symbol})`
       }
 
-    case 'insumo': {
-      const invChips = (materialesInventario || [])
-        .filter((m) => m && m.nombre && Number(m.costoUnitario) > 0)
-        .slice(0, 4)
-        .map((m) => ({
-          label: `+ ${m.nombre} (${symbol}${Number(m.costoUnitario).toFixed(2)})`,
-          value: `${m.nombre} ${Number(m.costoUnitario).toFixed(2)}`
-        }))
+    case 'receta': {
+      const ejemplo = productType === 'cocina' ? 'Pollo 4.50 paquete 1kg use 600gm' : 'Harina 1.50 paquete 1kg use 234gm'
+      const chips = [
+        ...(recetaCount > 0 ? [{ label: 'Listo con receta →', value: 'Listo', primary: true, icon: 'bi-check2' }] : []),
+        ...invChips,
+        ...(recetaCount === 0 ? [{ label: 'Sin receta ($0)', value: 'Sin insumos' }] : [])
+      ]
 
+      const text =
+        recetaCount === 0
+          ? `Ahora agrega los **ingredientes de la receta** para **${draft.nombreProyecto}**.\nCompleta los campos guiados abajo o escríbelo así: \`${ejemplo}\` (acepta \`mg, gm, kg, lb\` y \`ml, l, gal\`).`
+          : `Llevas **${recetaCount} ${recetaCount === 1 ? 'ingrediente' : 'ingredientes'}** en la receta. Agrega otro o toca **Listo con receta →**:`
+
+      return {
+        text,
+        chips,
+        placeholder: `Ej: ${ejemplo}`
+      }
+    }
+
+    case 'empaque': {
+      const chips = [
+        ...(empaqueCount > 0 ? [{ label: 'Listo con empaque →', value: 'Listo', primary: true, icon: 'bi-check2' }] : []),
+        ...invChips,
+        ...(empaqueCount === 0 ? [{ label: 'Sin empaque ($0)', value: 'Sin empaque' }] : [])
+      ]
+
+      const text =
+        empaqueCount === 0
+          ? `Ahora agrega los **materiales del empaque** para **${draft.nombreProyecto}**.\nCompleta los campos guiados abajo o escríbelo así: \`Lazo 5 paquete 20m use 15mm\` o \`Caja 1.80\` (acepta \`mm, cm, m, km\`).`
+          : `Llevas **${empaqueCount} ${empaqueCount === 1 ? 'material' : 'materiales'}** de empaque. Agrega otro o toca **Listo con empaque →**:`
+
+      return {
+        text,
+        chips,
+        placeholder: 'Ej: Lazo 5 paquete 20m use 15mm'
+      }
+    }
+
+    case 'insumo': {
       const chips = [
         ...(itemsCount > 0 ? [{ label: 'Listo con insumos →', value: 'Listo', primary: true, icon: 'bi-check2' }] : []),
         ...invChips,
@@ -181,19 +251,19 @@ export function getPromptForStep(step, { productType = 'unico', draft = {}, symb
 
       const text =
         itemsCount === 0
-          ? `Ahora agrega los ${productType === 'reposteria' ? 'ingredientes' : 'materiales'} para **${draft.nombreProyecto}**.\nEscribe nombre y costo (ej: \`Cinta 7.50 paquete 20 use 9\` o \`Caja 1.80\`), o toca uno de tu inventario:`
-          : `Llevas **${itemsCount} ${itemsCount === 1 ? 'insumo' : 'insumos'}** cargados. Escribe otro para sumarlo o toca **Listo con insumos** para seguir:`
+          ? `Ahora agrega los **materiales e insumos** para **${draft.nombreProyecto}**.\nCompleta los campos guiados abajo o escribe nombre y costo (ej: \`Lazo 5 paquete 20m use 15mm\` o \`Caja 1.80\`):`
+          : `Llevas **${itemsCount} ${itemsCount === 1 ? 'insumo' : 'insumos'}** cargados. Agrega otro o toca **Listo con insumos →**:`
 
       return {
         text,
         chips,
-        placeholder: 'Ej: Cinta satinada 7.50 paquete 20 use 9'
+        placeholder: 'Ej: Lazo 5 paquete 20m use 15mm'
       }
     }
 
     case 'mano_obra':
       return {
-        text: '¿Cuántas horas de trabajo te toma este lote y cuánto cobras por hora? (ej: `2h a 5` o toca `Sin mano de obra`)',
+        text: '¿Cuántas horas de trabajo te toma esta preparación/lote y cuánto cobras por hora? (ej: `2h a 5` o toca `Sin mano de obra`)',
         chips: [
           { label: 'Sin mano de obra ($0)', value: '0' },
           { label: '1h a $4', value: '1h a 4' },
@@ -205,7 +275,7 @@ export function getPromptForStep(step, { productType = 'unico', draft = {}, symb
 
     case 'extras':
       return {
-        text: '¿Tienes algún gasto extra de empaque, bolsa, envío o etiqueta por cada unidad? (escribe `0` si no aplica)',
+        text: '¿Tienes algún gasto extra (gas, luz, delivery, comisión) por cada unidad? (escribe `0` si no aplica)',
         chips: [
           { label: 'Sin extras ($0)', value: '0' },
           { label: `${symbol}0.50`, value: '0.50' },
@@ -242,8 +312,252 @@ export function getPromptForStep(step, { productType = 'unico', draft = {}, symb
 }
 
 export function extraerNumeros(texto = '') {
-  const matches = String(texto || '').replace(/,/g, '.').match(/-?\d+(?:\.\d+)?/g)
+  const matches = String(texto || '').replace(/(\d),(\d)/g, '$1.$2').replace(/,/g, '.').match(/-?\d+(?:\.\d+)?/g)
   return matches ? matches.map((n) => parseFloat(n)).filter((n) => Number.isFinite(n)) : []
+}
+
+function parseExtrasReply(rawText = '', draft = {}) {
+  const text = String(rawText || '').trim()
+  const lower = text.toLowerCase()
+  if (/^(0|no|sin|sin extras|sin empaque|ninguno|nada)$/i.test(lower)) {
+    return { valid: true, parsedData: { costoEmpaqueEnvio: 0, extrasDetalle: '' } }
+  }
+
+  const normalized = text.replace(/(\d),(\d)/g, '$1.$2')
+  const segments = normalized
+    .split(/\s+(?:y|e|mas|más)\s+|[+;\n,]+/i)
+    .map((s) => s.trim())
+    .filter(Boolean)
+
+  const cantProd = Math.max(1, Number(draft?.cantidadProduccion) || 1)
+  let totalUnitario = 0
+  const partes = []
+  let foundAnyNumber = false
+
+  for (const seg of segments) {
+    const segNums = extraerNumeros(seg)
+    if (segNums.length === 0) continue
+    foundAnyNumber = true
+    if (segNums.some((n) => n < 0)) {
+      return { valid: false, needsAi: false, feedback: 'El gasto extra no puede ser negativo.' }
+    }
+    const segSum = segNums.reduce((acc, n) => acc + n, 0)
+    const isLoteTotal =
+      /(\blote\b|\ben\s+total\b|\btotal\s+(?:del|de)\b|\btodo\s+el\s+pedido\b)/i.test(seg) &&
+      !/(?:c\/u|cada\s+un[ao]?|por\s+unidad|unitari[oa])/i.test(seg)
+
+    const unitPart = isLoteTotal && cantProd > 1 ? segSum / cantProd : segSum
+    totalUnitario += unitPart
+    partes.push(isLoteTotal && cantProd > 1 ? `${segSum.toFixed(2)}÷${cantProd}` : segSum.toFixed(2))
+  }
+
+  if (!foundAnyNumber) {
+    return {
+      valid: false,
+      needsAi: text.split(/\s+/).length >= 2,
+      feedback: 'Indica el gasto extra por unidad en número (ej: 0.50 o 2.5 envío + 0.5 empaque) o escribe 0.'
+    }
+  }
+
+  return {
+    valid: true,
+    parsedData: {
+      costoEmpaqueEnvio: Number(totalUnitario.toFixed(4)),
+      extrasDetalle: partes.length > 1 ? partes.join(' + ') : ''
+    }
+  }
+}
+
+function generarAcuseAuditado(step, parsedData = {}, draft = {}, symbol = '$') {
+  const cant = Math.max(1, Number(draft?.cantidadProduccion) || 1)
+
+  switch (step) {
+    case 'costo_unico': {
+      const costo = Math.max(0, Number(parsedData.costo) || 0)
+      const unit = parsedData.esLote && cant > 1 ? costo / cant : costo
+      return `✓ Auditado costo base: **${symbol}${unit.toFixed(2)}/ud**`
+    }
+    case 'receta':
+    case 'empaque':
+    case 'insumo': {
+      if (parsedData.action !== 'add_item' || !parsedData.item) return ''
+      const item = parsedData.item
+      const totalUso =
+        item.tipo === 'paquete' && Number(item.unidadesPaquete) > 0
+          ? ((Number(item.precioPaquete) || 0) / Number(item.unidadesPaquete)) * (Number(item.cantidadUso) || 0)
+          : item.tipo === 'lote'
+            ? Number(item.costoFijoLote) || 0
+            : Number(item.costoFijoUnidad) || 0
+      const unit = item.alcance === 'lote' && cant > 1 ? totalUso / cant : totalUso
+      const detalle = item.alcance === 'lote' && cant > 1 ? ` (${symbol}${totalUso.toFixed(2)} ÷ ${cant})` : ''
+      return `✓ Auditado **${item.nombre}**: **${symbol}${unit.toFixed(2)}/ud**${detalle}`
+    }
+    case 'mano_obra': {
+      const h = Number(parsedData.horasTrabajo) || 0
+      const p = Number(parsedData.precioHora) || 0
+      if (h <= 0 || p <= 0) return '✓ Mano de obra: **$0.00/ud**'
+      const total = h * p
+      return `✓ Auditado mano de obra: ${h}h × ${symbol}${p.toFixed(2)} = **${symbol}${(total / cant).toFixed(2)}/ud**`
+    }
+    case 'extras': {
+      const extra = Math.max(0, Number(parsedData.costoEmpaqueEnvio) || 0)
+      if (extra <= 0) return '✓ Extras auditados: **$0.00/ud**'
+      const detalle = parsedData.extrasDetalle ? ` (${parsedData.extrasDetalle})` : ''
+      return `✓ Extras auditados: **+${symbol}${extra.toFixed(2)}/ud**${detalle}`
+    }
+    default:
+      return ''
+  }
+}
+
+function cleanItemName(rawText = '', fallback = 'Insumo') {
+  const unitRegex = getUnitTokensPatternRegex()
+  const cleaned = String(rawText || '')
+    .replace(/\[alcance:(lote|unidad)\]/gi, ' ')
+    .replace(/\$?\d+(?:[.,]\d+)?/g, ' ')
+    .replace(unitRegex, ' ')
+    .replace(/\b(paquete|pack|rollo|bolsa|trae|de|uso|usé|use|utilizada|utilice|utilicé|por|lote|total|a|el|la|en)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return cleaned.length >= 2 ? cleaned.slice(0, 60) : fallback
+}
+
+function parseItemStepReply(step, rawText, { draft = {} } = {}) {
+  const text = String(rawText || '').trim()
+  const lower = text.toLowerCase()
+  const items = Array.isArray(draft.items) ? draft.items : []
+  const etapaItemsCount = items.filter((i) => i.etapa === step || (!i.etapa && step === 'insumo')).length
+
+  if (/^(listo|terminar|terminar insumos|terminar receta|terminar empaque|fin|siguiente|continuar|pasar|no|no mas|no más|nada)$/i.test(lower)) {
+    if (etapaItemsCount === 0) {
+      const label = step === 'receta' ? 'ingrediente' : step === 'empaque' ? 'material de empaque' : 'insumo'
+      const skipChip = step === 'empaque' ? 'Sin empaque ($0)' : step === 'receta' ? 'Sin receta ($0)' : 'Sin insumos ($0)'
+      return {
+        valid: false,
+        needsAi: false,
+        feedback: `Agrega al menos 1 ${label} primero o toca "${skipChip}".`
+      }
+    }
+    return { valid: true, parsedData: { action: 'finish_items' } }
+  }
+
+  if (/^(sin insumos|sin materiales|sin receta|sin empaque|ninguno|cero)$/i.test(lower)) {
+    return { valid: true, parsedData: { action: 'finish_items' } }
+  }
+
+  const alcanceExplicit = /\[alcance:lote\]/i.test(text)
+    ? 'lote'
+    : /\[alcance:unidad\]/i.test(text)
+      ? 'unidad'
+      : null
+  const textCleanTags = text.replace(/\[alcance:(lote|unidad)\]/gi, '').trim()
+
+  const tokens = extractNumbersWithUnits(textCleanTags)
+  if (tokens.length === 0) {
+    const ejemplo =
+      step === 'receta'
+        ? '"Harina 1.50 paquete 1kg use 234gm"'
+        : '"Lazo 5 paquete 20m use 15mm" o "Caja 1.80"'
+    return {
+      valid: false,
+      needsAi: true,
+      feedback: `Incluye el nombre y el costo (ej: ${ejemplo}).`
+    }
+  }
+  if (tokens.some((t) => t.value < 0)) {
+    return { valid: false, needsAi: false, feedback: 'Los precios y cantidades deben ser positivos.' }
+  }
+
+  const fallbackName =
+    step === 'receta'
+      ? `Ingrediente ${etapaItemsCount + 1}`
+      : step === 'empaque'
+        ? `Empaque ${etapaItemsCount + 1}`
+        : `Insumo ${etapaItemsCount + 1}`
+  const nombreItem = cleanItemName(textCleanTags, fallbackName)
+
+  const alcanceDefault = step === 'receta' ? 'lote' : 'unidad'
+  const alcanceFinal = alcanceExplicit || (/\b(receta|para todo el lote)\b/i.test(lower) ? 'lote' : alcanceDefault)
+
+  if (tokens.length >= 3) {
+    const [precioTok, packTok, useTok] = tokens
+    const conversion = resolvePackageAndUsageUnits({
+      packValue: packTok.value,
+      packUnit: packTok.unitRaw,
+      useValue: useTok.value,
+      useUnit: useTok.unitRaw
+    })
+    if (!conversion.valid) {
+      return { valid: false, needsAi: false, feedback: conversion.feedback }
+    }
+
+    return {
+      valid: true,
+      parsedData: {
+        action: 'add_item',
+        item: {
+          nombre: nombreItem,
+          etapa: step,
+          alcance: alcanceFinal,
+          tipo: 'paquete',
+          precioPaquete: precioTok.value,
+          unidadesPaquete: conversion.packBase,
+          cantidadUso: conversion.useBase,
+          unidadPaquete: conversion.packDisplay,
+          unidadUso: conversion.useDisplay,
+          familiaUnidad: conversion.family,
+          costoFijoLote: 0,
+          costoFijoUnidad: 0
+        }
+      }
+    }
+  }
+
+  if (tokens.length === 2 && /(paquete|rollo|bolsa|trae)/i.test(lower)) {
+    return {
+      valid: false,
+      needsAi: true,
+      feedback: `Me falta saber cuánto usaste de ese paquete de ${tokens[1].value}${tokens[1].unitRaw} (ej: "${nombreItem} ${tokens[0].value} paquete ${tokens[1].value}${tokens[1].unitRaw} use 1${tokens[1].unitRaw}").`
+    }
+  }
+
+  if (/(lote|total|horno|flete|envio|envío|gas|receta)/i.test(lower)) {
+    return {
+      valid: true,
+      parsedData: {
+        action: 'add_item',
+        item: {
+          nombre: nombreItem,
+          etapa: step,
+          alcance: 'lote',
+          tipo: 'lote',
+          precioPaquete: 0,
+          unidadesPaquete: 1,
+          cantidadUso: 1,
+          costoFijoLote: tokens[0].value,
+          costoFijoUnidad: 0
+        }
+      }
+    }
+  }
+
+  return {
+    valid: true,
+    parsedData: {
+      action: 'add_item',
+      item: {
+        nombre: nombreItem,
+        etapa: step,
+        alcance: alcanceFinal,
+        tipo: 'unidad',
+        precioPaquete: 0,
+        unidadesPaquete: 1,
+        cantidadUso: 1,
+        costoFijoLote: 0,
+        costoFijoUnidad: tokens[0].value
+      }
+    }
+  }
 }
 
 export function parseLocalStepReply(step, rawText, { draft = {} } = {}) {
@@ -259,7 +573,10 @@ export function parseLocalStepReply(step, rawText, { draft = {} } = {}) {
       if (/(unico|único|ropa|calzado|zapato|prenda|artefacto|reventa)/.test(lower)) {
         return { valid: true, parsedData: { productType: 'unico' } }
       }
-      if (/(reposter|torta|pastel|cupcake|postre|comida|galleta|pan)/.test(lower)) {
+      if (/(cocin|almuerz|cena|plato|hamburguesa|pizza|lasaña|lasana|pollo|carne|pasta|arroz|sopa|menu|menú|comida)/.test(lower)) {
+        return { valid: true, parsedData: { productType: 'cocina' } }
+      }
+      if (/(reposter|pastel|torta|cupcake|postre|galleta|pan|brownie|dulce)/.test(lower)) {
         return { valid: true, parsedData: { productType: 'reposteria' } }
       }
       if (/(arreglo|regalo|flor|ramo|caja|bisuter|pulsera|collar|manualidad)/.test(lower)) {
@@ -271,7 +588,7 @@ export function parseLocalStepReply(step, rawText, { draft = {} } = {}) {
       return {
         valid: false,
         needsAi: text.split(/\s+/).length >= 2,
-        feedback: 'Elige una categoría: Producto único, Repostería, Arreglo o Personalizado.'
+        feedback: 'Elige una categoría: Producto único, Repostería, Cocina, Arreglo o Personalizado.'
       }
     }
 
@@ -280,7 +597,7 @@ export function parseLocalStepReply(step, rawText, { draft = {} } = {}) {
         return {
           valid: false,
           needsAi: false,
-          feedback: 'Escribe el nombre descriptivo del producto (ej: "Blusa Lino" o "Torta Chocolate").'
+          feedback: 'Escribe el nombre descriptivo del producto (ej: "Torta de Pan" o "Blusa Lino").'
         }
       }
       return { valid: true, parsedData: { nombre: text.slice(0, 90) } }
@@ -298,7 +615,7 @@ export function parseLocalStepReply(step, rawText, { draft = {} } = {}) {
         return {
           valid: false,
           needsAi: text.split(/\s+/).length >= 2,
-          feedback: 'Indica un número entero de unidades mayor o igual a 1 (ej: 1, 6, 12).'
+          feedback: 'Indica un número entero de porciones o unidades mayor o igual a 1 (ej: 5, 12).'
         }
       }
       const cant = Math.round(nums[0])
@@ -329,113 +646,10 @@ export function parseLocalStepReply(step, rawText, { draft = {} } = {}) {
       return { valid: true, parsedData: { costo, esLote } }
     }
 
-    case 'insumo': {
-      const itemsCount = Array.isArray(draft.items) ? draft.items.length : 0
-      if (/^(listo|terminar|terminar insumos|fin|siguiente|continuar|pasar|no|no mas|no más|nada)$/i.test(lower)) {
-        if (itemsCount === 0) {
-          return {
-            valid: false,
-            needsAi: false,
-            feedback: 'Agrega al menos 1 insumo primero o toca "Sin insumos ($0)" si no lleva materiales.'
-          }
-        }
-        return { valid: true, parsedData: { action: 'finish_items' } }
-      }
-      if (/^(sin insumos|sin materiales|ninguno|cero)$/i.test(lower)) {
-        return { valid: true, parsedData: { action: 'finish_items' } }
-      }
-
-      const nums = extraerNumeros(text)
-      if (nums.length === 0) {
-        return {
-          valid: false,
-          needsAi: true,
-          feedback: 'Incluye el nombre y el costo del insumo (ej: "Cinta 7.50 paquete 20 use 9" o "Caja 1.80").'
-        }
-      }
-      if (nums.some((n) => n < 0)) {
-        return { valid: false, needsAi: false, feedback: 'Los precios y cantidades del insumo deben ser positivos.' }
-      }
-
-      // Limpiar nombre quitando números, conectores y moneda
-      const cleanedName = text
-        .replace(/\$?\d+(?:[.,]\d+)?/g, ' ')
-        .replace(/\b(paquete|pack|rollo|bolsa|trae|de|uso|usé|use|por|lote|total|uds?|unidades?|metros?|gramos?|g|kg|a|el|la)\b/gi, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-      const nombreItem = cleanedName.length >= 2 ? cleanedName.slice(0, 60) : `Insumo ${itemsCount + 1}`
-
-      if (nums.length >= 3) {
-        const [precioPaquete, unidadesPaquete, cantidadUso] = nums
-        if (unidadesPaquete <= 0) {
-          return { valid: false, needsAi: false, feedback: 'Lo que trae el paquete debe ser mayor a 0.' }
-        }
-        if (cantidadUso > unidadesPaquete) {
-          return {
-            valid: false,
-            needsAi: false,
-            feedback: `Ojo: indicaste que el paquete trae ${unidadesPaquete} pero usaste ${cantidadUso}. Revisa cuál es el total del paquete y cuánto usaste.`
-          }
-        }
-        return {
-          valid: true,
-          parsedData: {
-            action: 'add_item',
-            item: {
-              nombre: nombreItem,
-              tipo: 'paquete',
-              precioPaquete,
-              unidadesPaquete,
-              cantidadUso,
-              costoFijoLote: 0,
-              costoFijoUnidad: 0
-            }
-          }
-        }
-      }
-
-      if (nums.length === 2 && /(paquete|rollo|bolsa|trae)/i.test(lower)) {
-        return {
-          valid: false,
-          needsAi: true,
-          feedback: `Me falta saber cuánto usaste de ese paquete de ${nums[1]} (ej: "${nombreItem} ${nums[0]} paquete ${nums[1]} use 1").`
-        }
-      }
-
-      if (/(lote|total|horno|flete|envio|envío|gas|receta)/i.test(lower)) {
-        return {
-          valid: true,
-          parsedData: {
-            action: 'add_item',
-            item: {
-              nombre: nombreItem,
-              tipo: 'lote',
-              precioPaquete: 0,
-              unidadesPaquete: 1,
-              cantidadUso: 1,
-              costoFijoLote: nums[0],
-              costoFijoUnidad: 0
-            }
-          }
-        }
-      }
-
-      return {
-        valid: true,
-        parsedData: {
-          action: 'add_item',
-          item: {
-            nombre: nombreItem,
-            tipo: 'unidad',
-            precioPaquete: 0,
-            unidadesPaquete: 1,
-            cantidadUso: 1,
-            costoFijoLote: 0,
-            costoFijoUnidad: nums[0]
-          }
-        }
-      }
-    }
+    case 'receta':
+    case 'empaque':
+    case 'insumo':
+      return parseItemStepReply(step, text, { draft })
 
     case 'mano_obra': {
       if (/^(0|no|sin|sin mano de obra|ninguno|nada)$/i.test(lower)) {
@@ -455,7 +669,6 @@ export function parseLocalStepReply(step, rawText, { draft = {} } = {}) {
       if (nums.length >= 2) {
         return { valid: true, parsedData: { horasTrabajo: nums[0], precioHora: nums[1] } }
       }
-      // Un solo número: si menciona "hora" o "h", asumir $4/h o pedir aclaración; si dice "$", tratar como monto total (1h)
       if (/(hora|\bh\b)/i.test(lower) && !/\$/.test(text)) {
         return {
           valid: false,
@@ -466,23 +679,8 @@ export function parseLocalStepReply(step, rawText, { draft = {} } = {}) {
       return { valid: true, parsedData: { horasTrabajo: 1, precioHora: nums[0] } }
     }
 
-    case 'extras': {
-      if (/^(0|no|sin|sin extras|sin empaque|ninguno|nada)$/i.test(lower)) {
-        return { valid: true, parsedData: { costoEmpaqueEnvio: 0 } }
-      }
-      const nums = extraerNumeros(text)
-      if (nums.length === 0) {
-        return {
-          valid: false,
-          needsAi: text.split(/\s+/).length >= 2,
-          feedback: 'Indica el gasto extra por unidad en número (ej: 0.50) o escribe 0.'
-        }
-      }
-      if (nums[0] < 0) {
-        return { valid: false, needsAi: false, feedback: 'El gasto extra no puede ser negativo.' }
-      }
-      return { valid: true, parsedData: { costoEmpaqueEnvio: nums[0] } }
-    }
+    case 'extras':
+      return parseExtrasReply(text, draft)
 
     case 'margen': {
       if (/duplicar|doble/i.test(lower)) {
@@ -497,11 +695,7 @@ export function parseLocalStepReply(step, rawText, { draft = {} } = {}) {
         }
       }
       if (nums[0] < 0 || nums[0] > 500) {
-        return {
-          valid: false,
-          needsAi: false,
-          feedback: 'El margen debe estar entre 0% y 500%.'
-        }
+        return { valid: false, needsAi: false, feedback: 'El margen debe estar entre 0% y 500%.' }
       }
       return { valid: true, parsedData: { margen: nums[0] } }
     }
@@ -548,6 +742,7 @@ export function aplicarTurnoAlDraft(draft, step, parsedData = {}, turnId = 1) {
           id: `unico_${turnId}`,
           nombre: next.nombreProyecto || 'Costo base del producto',
           tipo: esLote ? 'lote' : 'unidad',
+          alcance: esLote ? 'lote' : 'unidad',
           precioPaquete: 0,
           unidadesPaquete: 1,
           cantidadUso: 1,
@@ -557,10 +752,13 @@ export function aplicarTurnoAlDraft(draft, step, parsedData = {}, turnId = 1) {
       ]
       break
     }
+    case 'receta':
+    case 'empaque':
     case 'insumo':
       if (parsedData.action === 'add_item' && parsedData.item) {
         next.items.push({
           id: `item_${turnId}`,
+          etapa: parsedData.item.etapa || step,
           ...parsedData.item
         })
       }
@@ -595,7 +793,6 @@ export function reconstruirChatDesdeTurnos(
   let draft = crearDraftBase(productType)
   const messages = []
 
-  // Mensaje inicial de Wanter
   const initialStep = sequence[stepIdx] || 'tipo'
   const initialPrompt = getPromptForStep(initialStep, {
     productType,
@@ -619,7 +816,7 @@ export function reconstruirChatDesdeTurnos(
       role: 'user',
       step: currentStep,
       turnIndex: i,
-      text: turn.rawText
+      text: String(turn.rawText || '').replace(/\s*\[alcance:(lote|unidad)\]/gi, '').trim()
     })
 
     draft = aplicarTurnoAlDraft(draft, currentStep, turn.parsedData || {}, turn.id || i + 1)
@@ -629,16 +826,16 @@ export function reconstruirChatDesdeTurnos(
     }
 
     const activeSeq = getStepSequence(productType)
-    if (currentStep === 'insumo') {
+    if (currentStep === 'receta' || currentStep === 'empaque' || currentStep === 'insumo') {
       if (turn.parsedData?.action === 'finish_items') {
         stepIdx = Math.min(stepIdx + 1, activeSeq.length - 1)
       }
-      // Si agregó item, permanece en 'insumo' para permitir agregar más o finalizar
     } else {
       stepIdx = Math.min(stepIdx + 1, activeSeq.length - 1)
     }
 
     const nextStep = activeSeq[stepIdx] || 'final'
+    const acuse = generarAcuseAuditado(currentStep, turn.parsedData || {}, draft, symbol)
     const nextPrompt = getPromptForStep(nextStep, {
       productType,
       draft,
@@ -649,7 +846,7 @@ export function reconstruirChatDesdeTurnos(
       id: `bot_${turn.id || i}_${nextStep}`,
       role: 'assistant',
       step: nextStep,
-      text: nextPrompt.text
+      text: acuse ? `${acuse}\n${nextPrompt.text}` : nextPrompt.text
     })
   }
 

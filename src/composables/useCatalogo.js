@@ -127,11 +127,14 @@ export function useCatalogo(initialUid = null, options = {}) {
     }
 
     if (esPublico) {
-      let { data, error } = await supabase.rpc('obtener_catalogo_publico', { p_store_uid: uid })
+      let { data, error } = await supabase.rpc('obtener_catalogo_publico_v2', { p_store_uid: uid })
+      if (error) {
+        ;({ data, error } = await supabase.rpc('obtener_catalogo_publico', { p_store_uid: uid }))
+      }
       if (error) {
         ;({ data, error } = await supabase
           .from('catalogo')
-          .select('id, user_id, titulo, categoria, descripcion, imagen, precio, stock, variantes, destacado, codigo_barras, created_at')
+          .select('id, user_id, titulo, categoria, subcategoria, descripcion, imagen, precio, stock, variantes, destacado, codigo_barras, created_at')
           .eq('user_id', uid)
           .order('created_at', { ascending: false }))
       }
@@ -196,6 +199,7 @@ export function useCatalogo(initialUid = null, options = {}) {
       user_id: uid,
       titulo: producto.titulo || 'Sin Título',
       categoria: producto.categoria || 'General',
+      subcategoria: String(producto.subcategoria || '').trim(),
       descripcion: producto.descripcion || '',
       imagen: producto.imagen || '',
       precio: parseFloat(producto.precio) || 0,
@@ -209,8 +213,10 @@ export function useCatalogo(initialUid = null, options = {}) {
 
     if (!esPublico && supabase && UUID_REGEX.test(uid)) {
       let { data, error } = await supabase.from('catalogo').insert(payload).select().single()
-      if (error && calculoChat && String(error.message || '').includes('calculo_chat')) {
-        ;({ data, error } = await supabase.from('catalogo').insert(basePayload).select().single())
+      if (error && (String(error.message || '').includes('calculo_chat') || String(error.message || '').includes('subcategoria'))) {
+        const fallbackPayload = { ...basePayload }
+        if (String(error.message || '').includes('subcategoria')) delete fallbackPayload.subcategoria
+        ;({ data, error } = await supabase.from('catalogo').insert(fallbackPayload).select().single())
       }
       if (error) {
         errorGuardado.value = error.message
@@ -246,6 +252,7 @@ export function useCatalogo(initialUid = null, options = {}) {
     const basePayload = {
       titulo: datosActualizados.titulo,
       categoria: datosActualizados.categoria || 'General',
+      subcategoria: String(datosActualizados.subcategoria || '').trim(),
       descripcion: datosActualizados.descripcion || '',
       imagen: datosActualizados.imagen || '',
       precio: parseFloat(datosActualizados.precio) || 0,
@@ -269,10 +276,12 @@ export function useCatalogo(initialUid = null, options = {}) {
         .eq('user_id', uid)
         .select()
         .single()
-      if (error && calculoChat !== undefined && String(error.message || '').includes('calculo_chat')) {
+      if (error && (String(error.message || '').includes('calculo_chat') || String(error.message || '').includes('subcategoria'))) {
+        const fallbackPayload = { ...basePayload }
+        if (String(error.message || '').includes('subcategoria')) delete fallbackPayload.subcategoria
         ;({ data, error } = await supabase
           .from('catalogo')
-          .update(basePayload)
+          .update(fallbackPayload)
           .eq('id', id)
           .eq('user_id', uid)
           .select()

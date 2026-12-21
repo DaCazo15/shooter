@@ -92,4 +92,25 @@ describe('usePedidos', () => {
     expect(store.pedidos.value[0].porConfirmar).toBe(false)
     expect(store.pedidos.value[0].estadoTaller).toBe('en_proceso')
   })
+
+  it('reserva stock al crear pedido web pendiente y lo restaura al eliminar el pedido no entregado', async () => {
+    window.localStorage.setItem(
+      'wanter_demo_catalogo_v1',
+      JSON.stringify([{ id: 'franela_1', titulo: 'Franelas', stock: 6, precio: 15.75 }])
+    )
+    const store = usePedidos()
+
+    const res = await store.registrarPedidoWeb({
+      storeUid: 'demo-user-1',
+      clienteNombre: 'Comprador Web',
+      items: [{ id: 'franela_1', titulo: 'Franelas', precio: 15.75, cantidad: 2 }]
+    })
+
+    let cat = JSON.parse(window.localStorage.getItem('wanter_demo_catalogo_v1'))
+    expect(cat[0].stock).toBe(4)
+
+    await store.eliminarPedido(res.id)
+    cat = JSON.parse(window.localStorage.getItem('wanter_demo_catalogo_v1'))
+    expect(cat[0].stock).toBe(6)
+  })
 })

@@ -38,9 +38,9 @@ const margen = (item) => {
         <span class="text-[11px] mt-1">Sin fotografía</span>
       </div>
 
-      <!-- Badge de Categoría -->
-      <span class="absolute top-3 left-3 px-2.5 py-1 bg-white/90 backdrop-blur-sm text-[10px] font-bold text-brand-primary rounded-lg shadow-xs">
-        {{ item.categoria || 'General' }}
+      <!-- Badge de Categoría y Subcategoría -->
+      <span class="absolute top-3 left-3 px-2.5 py-1 bg-white/90 backdrop-blur-sm text-[10px] font-bold text-brand-primary rounded-lg shadow-xs max-w-[65%] truncate">
+        {{ item.categoria || 'General' }}<template v-if="item.subcategoria"> · {{ item.subcategoria }}</template>
       </span>
 
       <!-- Badge de Stock -->

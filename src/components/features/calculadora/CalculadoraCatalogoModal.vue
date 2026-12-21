@@ -1,5 +1,10 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
+import {
+  CATEGORIAS_NOMBRES,
+  normalizarCategoriaCatalogo,
+  getSubcategoriasPorCategoria
+} from '../../../data/catalogoCategories'
 
 const props = defineProps({
   mostrar: { type: Boolean, default: false },
@@ -16,6 +21,7 @@ const emit = defineEmits(['cerrar', 'guardar-en-catalogo'])
 const form = ref({
   titulo: '',
   categoria: 'Hogar & Decoración',
+  subcategoria: '',
   descripcion: '',
   imagen: '',
   precio: 0,
@@ -24,24 +30,33 @@ const form = ref({
   destacado: true
 })
 
-const categoriasDisponibles = [
-  'Bolsos & Accesorios',
-  'Joyería & Bisutería',
-  'Ropa & Calzado',
-  'Hogar & Decoración',
-  'Papelería & Regalos',
-  'Repostería & Gourmet',
-  'Belleza & Cuidado Personal',
-  'General'
-]
+const categoriasDisponibles = CATEGORIAS_NOMBRES
+const subcategoriasDisponibles = computed(() => getSubcategoriasPorCategoria(form.value.categoria))
+
+watch(
+  () => form.value.categoria,
+  (nuevaCat) => {
+    const validas = getSubcategoriasPorCategoria(nuevaCat)
+    if (!validas.includes(form.value.subcategoria)) {
+      form.value.subcategoria = validas[0] || ''
+    }
+  }
+)
 
 watch(
   () => props.datosCalculo,
   (nuevo) => {
     if (nuevo) {
+      const cat = normalizarCategoriaCatalogo(nuevo.categoria || 'Hogar & Decoración')
+      const validas = getSubcategoriasPorCategoria(cat)
+      const sub = nuevo.subcategoria && validas.includes(nuevo.subcategoria)
+        ? nuevo.subcategoria
+        : validas[0] || ''
+
       form.value = {
         titulo: nuevo.titulo || 'Producto Especial',
-        categoria: nuevo.categoria || 'Hogar & Decoración',
+        categoria: cat,
+        subcategoria: sub,
         descripcion: nuevo.descripcion || 'Producto elaborado con costos calculados en Wanter.',
         imagen: nuevo.imagen || '',
         precio: parseFloat((nuevo.precio || 0).toFixed(2)),
@@ -110,7 +125,7 @@ const handleSubmit = () => {
               />
             </div>
 
-            <!-- Categoría -->
+            <!-- Categoría y Subcategoría -->
             <div>
               <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Categoría</label>
               <select
@@ -123,8 +138,20 @@ const handleSubmit = () => {
               </select>
             </div>
 
-            <!-- Stock Inicial -->
             <div>
+              <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Subcategoría</label>
+              <select
+                v-model="form.subcategoria"
+                class="w-full px-3 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none font-medium cursor-pointer"
+              >
+                <option v-for="sub in subcategoriasDisponibles" :key="sub" :value="sub">
+                  {{ sub }}
+                </option>
+              </select>
+            </div>
+
+            <!-- Stock Inicial -->
+            <div class="sm:col-span-2">
               <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Stock Disponible</label>
               <input
                 v-model.number="form.stock"

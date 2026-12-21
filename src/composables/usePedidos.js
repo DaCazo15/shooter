@@ -8,6 +8,31 @@ import { useNotificaciones } from './useNotificaciones'
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DEMO_WEB_ORDERS_KEY = 'wanter:demo_pedidos_web'
+const DEMO_CATALOGO_STORAGE_KEY = 'wanter_demo_catalogo_v1'
+
+function ajustarStockDemoCatalogo(items = [], signo = -1) {
+  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return
+  if (!Array.isArray(items) || items.length === 0) return
+  try {
+    const raw = window.localStorage.getItem(DEMO_CATALOGO_STORAGE_KEY)
+    if (!raw) return
+    const lista = JSON.parse(raw)
+    if (!Array.isArray(lista)) return
+
+    for (const item of items) {
+      const prodId = String(item.productoId || item.id || '')
+      const qty = Math.max(0, parseInt(item.cantidad, 10) || 0)
+      if (!prodId || qty <= 0) continue
+      const target = lista.find(p => String(p.id) === prodId)
+      if (target && typeof target.stock === 'number') {
+        target.stock = Math.max(0, target.stock + signo * qty)
+      }
+    }
+    window.localStorage.setItem(DEMO_CATALOGO_STORAGE_KEY, JSON.stringify(lista))
+  } catch {
+    // Sin acceso a storage
+  }
+}
 
 function leerPedidosWebDemo() {
   if (typeof window === 'undefined') return []
@@ -53,6 +78,8 @@ const mapRowToPedido = (row) => ({
   codigoPedido: row.codigo_pedido ?? row.codigoPedido ?? '',
   origen: row.origen ?? 'manual',
   porConfirmar: Boolean(row.por_confirmar ?? row.porConfirmar ?? false),
+  items: Array.isArray(row.items) ? row.items : [],
+  stockReservado: Boolean(row.stock_reservado ?? row.stockReservado ?? false),
   fechaCreacion: row.created_at ?? row.fechaCreacion ?? ''
 })
 
@@ -284,12 +311,17 @@ export function usePedidos() {
     const uid = getUid()
     if (!uid || !confirm('¿Eliminar este pedido?')) return
 
+    const pedido = pedidos.value.find(p => p.id === pedidoId)
+
     if (supabase && UUID_REGEX.test(uid) && !String(pedidoId).startsWith('local_') && !String(pedidoId).startsWith('demo_')) {
       const { error } = await supabase.from('pedidos').delete().eq('id', pedidoId).eq('user_id', uid)
       if (error) throw error
     }
     pedidos.value = pedidos.value.filter(p => p.id !== pedidoId)
     if (!supabase || !UUID_REGEX.test(uid)) {
+      if (pedido?.stockReservado && pedido?.estadoTaller !== 'entregado') {
+        ajustarStockDemoCatalogo(pedido.items, 1)
+      }
       syncDemoOrdersStorage(pedidos.value)
     }
   }
@@ -336,12 +368,15 @@ export function usePedidos() {
       throw new Error('El carrito está vacío')
     }
 
+    const payloadItems = items.map(item => ({
+      productoId: item.id,
+      titulo: item.titulo || 'Producto',
+      cantidad: Number(item.cantidad) || 1,
+      precio: Number(item.precio) || 0,
+      variante: item.variante || ''
+    }))
+
     if (supabase && UUID_REGEX.test(storeUid)) {
-      const payloadItems = items.map(item => ({
-        productoId: item.id,
-        cantidad: Number(item.cantidad) || 1,
-        variante: item.variante || ''
-      }))
       const { data, error } = await supabase.rpc('crear_pedido_web', {
         p_store_uid: storeUid,
         p_cliente_nombre: clienteNombre || 'Cliente Web',
@@ -352,6 +387,8 @@ export function usePedidos() {
       if (error) throw error
       return data
     }
+
+    ajustarStockDemoCatalogo(payloadItems, -1)
 
     const codigo = `WNT-${String(Date.now()).slice(-4)}`
     const total = items.reduce(
@@ -380,6 +417,8 @@ export function usePedidos() {
       codigoPedido: codigo,
       origen: 'web',
       porConfirmar: true,
+      items: payloadItems,
+      stockReservado: true,
       fechaCreacion: new Date().toISOString()
     }
 

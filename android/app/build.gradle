@@ -30,6 +30,25 @@ android {
     }
 }
 
+tasks.configureEach { task ->
+    if (task.name == 'assembleDebug' || task.name == 'assembleRelease') {
+        def buildVariant = task.name == 'assembleDebug' ? 'debug' : 'release'
+        task.doLast {
+            def outDir = layout.buildDirectory.dir("outputs/apk/${buildVariant}").get().asFile
+            def apkFiles = fileTree(outDir).matching { include '*.apk'; exclude 'wanter_v*' }.files
+            if (!apkFiles.isEmpty()) {
+                def srcApk = apkFiles.first()
+                def dstApk = new File(outDir, "wanter_v${android.defaultConfig.versionName}.apk")
+                java.nio.file.Files.copy(
+                    srcApk.toPath(),
+                    dstApk.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                )
+            }
+        }
+    }
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"

@@ -69,16 +69,16 @@ const emit = defineEmits(['abrir-legal'])
         </div>
       </div>
 
-      <!-- Copyright y Badge Wanter -->
-      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-gray-400">
-        <p>{{ cmdStore.footerConfig.textoCopyright }}</p>
-        <div v-if="cmdStore.footerConfig.badgeWanter" class="flex items-center gap-1.5 text-gray-400">
-          <span>Tienda impulsada por</span>
-          <router-link to="/login" class="text-store-primary-light font-bold hover:underline flex items-center gap-1">
-            <i class="bi bi-bag-heart-fill"></i>
-            <span>Wanter</span>
-          </router-link>
-        </div>
+      <!-- Copyright e Insignia obligatoria Wanter (esquina inferior derecha, 14px minimalista) -->
+      <div class="pt-6 flex items-end justify-between gap-4 text-[11px] text-gray-400">
+        <p class="min-w-0">{{ cmdStore.footerConfig.textoCopyright }}</p>
+        <router-link
+          to="/login"
+          class="text-[14px] leading-none font-bold lowercase tracking-tight text-store-bg/65 hover:text-store-bg transition shrink-0 ml-auto"
+          aria-label="Wanter"
+        >
+          wanter
+        </router-link>
       </div>
     </div>
   </footer>

@@ -55,7 +55,10 @@ const listaProductos = computed(() => {
   const lista = catalogo.value || []
   return lista.filter(p => {
     const matchCat = categoriaSeleccionada.value === 'Todos' || p.categoria === categoriaSeleccionada.value
-    const matchBusqueda = (p.titulo || '').toLowerCase().includes(busqueda.value.toLowerCase())
+    const q = busqueda.value.toLowerCase()
+    const matchBusqueda =
+      (p.titulo || '').toLowerCase().includes(q) ||
+      (p.subcategoria || '').toLowerCase().includes(q)
     return matchCat && matchBusqueda
   })
 })
@@ -90,7 +93,11 @@ onUnmounted(() => {
   detenerEscucha()
 })
 
-defineExpose({ detenerEscucha })
+const refrescarCatalogo = () => {
+  iniciarEscuchaCatalogo(props.uid)
+}
+
+defineExpose({ detenerEscucha, refrescarCatalogo })
 </script>
 
 <template>
@@ -171,8 +178,8 @@ defineExpose({ detenerEscucha })
             <i class="bi bi-image text-3xl text-gray-300"></i>
             <span class="text-[11px] mt-1">Wanter Atelier</span>
           </div>
-          <span class="absolute top-2.5 right-2.5 px-2.5 py-1 bg-white/90 backdrop-blur-sm text-[10px] font-bold text-store-primary rounded-full shadow-xs">
-            {{ prod.categoria || 'Colección' }}
+          <span class="absolute top-2.5 right-2.5 px-2.5 py-1 bg-white/90 backdrop-blur-sm text-[10px] font-bold text-store-primary rounded-full shadow-xs max-w-[65%] truncate">
+            {{ prod.categoria || 'Colección' }}<template v-if="prod.subcategoria"> · {{ prod.subcategoria }}</template>
           </span>
           <span
             v-if="stockDisponible(prod) === 0"
