@@ -5,6 +5,7 @@ vi.mock('@vercel/functions', () => ({
 }))
 
 import { POST, OPTIONS, buildCorsHeaders, buildSystemPrompt, sanitizeMessages } from '../api/copilot.js'
+import cloudflareWorker from '../worker/index.js'
 
 describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
   const originalEnv = { ...process.env }
@@ -278,5 +279,52 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
     expect(res.status).toBe(200)
     expect(json.minuta?.titulo).toBe('Reunión entrega navideña')
     expect(json.minuta?.checklist).toHaveLength(2)
+  })
+
+  it('enruta peticiones en Cloudflare Worker usando binding env.AI y env.ASSETS', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: 'user-cf-1' })
+      })
+    )
+
+    const aiRunMock = vi.fn().mockResolvedValueOnce({
+      response: 'Respuesta directa desde Workers AI binding.'
+    })
+    const assetsFetchMock = vi.fn().mockResolvedValueOnce(new Response('<html>SPA</html>', { status: 200 }))
+
+    const mockEnv = {
+      SUPABASE_URL: 'https://test.supabase.co',
+      SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+      CLOUDFLARE_AI_MODEL: '@cf/meta/llama-3.1-8b-instruct-fast',
+      AI: { run: aiRunMock },
+      ASSETS: { fetch: assetsFetchMock }
+    }
+
+    const apiReq = new Request('https://wanter.dcazorla-0190.workers.dev/api/copilot', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://wanter.dcazorla-0190.workers.dev',
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-jwt'
+      },
+      body: JSON.stringify({
+        messages: [{ role: 'user', content: 'Hola Wanter' }]
+      })
+    })
+
+    const apiRes = await cloudflareWorker.fetch(apiReq, mockEnv)
+    const apiJson = await apiRes.json()
+    expect(apiRes.status).toBe(200)
+    expect(apiRes.headers.get('access-control-allow-origin')).toBe('https://wanter.dcazorla-0190.workers.dev')
+    expect(apiJson.reply).toBe('Respuesta directa desde Workers AI binding.')
+    expect(aiRunMock).toHaveBeenCalledTimes(1)
+
+    const spaReq = new Request('https://wanter.dcazorla-0190.workers.dev/dashboard/catalogo')
+    const spaRes = await cloudflareWorker.fetch(spaReq, mockEnv)
+    expect(spaRes.status).toBe(200)
+    expect(assetsFetchMock).toHaveBeenCalledWith(spaReq)
   })
 })
