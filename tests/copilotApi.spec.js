@@ -26,6 +26,8 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
 
   it('responde preflight CORS correctamente para orígenes permitidos', async () => {
     expect(buildCorsHeaders('https://localhost')['Access-Control-Allow-Origin']).toBe('https://localhost')
+    expect(buildCorsHeaders('https://wanterz.com')['Access-Control-Allow-Origin']).toBe('https://wanterz.com')
+    expect(buildCorsHeaders('https://mitienda.wanterz.com')['Access-Control-Allow-Origin']).toBe('https://mitienda.wanterz.com')
     expect(buildCorsHeaders('https://wanter-preview.vercel.app')['Access-Control-Allow-Origin']).toBe('https://wanter-preview.vercel.app')
     expect(buildCorsHeaders('https://evil.example')['Access-Control-Allow-Origin']).toBeUndefined()
 
@@ -303,10 +305,10 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
       ASSETS: { fetch: assetsFetchMock }
     }
 
-    const apiReq = new Request('https://wanter.dcazorla-0190.workers.dev/api/copilot', {
+    const apiReq = new Request('https://wanterz.com/api/copilot', {
       method: 'POST',
       headers: {
-        Origin: 'https://wanter.dcazorla-0190.workers.dev',
+        Origin: 'https://wanterz.com',
         'Content-Type': 'application/json',
         Authorization: 'Bearer valid-jwt'
       },
@@ -318,11 +320,22 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
     const apiRes = await cloudflareWorker.fetch(apiReq, mockEnv)
     const apiJson = await apiRes.json()
     expect(apiRes.status).toBe(200)
-    expect(apiRes.headers.get('access-control-allow-origin')).toBe('https://wanter.dcazorla-0190.workers.dev')
+    expect(apiRes.headers.get('access-control-allow-origin')).toBe('https://wanterz.com')
     expect(apiJson.reply).toBe('Respuesta directa desde Workers AI binding.')
     expect(aiRunMock).toHaveBeenCalledTimes(1)
 
-    const spaReq = new Request('https://wanter.dcazorla-0190.workers.dev/dashboard/catalogo')
+    const subReq = {
+      url: 'https://mitienda.wanterz.com/api/copilot',
+      method: 'OPTIONS',
+      headers: {
+        get: (name) => (name.toLowerCase() === 'origin' ? 'https://mitienda.wanterz.com' : null)
+      }
+    }
+    const subRes = await cloudflareWorker.fetch(subReq, mockEnv)
+    expect(subRes.status).toBe(204)
+    expect(subRes.headers.get('access-control-allow-origin')).toBe('https://mitienda.wanterz.com')
+
+    const spaReq = new Request('https://wanterz.com/dashboard/catalogo')
     const spaRes = await cloudflareWorker.fetch(spaReq, mockEnv)
     expect(spaRes.status).toBe(200)
     expect(assetsFetchMock).toHaveBeenCalledWith(spaReq)

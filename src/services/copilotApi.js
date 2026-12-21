@@ -2,7 +2,7 @@ import { supabase, isSupabaseConfigured } from '../config/supabase'
 import { isNativeMobile } from '../utils/platform'
 import { calcularTotalAbonado, calcularSaldoPendiente } from '../utils/comprobantePedido'
 
-const PRODUCTION_API_ORIGIN = 'https://wanter.dcazorla-0190.workers.dev'
+const PRODUCTION_API_ORIGIN = 'https://wanterz.com'
 const CLIENT_TIMEOUT_MS = 26000
 
 export function resolveCopilotEndpoint() {

@@ -80,7 +80,7 @@ const productosDemo = computed(() => {
         <div class="flex items-center gap-1.5 truncate">
           <i class="bi bi-lock-fill text-emerald-600 text-[10px]"></i>
           <span class="truncate font-semibold">
-            wanter.com/{{ previewMode === 'linktree' ? 'bio' : 'web' }}/{{ cmdStore.subdominio || 'wanter' }}
+            wanterz.com/{{ previewMode === 'linktree' ? 'bio' : 'web' }}/{{ cmdStore.subdominio || 'wanter' }}
           </span>
         </div>
         <span class="text-[10px] font-bold text-brand-primary shrink-0">Toca un bloque para editar</span>

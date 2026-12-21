@@ -4,6 +4,11 @@
   "compatibility_date": "2026-12-20",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  "routes": [
+    { "pattern": "wanterz.com", "custom_domain": true },
+    { "pattern": "www.wanterz.com", "custom_domain": true },
+    { "pattern": "*.wanterz.com/*", "zone_name": "wanterz.com" }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

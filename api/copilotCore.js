@@ -6,6 +6,8 @@ const MAX_HISTORY_MESSAGES = 10
 const MAX_MESSAGE_CHARS = 2000
 
 const ALLOWED_ORIGINS = new Set([
+  'https://wanterz.com',
+  'https://www.wanterz.com',
   'https://wanter.dcazorla-0190.workers.dev',
   'https://wanter.vercel.app',
   'https://localhost',
@@ -16,8 +18,9 @@ const ALLOWED_ORIGINS = new Set([
 ])
 
 function resolveAllowedOrigin(origin) {
-  if (!origin) return 'https://wanter.dcazorla-0190.workers.dev'
+  if (!origin) return 'https://wanterz.com'
   if (ALLOWED_ORIGINS.has(origin)) return origin
+  if (/^https:\/\/[a-z0-9-]+\.wanterz\.com$/i.test(origin)) return origin
   if (/^https:\/\/[a-z0-9-]+\.dcazorla-0190\.workers\.dev$/i.test(origin)) return origin
   if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return origin
   return ''

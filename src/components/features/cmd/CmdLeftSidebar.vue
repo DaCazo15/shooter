@@ -67,7 +67,7 @@ const seleccionarSeccion = (id, previewMode = 'web') => {
               <label class="block text-xs font-bold text-gray-700 mb-1">Subdominio / Slug</label>
               <div class="flex items-center">
                 <span class="px-2.5 py-2 bg-gray-100 border border-r-0 border-brand-border text-gray-500 text-[11px] rounded-l-xl">
-                  wanter.com/web/
+                  wanterz.com/web/
                 </span>
                 <input
                   v-model="cmdStore.subdominio"
