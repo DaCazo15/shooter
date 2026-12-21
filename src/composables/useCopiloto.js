@@ -112,7 +112,7 @@ export function useCopiloto() {
       let respuesta
 
       if (respuestaRemota?.reply) {
-        modoIA.value = respuestaRemota.provider || 'ollama-cloud'
+        modoIA.value = respuestaRemota.provider || 'cloudflare-ai'
         respuesta = respuestaRemota.reply
       } else {
         modoIA.value = 'local'

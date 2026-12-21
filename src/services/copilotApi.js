@@ -98,7 +98,7 @@ export function buildCopilotContextSummary({
 }
 
 /**
- * Envía el historial de conversación a /api/copilot (Ollama Cloud vía Vercel).
+ * Envía el historial de conversación a /api/copilot (Cloudflare Workers AI).
  * Devuelve null si el usuario no tiene sesión cloud o si el backend pide fallback local.
  */
 export async function consultarCopilotoRemoto(mensajes, rawContext) {
@@ -136,7 +136,7 @@ export async function consultarCopilotoRemoto(mensajes, rawContext) {
     return {
       reply: payload.reply,
       model: payload.model || '',
-      provider: payload.provider || 'ollama-cloud'
+      provider: payload.provider || 'cloudflare-ai'
     }
   } catch {
     return null

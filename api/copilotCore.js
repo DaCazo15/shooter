@@ -1,6 +1,4 @@
 export const DEFAULT_CLOUDFLARE_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
-export const DEFAULT_OLLAMA_BASE_URL = 'https://ollama.com/api'
-export const DEFAULT_OLLAMA_MODEL = 'deepseek-v4.1-flash'
 const AI_TIMEOUT_MS = 25000
 const MAX_HISTORY_MESSAGES = 10
 const MAX_MESSAGE_CHARS = 2000
@@ -223,36 +221,6 @@ async function invokeCloudflareRestWhisper(audioBase64, runtimeEnv) {
   return { text, model: '@cf/openai/whisper', provider: 'cloudflare-ai' }
 }
 
-async function invokeOllamaCloud(systemPrompt, messages, runtimeEnv) {
-  const apiKey = runtimeEnv.OLLAMA_API_KEY || ''
-  const baseUrl = (runtimeEnv.OLLAMA_BASE_URL || DEFAULT_OLLAMA_BASE_URL).replace(/\/$/, '')
-  const model = runtimeEnv.OLLAMA_MODEL || DEFAULT_OLLAMA_MODEL
-
-  const response = await callWithTimeout(`${baseUrl}/chat`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      model,
-      messages: [{ role: 'system', content: systemPrompt }, ...messages],
-      stream: false
-    })
-  })
-
-  if (!response.ok) {
-    const detail = await response.text().catch(() => '')
-    throw new Error(`Ollama Cloud ${response.status}: ${detail.slice(0, 200)}`)
-  }
-
-  const data = await response.json()
-  const reply = String(data?.message?.content || '').trim()
-  if (!reply) throw new Error('Ollama Cloud devolvió respuesta vacía')
-
-  return { reply, model: data?.model || model, provider: 'ollama-cloud' }
-}
-
 export async function handleCopilotPost(request, runtimeEnv = {}) {
   const origin = request.headers.get('origin') || ''
   const corsHeaders = buildCorsHeaders(origin)
@@ -276,9 +244,8 @@ export async function handleCopilotPost(request, runtimeEnv = {}) {
 
     const hasBindingAI = Boolean(runtimeEnv.AI && typeof runtimeEnv.AI.run === 'function')
     const hasCloudflareRest = Boolean(runtimeEnv.CLOUDFLARE_ACCOUNT_ID && runtimeEnv.CLOUDFLARE_API_TOKEN)
-    const hasOllama = Boolean(runtimeEnv.OLLAMA_API_KEY)
 
-    if (!hasBindingAI && !hasCloudflareRest && !hasOllama) {
+    if (!hasBindingAI && !hasCloudflareRest) {
       return {
         outcome: 'not_configured',
         mode,
@@ -357,23 +324,13 @@ export async function handleCopilotPost(request, runtimeEnv = {}) {
         result = await invokeCloudflareBindingAI(runtimeEnv.AI, systemPrompt, messages, runtimeEnv)
       } catch (cfErr) {
         console.error('Fallo Workers AI binding:', cfErr?.message || cfErr)
-        if (!hasCloudflareRest && !hasOllama) throw cfErr
+        if (!hasCloudflareRest) throw cfErr
       }
     }
 
     if (!result && hasCloudflareRest) {
       mode = 'cloudflare_ai'
-      try {
-        result = await invokeCloudflareRestAI(systemPrompt, messages, runtimeEnv)
-      } catch (cfError) {
-        console.error('Fallo Cloudflare AI:', cfError?.message || cfError)
-        if (!hasOllama) throw cfError
-      }
-    }
-
-    if (!result && hasOllama) {
-      mode = 'ollama_cloud'
-      result = await invokeOllamaCloud(systemPrompt, messages, runtimeEnv)
+      result = await invokeCloudflareRestAI(systemPrompt, messages, runtimeEnv)
     }
 
     if ((requestMode === 'audit_calculator' || requestMode === 'meeting_minutes') && result?.reply) {

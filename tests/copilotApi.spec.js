@@ -9,7 +9,7 @@ const OPTIONS = (req) =>
     headers: buildCorsHeaders(req.headers.get('origin') || '')
   })
 
-describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
+describe('api/copilot (Cloudflare Workers AI)', () => {
   const originalEnv = { ...process.env }
 
   beforeEach(() => {
@@ -19,7 +19,6 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
     delete process.env.CLOUDFLARE_ACCOUNT_ID
     delete process.env.CLOUDFLARE_API_TOKEN
     delete process.env.CLOUDFLARE_AI_MODEL
-    delete process.env.OLLAMA_API_KEY
   })
 
   afterEach(() => {
@@ -131,50 +130,6 @@ describe('api/copilot (Cloudflare Workers AI + Ollama Cloud)', () => {
         })
       })
     )
-  })
-
-  it('usa Ollama Cloud como respaldo si Cloudflare no está configurado', async () => {
-    process.env.OLLAMA_API_KEY = 'ollama_secret_test'
-    process.env.OLLAMA_MODEL = 'deepseek-v4.1-flash'
-
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ id: 'user-123' })
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          model: 'deepseek-v4.1-flash',
-          message: { role: 'assistant', content: 'Tienes $20 por cobrar esta semana.' }
-        })
-      })
-
-    vi.stubGlobal('fetch', fetchMock)
-
-    const req = new Request('https://wanterz.com/api/copilot', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer valid-jwt'
-      },
-      body: JSON.stringify({
-        messages: [{ role: 'user', content: '¿Cuánto me deben?' }],
-        context: {
-          businessName: 'Taller Sol',
-          currencySymbol: '$',
-          summary: { pedidos: { totalPorCobrar: 20 } }
-        }
-      })
-    })
-
-    const res = await POST(req)
-    const json = await res.json()
-
-    expect(res.status).toBe(200)
-    expect(json.reply).toBe('Tienes $20 por cobrar esta semana.')
-    expect(json.provider).toBe('ollama-cloud')
   })
 
   it('sanitiza historial y construye el prompt de sistema con el resumen del taller', () => {
