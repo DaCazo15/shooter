@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { supabase, isSupabaseConfigured } from '../config/supabase'
 import { isNativeMobile } from '../utils/platform'
-import { sanitizeBusinessName } from '../utils/subdomain'
+import { generarSubdominioEmpresa, sanitizeBusinessName } from '../utils/subdomain'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || ''
@@ -277,6 +277,18 @@ export const useAuthStore = defineStore('auth', () => {
               currency: perfil.currency,
               currency_symbol: perfil.currencySymbol
             })
+            const initialSlug = generarSubdominioEmpresa(perfil.businessName)
+            if (initialSlug) {
+              await supabase.from('sitios_cmd').upsert(
+                {
+                  user_id: uid,
+                  subdominio: initialSlug,
+                  titulo_sitio: perfil.businessName,
+                  updated_at: new Date().toISOString()
+                },
+                { onConflict: 'user_id', ignoreDuplicates: true }
+              )
+            }
             return { ok: true, needsConfirmation: false }
           }
 

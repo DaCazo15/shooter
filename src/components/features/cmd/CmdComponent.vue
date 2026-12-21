@@ -65,8 +65,13 @@ onMounted(async () => {
   iniciarEscuchaCatalogo()
   await cmdStore.cargarDeFirestore(uid)
   if (authStore.user?.businessName && authStore.user.businessName !== 'Mi Negocio') {
-    if (!cmdStore.tituloSitio || cmdStore.tituloSitio === 'Wanter Atelier' || cmdStore.subdominio === 'wanter') {
+    const necesitaSyncEmpresa =
+      !cmdStore.tituloSitio || cmdStore.tituloSitio === 'Wanter Atelier' || cmdStore.subdominio === 'wanter'
+    if (necesitaSyncEmpresa) {
       cmdStore.actualizarNombreEmpresa(authStore.user.businessName)
+      if (uid) {
+        await cmdStore.guardarEnFirestore(uid)
+      }
     }
   }
   if (!cmdStore.footerConfig?.whatsapp && authStore.user?.whatsapp) {

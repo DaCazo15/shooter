@@ -72,10 +72,11 @@ onMounted(() => {
           {{ bloque.contenido.textoBoton || 'Explorar Colección' }}
         </a>
         <button
+          v-if="bloque.contenido.mostrarBotonWhatsApp !== false"
           @click="contactarWhatsApp()"
-          class="px-7 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/30 font-bold text-xs rounded-full transition"
+          class="px-7 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/30 font-bold text-xs rounded-full transition cursor-pointer"
         >
-          <i class="bi bi-whatsapp mr-1.5 text-emerald-400"></i> Pedidos Especiales
+          <i class="bi bi-whatsapp mr-1.5 text-emerald-400"></i> {{ bloque.contenido.textoWhatsApp || 'Hablar por WhatsApp' }}
         </button>
       </div>
     </div>
