@@ -26,7 +26,7 @@ vi.mock('@capacitor/push-notifications', () => ({
   }
 }))
 
-import { useNotificaciones } from '../src/composables/useNotificaciones'
+import { useNotificaciones, getLocalDateIso } from '../src/composables/useNotificaciones'
 
 describe('useNotificaciones', () => {
   beforeEach(() => {
@@ -83,5 +83,38 @@ describe('useNotificaciones', () => {
     expect(store.alertasActivas.value).toBe(false)
 
     vi.unstubAllGlobals()
+  })
+
+  it('detecta entregas programadas para hoy sin duplicarlas el mismo día', async () => {
+    const store = useNotificaciones()
+    const hoyIso = getLocalDateIso()
+    localStorage.removeItem(`wanter_entrega_notificada_${hoyIso}_ped_hoy_1`)
+
+    const pedidos = [
+      {
+        id: 'ped_hoy_1',
+        clienteNombre: 'Lucía Pérez',
+        descripcion: 'Torta marmoleada 1kg',
+        fechaEntrega: hoyIso,
+        estadoTaller: 'en_proceso'
+      },
+      {
+        id: 'ped_entregado_1',
+        clienteNombre: 'Pedro Ruiz',
+        descripcion: 'Ya entregado',
+        fechaEntrega: hoyIso,
+        estadoTaller: 'entregado'
+      }
+    ]
+
+    const firstCount = await store.verificarRecordatoriosHoy({ pedidosList: pedidos })
+    expect(firstCount).toBe(1)
+    expect(store.notificaciones.value).toHaveLength(1)
+    expect(store.notificaciones.value[0].tipo).toBe('entrega_hoy')
+    expect(store.notificaciones.value[0].titulo).toContain('Lucía Pérez')
+
+    const secondCount = await store.verificarRecordatoriosHoy({ pedidosList: pedidos })
+    expect(secondCount).toBe(0)
+    expect(store.notificaciones.value).toHaveLength(1)
   })
 })

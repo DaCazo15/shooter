@@ -26,8 +26,10 @@ const iconPorTipo = (tipo) => {
   const map = {
     stock_bajo: 'bi-exclamation-triangle-fill text-brand-accent',
     pedido_listo: 'bi-bag-check-fill text-emerald-600',
+    entrega_hoy: 'bi-truck text-brand-primary',
     bienvenida: 'bi-stars text-brand-primary',
-    recordatorio: 'bi-calendar-event-fill text-brand-primary'
+    recordatorio: 'bi-calendar-event-fill text-brand-primary',
+    recordatorio_agenda: 'bi-alarm-fill text-brand-accent'
   }
   return map[tipo] || 'bi-bell-fill text-brand-primary'
 }

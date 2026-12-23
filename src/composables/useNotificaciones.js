@@ -11,6 +11,13 @@ const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const ALERTAS_PREF_KEY = 'wanter_alertas_dispositivo'
 
+export function getLocalDateIso(dateObj = new Date()) {
+  const y = dateObj.getFullYear()
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0')
+  const d = String(dateObj.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
 const notificaciones = ref([])
 const cargando = ref(false)
 const pushTokenActual = ref('')
@@ -240,8 +247,22 @@ export function useNotificaciones() {
     }
   }
 
+  const hashNumericId = (raw) =>
+    Math.abs(
+      String(raw || 'wanter')
+        .split('')
+        .reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) | 0, 7)
+    ) % 2147483647 || 1
+
   const programarRecordatorioEntrega = async (pedido) => {
-    if (!pedido?.fechaEntrega || !alertasActivas.value || leerPreferenciaAlertas() === 'false') return
+    if (!pedido?.fechaEntrega || pedido?.estadoTaller === 'entregado') return
+
+    const hoyIso = getLocalDateIso()
+    if (pedido.fechaEntrega === hoyIso) {
+      await verificarRecordatoriosHoy({ pedidosList: [pedido] })
+    }
+
+    if (!alertasActivas.value || leerPreferenciaAlertas() === 'false') return
     try {
       const targetDate = new Date(`${pedido.fechaEntrega}T09:00:00`)
       if (Number.isNaN(targetDate.getTime()) || targetDate.getTime() <= Date.now()) return
@@ -252,14 +273,10 @@ export function useNotificaciones() {
         await LocalNotifications.schedule({
           notifications: [
             {
-              id: Math.abs(
-                String(pedido.id || pedido.clienteNombre)
-                  .split('')
-                  .reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
-              ) % 2147483647,
+              id: hashNumericId(`pedido_${pedido.id || pedido.clienteNombre}`),
               title: `Entrega hoy: ${pedido.clienteNombre}`,
               body: pedido.descripcion || 'Tienes un pedido agendado para entrega hoy en Wanter.',
-              schedule: { at: targetDate }
+              schedule: { at: targetDate, allowWhileIdle: true }
             }
           ]
         })
@@ -269,12 +286,35 @@ export function useNotificaciones() {
     }
   }
 
-  const hashNumericId = (raw) =>
-    Math.abs(
-      String(raw || 'wanter')
-        .split('')
-        .reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) | 0, 7)
-    ) % 2147483647 || 1
+  const sincronizarRecordatoriosPedidos = async (pedidosList = []) => {
+    if (!Array.isArray(pedidosList) || pedidosList.length === 0) return
+    if (!isNativeMobile() || !alertasActivas.value || leerPreferenciaAlertas() === 'false') return
+    try {
+      const perm = await LocalNotifications.checkPermissions()
+      if (perm.display !== 'granted') return
+
+      const now = Date.now()
+      const pendientes = pedidosList
+        .filter(p => p?.fechaEntrega && p?.estadoTaller !== 'entregado')
+        .map(p => {
+          const targetDate = new Date(`${p.fechaEntrega}T09:00:00`)
+          if (Number.isNaN(targetDate.getTime()) || targetDate.getTime() <= now) return null
+          return {
+            id: hashNumericId(`pedido_${p.id || p.clienteNombre}`),
+            title: `Entrega hoy: ${p.clienteNombre || 'Cliente'}`,
+            body: p.descripcion || 'Tienes un pedido agendado para entrega hoy en Wanter.',
+            schedule: { at: targetDate, allowWhileIdle: true }
+          }
+        })
+        .filter(Boolean)
+
+      if (pendientes.length > 0) {
+        await LocalNotifications.schedule({ notifications: pendientes })
+      }
+    } catch (err) {
+      console.warn('No se pudieron sincronizar recordatorios de pedidos:', err.message)
+    }
+  }
 
   const programarRecordatorioAgenda = async (tarea) => {
     if (!tarea?.recordatorioAt || !alertasActivas.value || leerPreferenciaAlertas() === 'false') return
@@ -291,7 +331,7 @@ export function useNotificaciones() {
               id: hashNumericId(`agenda_${tarea.id || tarea.titulo}`),
               title: `Recordatorio: ${tarea.titulo}`,
               body: tarea.descripcion || `Programado para ${tarea.fecha || 'hoy'}${tarea.hora ? ` a las ${tarea.hora}` : ''}.`,
-              schedule: { at: targetDate }
+              schedule: { at: targetDate, allowWhileIdle: true }
             }
           ]
         })
@@ -396,6 +436,65 @@ export function useNotificaciones() {
         }
       )
       .subscribe()
+
+    verificarRecordatoriosHoy()
+  }
+
+  const verificarRecordatoriosHoy = async ({ pedidosList = [] } = {}) => {
+    const uid = activeUid || resolverUid()
+    if (!uid) return 0
+    const hoyIso = getLocalDateIso()
+
+    if (supabase && UUID_REGEX.test(uid)) {
+      try {
+        const { data: count, error } = await supabase.rpc('verificar_recordatorios_hoy', {
+          p_fecha_local: hoyIso
+        })
+        if (!error && Number(count) > 0) {
+          await cargarNotificaciones(uid)
+        }
+        return Number(count) || 0
+      } catch (err) {
+        console.warn('No se pudo verificar recordatorios del día:', err?.message || err)
+        return 0
+      }
+    }
+
+    let generadas = 0
+    for (const pedido of pedidosList || []) {
+      if (!pedido?.fechaEntrega || pedido.fechaEntrega !== hoyIso || pedido.estadoTaller === 'entregado') {
+        continue
+      }
+      const pedidoId = String(pedido.id || pedido.clienteNombre || '')
+      const dedupeKey = `wanter_entrega_notificada_${hoyIso}_${pedidoId}`
+      const yaEnLista = notificaciones.value.some(
+        n => n.tipo === 'entrega_hoy' && String(n.metadata?.pedido_id || '') === pedidoId && n.metadata?.fecha_entrega === hoyIso
+      )
+      const yaGuardada = typeof localStorage !== 'undefined' && localStorage.getItem(dedupeKey) === '1'
+      if (yaEnLista || yaGuardada) continue
+
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(dedupeKey, '1')
+      }
+
+      const titulo = `Entrega hoy: ${pedido.clienteNombre || 'Cliente'}`
+      const mensaje = pedido.descripcion || 'Tienes un pedido pendiente por entregar hoy.'
+      await crearNotificacion({
+        tipo: 'entrega_hoy',
+        titulo,
+        mensaje,
+        enlace: '/dashboard/pedidos',
+        metadata: { pedido_id: pedidoId, fecha_entrega: hoyIso }
+      })
+      toast.info(`${titulo}: ${mensaje}`)
+      await dispararNotificacionDispositivo({
+        titulo,
+        mensaje,
+        idNum: hashNumericId(`entrega_hoy_${hoyIso}_${pedidoId}`)
+      })
+      generadas += 1
+    }
+    return generadas
   }
 
   const detenerEscucha = () => {
@@ -480,6 +579,8 @@ export function useNotificaciones() {
     solicitarPermisoNotificaciones,
     registrarPushSiAutorizado,
     programarRecordatorioEntrega,
+    sincronizarRecordatoriosPedidos,
+    verificarRecordatoriosHoy,
     programarRecordatorioAgenda,
     cancelarRecordatorioAgenda,
     iniciarEscuchaNotificaciones,

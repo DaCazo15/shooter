@@ -86,7 +86,11 @@ const mapRowToPedido = (row) => ({
 export function usePedidos() {
   const pedidos = ref([])
   const cargando = ref(false)
-  const { programarRecordatorioEntrega } = useNotificaciones()
+  const {
+    programarRecordatorioEntrega,
+    sincronizarRecordatoriosPedidos,
+    verificarRecordatoriosHoy
+  } = useNotificaciones()
   let realtimeChannel = null
 
   const getUid = () => resolverUid()
@@ -124,6 +128,8 @@ export function usePedidos() {
         }
       }
       cargando.value = false
+      sincronizarRecordatoriosPedidos(pedidos.value)
+      verificarRecordatoriosHoy({ pedidosList: pedidos.value })
       return
     }
 
@@ -137,6 +143,8 @@ export function usePedidos() {
       console.warn('Error cargando pedidos:', error.message)
     } else {
       pedidos.value = (data || []).map(mapRowToPedido)
+      sincronizarRecordatoriosPedidos(pedidos.value)
+      verificarRecordatoriosHoy({ pedidosList: pedidos.value })
     }
     cargando.value = false
   }
