@@ -1,10 +1,19 @@
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCatalogo, guardarChatCatalogoLocal } from '../../../composables/useCatalogo'
 import CatalogoStats from './CatalogoStats.vue'
 import CatalogoCard from './CatalogoCard.vue'
 import CatalogoModal from './CatalogoModal.vue'
+import CatalogoViewToggle from './CatalogoViewToggle.vue'
+
+const CATALOGO_COLS_KEY = 'wanter_catalogo_cols'
+
+function leerColumnasIniciales() {
+  if (typeof localStorage === 'undefined') return 1
+  const saved = Number(localStorage.getItem(CATALOGO_COLS_KEY))
+  return [1, 2, 3, 4].includes(saved) ? saved : 1
+}
 
 const router = useRouter()
 
@@ -23,6 +32,26 @@ const modalAbierto = ref(false)
 const productoSeleccionado = ref(null)
 const busqueda = ref('')
 const categoriaFiltro = ref('Todos')
+const columnas = ref(leerColumnasIniciales())
+
+watch(columnas, (val) => {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(CATALOGO_COLS_KEY, String(val))
+  }
+})
+
+const gridClass = computed(() => {
+  switch (columnas.value) {
+    case 4:
+      return 'grid-cols-4 gap-1.5 sm:gap-3'
+    case 3:
+      return 'grid-cols-3 gap-2 sm:gap-3.5'
+    case 2:
+      return 'grid-cols-2 gap-2.5 sm:gap-4'
+    default:
+      return 'grid-cols-1 gap-4 sm:gap-5'
+  }
+})
 
 onMounted(() => {
   iniciarEscuchaCatalogo()
@@ -153,18 +182,22 @@ const categorias = computed(() => {
         />
       </div>
 
-      <!-- Filtros por Categoría en una sola fila deslizable -->
-      <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 w-full md:w-auto">
-        <button
-          v-for="cat in categorias"
-          :key="cat"
-          type="button"
-          @click="categoriaFiltro = cat"
-          class="px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold transition shrink-0 cursor-pointer"
-          :class="categoriaFiltro === cat ? 'bg-brand-primary text-white shadow-xs' : 'bg-brand-surface text-gray-600 hover:bg-brand-surface-alt'"
-        >
-          {{ cat }}
-        </button>
+      <!-- Filtros por Categoría + Selector de vista -->
+      <div class="flex items-center justify-between gap-2 w-full md:w-auto">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 min-w-0 flex-1">
+          <button
+            v-for="cat in categorias"
+            :key="cat"
+            type="button"
+            @click="categoriaFiltro = cat"
+            class="px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold transition shrink-0 cursor-pointer"
+            :class="categoriaFiltro === cat ? 'bg-brand-primary text-white shadow-xs' : 'bg-brand-surface text-gray-600 hover:bg-brand-surface-alt'"
+          >
+            {{ cat }}
+          </button>
+        </div>
+
+        <CatalogoViewToggle v-model="columnas" />
       </div>
     </div>
 
@@ -191,12 +224,13 @@ const categorias = computed(() => {
       </button>
     </div>
 
-    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div v-else class="grid" :class="gridClass">
       <CatalogoCard
         v-for="(item, index) in productosFiltrados"
         :key="item.id"
         :item="item"
         :index="index"
+        :columnas="columnas"
         @editar="abrirModalEditar"
         @eliminar="handleEliminar"
         @ver-calculo="handleVerCalculo"
