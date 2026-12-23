@@ -11,7 +11,7 @@ const { isOnline, notifyOfflineRequired } = useOfflineSync()
 const masAbierto = ref(false)
 
 const primaryTabs = [
-  { name: 'dashboard-calculadora', path: '/dashboard/calculadora', label: 'Costos', icon: 'bi-calculator-fill' },
+  { name: 'dashboard-calculadora', path: '/dashboard/calculadora', label: 'Costos', icon: 'bi-calculator-fill', requiresOnline: true },
   { name: 'dashboard-pedidos', path: '/dashboard/pedidos', label: 'Pedidos', icon: 'bi-clipboard2-check-fill' },
   { name: 'dashboard-cuentas', path: '/dashboard/cuentas', label: 'Caja', icon: 'bi-wallet2' },
   { name: 'dashboard-catalogo', path: '/dashboard/catalogo', label: 'Catálogo', icon: 'bi-grid-fill' }
@@ -30,6 +30,15 @@ const isExtraActive = () => extraTabs.some(isActive)
 const isLockedOffline = (item) => Boolean(item.requiresOnline && !isOnline.value)
 
 const handleExtraClick = (item) => {
+  masAbierto.value = false
+  if (isLockedOffline(item)) {
+    notifyOfflineRequired()
+    return
+  }
+  router.push(item.path)
+}
+
+const handlePrimaryClick = (item) => {
   masAbierto.value = false
   if (isLockedOffline(item)) {
     notifyOfflineRequired()
@@ -84,17 +93,22 @@ const handleExtraClick = (item) => {
     class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-brand-border z-40 md:hidden pb-safe shadow-lg"
   >
     <div class="grid grid-cols-5 h-16">
-      <router-link
+      <button
         v-for="item in primaryTabs"
         :key="item.name"
-        :to="item.path"
-        @click="masAbierto = false"
-        class="flex flex-col items-center justify-center gap-1 text-[10px] font-bold transition"
-        :class="isActive(item) ? 'text-brand-primary' : 'text-gray-500'"
+        type="button"
+        :aria-disabled="isLockedOffline(item)"
+        @click="handlePrimaryClick(item)"
+        class="flex flex-col items-center justify-center gap-1 text-[10px] font-bold transition cursor-pointer"
+        :class="isLockedOffline(item)
+          ? 'text-zinc-400 bg-zinc-100/70 grayscale'
+          : isActive(item)
+            ? 'text-brand-primary'
+            : 'text-gray-500'"
       >
-        <i :class="['bi text-lg leading-none', item.icon]"></i>
+        <i :class="['bi text-lg leading-none', isLockedOffline(item) ? 'bi-wifi-off' : item.icon]"></i>
         <span>{{ item.label }}</span>
-      </router-link>
+      </button>
 
       <button
         type="button"

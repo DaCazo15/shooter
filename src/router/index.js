@@ -21,9 +21,11 @@ const router = createRouter({
           }
         }
 
-        // Si es la app principal, dirigir a Intro si no hay sesión iniciada
+        // Si es la app principal, dirigir al dashboard operativo según conectividad
         const authStore = useAuthStore()
-        if (authStore.isAuthenticated) return '/dashboard/calculadora'
+        if (authStore.isAuthenticated) {
+          return isDeviceOffline() ? '/dashboard/pedidos' : '/dashboard/calculadora'
+        }
         return '/intro'
       }
     },
@@ -64,13 +66,13 @@ const router = createRouter({
       children: [
         {
           path: '',
-          redirect: { name: 'dashboard-calculadora' }
+          redirect: () => ({ name: isDeviceOffline() ? 'dashboard-pedidos' : 'dashboard-calculadora' })
         },
         {
           path: 'calculadora',
           name: 'dashboard-calculadora',
           component: () => import('../components/features/calculadora/CalculadoraComponent.vue'),
-          meta: { requiresAuth: true }
+          meta: { requiresAuth: true, requiresOnline: true }
         },
         {
           path: 'pedidos',
@@ -183,7 +185,7 @@ router.beforeEach(async (to, from, next) => {
   // 2. Si el usuario ya está autenticado e intenta acceder a login -> a Dashboard
   if (to.matched.some(record => record.meta.requiresGuest)) {
     if (authStore.isAuthenticated) {
-      return next({ name: 'dashboard-calculadora' })
+      return next({ name: isDeviceOffline() ? 'dashboard-pedidos' : 'dashboard-calculadora' })
     }
   }
 
@@ -194,7 +196,7 @@ router.beforeEach(async (to, from, next) => {
     if (from.name && !from.matched.some(record => record.meta.requiresOnline)) {
       return next(false)
     }
-    return next({ name: 'dashboard-calculadora' })
+    return next({ name: 'dashboard-pedidos' })
   }
 
   // 4. Rutas públicas (web, bio/linktree, not-found) se permiten libremente sin login

@@ -8,7 +8,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 export const OFFLINE_INTERNET_REQUIRED_MSG =
   'El dispositivo actualmente no tiene conexión a internet. Por favor, revisa las conexiones de Wi-Fi.'
 
-export const ONLINE_ONLY_ROUTE_NAMES = new Set(['dashboard-builder'])
+export const ONLINE_ONLY_ROUTE_NAMES = new Set(['dashboard-calculadora', 'dashboard-builder'])
 
 const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine !== false : true)
 const pendingCount = ref(0)

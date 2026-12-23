@@ -9,7 +9,7 @@ const authStore = useAuthStore()
 const { isOnline, notifyOfflineRequired } = useOfflineSync()
 
 const navItems = [
-  { name: 'dashboard-calculadora', path: '/dashboard/calculadora', label: 'Calculadora de Costos', icon: 'bi bi-calculator-fill' },
+  { name: 'dashboard-calculadora', path: '/dashboard/calculadora', label: 'Calculadora de Costos', icon: 'bi bi-calculator-fill', requiresOnline: true },
   { name: 'dashboard-pedidos', path: '/dashboard/pedidos', label: 'Pedidos & Abonos', icon: 'bi bi-clipboard2-check-fill' },
   { name: 'dashboard-cuentas', path: '/dashboard/cuentas', label: 'Caja & Cuentas', icon: 'bi bi-wallet2' },
   { name: 'dashboard-catalogo', path: '/dashboard/catalogo', label: 'Catálogo', icon: 'bi bi-grid-fill' },

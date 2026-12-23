@@ -1,5 +1,13 @@
+<script setup>
+import { computed } from 'vue'
+import { useOfflineSync } from '../../../composables/useOfflineSync'
+
+const { isOnline } = useOfflineSync()
+const homeRoute = computed(() => (isOnline.value ? '/dashboard/calculadora' : '/dashboard/pedidos'))
+</script>
+
 <template>
-  <router-link to="/dashboard/calculadora" class="flex items-center gap-3 group">
+  <router-link :to="homeRoute" class="flex items-center gap-3 group">
     <img
       src="/logo.png"
       alt="Wanter Logo"

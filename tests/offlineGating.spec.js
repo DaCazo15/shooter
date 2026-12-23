@@ -80,7 +80,7 @@ describe('offlineGating (funciones con IA / internet clausuradas sin conexión)'
     }
   })
 
-  it('bloquea la entrada a dashboard-builder si está sin conexión y muestra la notificación exacta', async () => {
+  it('bloquea la entrada a dashboard-builder y dashboard-calculadora si está sin conexión y muestra la notificación exacta', async () => {
     const authStore = useAuthStore()
     authStore.user = { uid: 'user-1', email: 'test@wanterz.com', businessName: 'Mi Taller' }
     authStore.isAuthenticated = true
@@ -94,11 +94,14 @@ describe('offlineGating (funciones con IA / internet clausuradas sin conexión)'
     await router.push({ name: 'dashboard-builder' }).catch(() => {})
     expect(router.currentRoute.value.name).toBe('dashboard-pedidos')
 
+    await router.push({ name: 'dashboard-calculadora' }).catch(() => {})
+    expect(router.currentRoute.value.name).toBe('dashboard-pedidos')
+
     const { toasts } = useToast()
-    expect(toasts.value.some((t) => t.message === OFFLINE_INTERNET_REQUIRED_MSG)).toBe(true)
+    expect(toasts.value.filter((t) => t.message === OFFLINE_INTERNET_REQUIRED_MSG).length).toBeGreaterThanOrEqual(2)
   })
 
-  it('pone en gris el botón de CMD Builder en AdminTabs y avisa al presionarlo offline', async () => {
+  it('pone en gris los botones de CMD Builder y Calculadora en AdminTabs y avisa al presionarlo offline', async () => {
     const authStore = useAuthStore()
     authStore.user = { uid: 'user-1', email: 'test@wanterz.com', businessName: 'Mi Taller' }
     authStore.isAuthenticated = true
@@ -113,10 +116,13 @@ describe('offlineGating (funciones con IA / internet clausuradas sin conexión)'
     await nextTick()
 
     const cmdBtn = wrapper.findAll('button').find((b) => b.text().includes('CMD Builder'))
+    const calcBtn = wrapper.findAll('button').find((b) => b.text().includes('Calculadora de Costos'))
     expect(cmdBtn).toBeTruthy()
+    expect(calcBtn).toBeTruthy()
     expect(cmdBtn.classes()).toContain('grayscale')
+    expect(calcBtn.classes()).toContain('grayscale')
 
-    await cmdBtn.trigger('click')
+    await calcBtn.trigger('click')
     expect(router.currentRoute.value.name).toBe('dashboard-pedidos')
     expect(useToast().toasts.value.some((t) => t.message === OFFLINE_INTERNET_REQUIRED_MSG)).toBe(true)
   })

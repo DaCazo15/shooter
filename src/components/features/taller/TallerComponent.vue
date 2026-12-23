@@ -72,7 +72,7 @@ const volverAlDashboard = () => {
   if (window.history.length > 1) {
     router.back()
   } else {
-    router.push({ name: 'dashboard-calculadora' })
+    router.push({ name: isOnline.value ? 'dashboard-calculadora' : 'dashboard-pedidos' })
   }
 }
 

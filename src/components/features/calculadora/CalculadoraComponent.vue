@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../../stores/authStore'
+import { useOfflineSync } from '../../../composables/useOfflineSync'
 import { useToast } from '../../../composables/useToast'
 import { useCatalogo, obtenerChatCatalogoLocal } from '../../../composables/useCatalogo'
 import { useClientes } from '../../../composables/useClientes'
@@ -18,6 +19,7 @@ import CalculadoraWhatsAppModal from './CalculadoraWhatsAppModal.vue'
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const { isOnline } = useOfflineSync()
 const toast = useToast()
 
 const { catalogo, iniciarEscuchaCatalogo, detenerEscucha: detenerEscuchaCatalogo, agregarProducto, actualizarProducto, cargando: catalogoCargando } = useCatalogo()
@@ -123,6 +125,18 @@ onMounted(() => {
 })
 
 watch([() => route.query, () => catalogo.value.length], resolverQueryCatalogo)
+
+watch(isOnline, (online) => {
+  if (!online) {
+    modalCatalogoAbierto.value = false
+    modalWhatsAppAbierto.value = false
+  }
+})
+
+const salirHaciaPedidos = () => {
+  cerrarChat()
+  router.push({ name: 'dashboard-pedidos' })
+}
 
 onUnmounted(() => {
   isCalcChatFullscreen.value = false
@@ -238,20 +252,50 @@ const handleConvertirPedido = async (datosPedido) => {
     class="max-w-4xl mx-auto w-full"
     :class="activeChat && chatComputado ? 'flex-1 min-h-0 flex flex-col h-full overflow-hidden' : 'space-y-3.5'"
   >
+    <div
+      v-if="!isOnline"
+      data-testid="calculadora-offline-lock-banner"
+      class="mx-3 mt-3 p-3 bg-zinc-100 text-zinc-700 border border-zinc-300 rounded-2xl text-xs font-semibold flex flex-wrap items-center justify-between gap-2 shrink-0"
+    >
+      <div class="flex items-center gap-2 min-w-0">
+        <i class="bi bi-wifi-off text-zinc-500 text-base shrink-0"></i>
+        <span>
+          Sin conexión a internet. La Calculadora quedó inhabilitada; si sales de aquí no podrás volver a entrar hasta reconectarte.
+        </span>
+      </div>
+      <button
+        type="button"
+        @click="salirHaciaPedidos"
+        class="px-3 py-1.5 rounded-xl bg-brand-ink text-white text-[11px] font-bold hover:opacity-90 transition shrink-0 cursor-pointer"
+      >
+        Ir a Pedidos
+      </button>
+    </div>
+
     <!-- Vista 1: Feed cronológico de chats JSON -->
-    <CalculadoraChatFeed
+    <div
       v-if="!activeChat || !chatComputado"
-      :chats="chats"
-      :symbol="symbol"
-      :limiteAlcanzado="limiteAlcanzado"
-      @nuevo-chat="handleNuevoChat"
-      @abrir-chat="abrirChat"
-      @duplicar-chat="handleDuplicarChat"
-      @eliminar-chat="handleEliminarChat"
-    />
+      :inert="!isOnline"
+      :class="!isOnline ? 'pointer-events-none opacity-50 grayscale select-none' : ''"
+    >
+      <CalculadoraChatFeed
+        :chats="chats"
+        :symbol="symbol"
+        :limiteAlcanzado="limiteAlcanzado"
+        @nuevo-chat="handleNuevoChat"
+        @abrir-chat="abrirChat"
+        @duplicar-chat="handleDuplicarChat"
+        @eliminar-chat="handleEliminarChat"
+      />
+    </div>
 
     <!-- Vista 2: Chat activo tipo WhatsApp (KPIs + barra fijos arriba -> mensajes scrolleables -> input fijo abajo) -->
-    <div v-else class="flex-1 min-h-0 flex flex-col h-full bg-brand-surface">
+    <div
+      v-else
+      :inert="!isOnline"
+      :class="!isOnline ? 'pointer-events-none opacity-50 grayscale select-none' : ''"
+      class="flex-1 min-h-0 flex flex-col h-full bg-brand-surface"
+    >
       <div class="shrink-0 px-3 pt-safe-3 pb-2 space-y-2 bg-brand-surface">
         <CalculadoraKPIs
           :costoTotalUnitario="chatComputado.totals.costoTotalUnitario"

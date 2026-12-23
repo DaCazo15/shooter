@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCatalogo, guardarChatCatalogoLocal } from '../../../composables/useCatalogo'
+import { useOfflineSync } from '../../../composables/useOfflineSync'
 import CatalogoStats from './CatalogoStats.vue'
 import CatalogoCard from './CatalogoCard.vue'
 import CatalogoModal from './CatalogoModal.vue'
@@ -16,6 +17,7 @@ function leerColumnasIniciales() {
 }
 
 const router = useRouter()
+const { isOnline, notifyOfflineRequired } = useOfflineSync()
 
 const {
   catalogo,
@@ -100,18 +102,30 @@ const handleEliminar = async (id) => {
 }
 
 const handleVerCalculo = (item) => {
+  if (!isOnline.value) {
+    notifyOfflineRequired()
+    return
+  }
   if (!item?.calculo_chat) return
   guardarChatCatalogoLocal(item.id, item.calculo_chat)
   router.push({ name: 'dashboard-calculadora', query: { productoId: item.id } })
 }
 
 const handleDuplicarCalculo = (item) => {
+  if (!isOnline.value) {
+    notifyOfflineRequired()
+    return
+  }
   if (!item?.calculo_chat) return
   guardarChatCatalogoLocal(item.id, item.calculo_chat)
   router.push({ name: 'dashboard-calculadora', query: { duplicarProductoId: item.id } })
 }
 
 const handleAbrirChatDesdeModal = (item) => {
+  if (!isOnline.value) {
+    notifyOfflineRequired()
+    return
+  }
   cerrarModal()
   if (item?.id) {
     if (item.calculo_chat) {
