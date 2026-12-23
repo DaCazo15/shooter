@@ -21,6 +21,7 @@ export function useToast() {
     showToast,
     success: (msg) => showToast(msg, 'success'),
     error: (msg) => showToast(msg, 'error', 4500),
+    warning: (msg) => showToast(msg, 'warning', 4500),
     info: (msg) => showToast(msg, 'info'),
     dismissToast
   }

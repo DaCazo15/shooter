@@ -1,10 +1,13 @@
 <script setup>
 import { ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore'
+import { useOfflineSync } from '../../composables/useOfflineSync'
 
 const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
+const { isOnline, notifyOfflineRequired } = useOfflineSync()
 const masAbierto = ref(false)
 
 const primaryTabs = [
@@ -19,11 +22,21 @@ const extraTabs = [
   { name: 'dashboard-taller', path: '/dashboard/taller', label: 'Taller · Editor de Tarjetas', icon: 'bi-palette2' },
   { name: 'dashboard-inventario', path: '/dashboard/inventario', label: 'Inventario & Proveedores', icon: 'bi-box-seam-fill' },
   { name: 'dashboard-clientes', path: '/dashboard/clientes', label: 'Clientes', icon: 'bi-people-fill' },
-  { name: 'dashboard-builder', path: '/dashboard/builder', label: 'Constructor Web & Linktree', icon: 'bi-window-stack' }
+  { name: 'dashboard-builder', path: '/dashboard/builder', label: 'Constructor Web & Linktree', icon: 'bi-window-stack', requiresOnline: true }
 ]
 
 const isActive = (item) => route.name === item.name || route.path.startsWith(item.path)
 const isExtraActive = () => extraTabs.some(isActive)
+const isLockedOffline = (item) => Boolean(item.requiresOnline && !isOnline.value)
+
+const handleExtraClick = (item) => {
+  masAbierto.value = false
+  if (isLockedOffline(item)) {
+    notifyOfflineRequired()
+    return
+  }
+  router.push(item.path)
+}
 </script>
 
 <template>
@@ -39,23 +52,30 @@ const isExtraActive = () => extraTabs.some(isActive)
     v-if="masAbierto"
     class="fixed bottom-20 right-4 left-4 bg-white rounded-2xl border border-brand-border shadow-2xl p-2 z-50 md:hidden space-y-1"
   >
-    <router-link
+    <button
       v-for="item in extraTabs"
       :key="item.name"
-      :to="item.path"
-      @click="masAbierto = false"
-      class="flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition"
-      :class="isActive(item)
-        ? 'bg-brand-primary text-white'
-        : 'text-brand-ink hover:bg-brand-surface-alt'"
+      type="button"
+      :aria-disabled="isLockedOffline(item)"
+      @click="handleExtraClick(item)"
+      class="w-full text-left flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition cursor-pointer"
+      :class="isLockedOffline(item)
+        ? 'bg-zinc-100 text-zinc-400 grayscale'
+        : isActive(item)
+          ? 'bg-brand-primary text-white'
+          : 'text-brand-ink hover:bg-brand-surface-alt'"
     >
       <i :class="['bi text-base', item.icon]"></i>
       <span class="flex-1">{{ item.label }}</span>
       <i
-        v-if="item.name === 'dashboard-builder' && !authStore.canUseCmd"
+        v-if="isLockedOffline(item)"
+        class="bi bi-wifi-off text-xs opacity-85"
+      ></i>
+      <i
+        v-else-if="item.name === 'dashboard-builder' && !authStore.canUseCmd"
         class="bi bi-lock-fill text-xs opacity-75"
       ></i>
-    </router-link>
+    </button>
   </div>
 
   <!-- Barra de navegación inferior móvil -->

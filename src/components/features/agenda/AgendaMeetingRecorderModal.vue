@@ -6,6 +6,9 @@ import {
   transcribirAudioRemoto
 } from '../../../services/agendaMinutesAi'
 import { generarMinutaPdf } from '../../../utils/minutaPdf'
+import { useOfflineSync } from '../../../composables/useOfflineSync'
+
+const { isOnline, notifyOfflineRequired } = useOfflineSync()
 
 const MAX_SECONDS = 300 // 5 minutos máximo
 
@@ -115,6 +118,10 @@ const arrancarTemporizador = () => {
 }
 
 const iniciarOReanudar = async () => {
+  if (!isOnline.value) {
+    notifyOfflineRequired()
+    return
+  }
   errorMic.value = ''
   if (estado.value === 'grabando' || estado.value === 'procesando') return
 
@@ -199,6 +206,11 @@ const detenerMediaRecorder = () =>
   })
 
 const detenerYProcesar = async () => {
+  if (!isOnline.value) {
+    pausarGrabacion()
+    notifyOfflineRequired()
+    return
+  }
   if (estado.value !== 'grabando' && estado.value !== 'pausado' && !transcripcion.value.trim()) {
     return
   }
@@ -280,6 +292,12 @@ watch(() => props.open, (isOpen) => {
   }
 })
 
+watch(isOnline, (online) => {
+  if (!online && props.open && estado.value === 'grabando') {
+    pausarGrabacion()
+  }
+})
+
 onBeforeUnmount(() => {
   limpiarRecursosAudio()
 })
@@ -314,8 +332,23 @@ onBeforeUnmount(() => {
 
       <!-- Cuerpo scrollable -->
       <div class="p-4 sm:p-5 space-y-4 overflow-y-auto overscroll-contain flex-1">
+        <div
+          v-if="!isOnline"
+          data-testid="recorder-offline-banner"
+          class="px-3.5 py-2.5 rounded-xl bg-zinc-100 border border-zinc-300 text-zinc-700 text-[11px] font-semibold flex items-center gap-2"
+        >
+          <i class="bi bi-wifi-off text-zinc-500 text-sm shrink-0"></i>
+          <span>
+            Sin conexión a internet. Grabadora y minuta con IA inhabilitadas; si cierras este panel quedará clausurado hasta reconectarte.
+          </span>
+        </div>
+
         <!-- Centro: Animación de Wanter anotando + Timer -->
-        <div class="bg-brand-surface/80 rounded-2xl border border-brand-border p-4 flex flex-col items-center space-y-3">
+        <div
+          :inert="!isOnline"
+          :class="!isOnline ? 'opacity-50 grayscale pointer-events-none select-none' : ''"
+          class="bg-brand-surface/80 rounded-2xl border border-brand-border p-4 flex flex-col items-center space-y-3"
+        >
           <WanterNotebookAnimation :estado="estado" />
 
           <!-- Temporizador 00:00 / 05:00 -->
@@ -385,9 +418,10 @@ onBeforeUnmount(() => {
           <textarea
             v-model="transcripcion"
             rows="3"
+            :disabled="!isOnline"
             data-testid="recorder-transcript-input"
             placeholder="Habla claro mientras grabas (o escribe aquí los puntos de la reunión)..."
-            class="w-full px-3 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none text-brand-ink"
+            class="w-full px-3 py-2 text-xs bg-brand-surface border border-brand-border rounded-xl focus:ring-2 focus:ring-brand-primary focus:outline-none text-brand-ink disabled:opacity-50 disabled:cursor-not-allowed"
           ></textarea>
           <p v-if="transcripcionInterina" class="text-[11px] text-brand-primary italic">
             Escuchando: "{{ transcripcionInterina }}"

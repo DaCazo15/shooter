@@ -5,6 +5,11 @@ import { useToast } from './useToast'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+export const OFFLINE_INTERNET_REQUIRED_MSG =
+  'El dispositivo actualmente no tiene conexión a internet. Por favor, revisa las conexiones de Wi-Fi.'
+
+export const ONLINE_ONLY_ROUTE_NAMES = new Set(['dashboard-builder'])
+
 const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine !== false : true)
 const pendingCount = ref(0)
 const isSyncing = ref(false)
@@ -83,6 +88,10 @@ export function useOfflineSync() {
     refreshPendingCount()
   }
 
+  const notifyOfflineRequired = (customMessage = '') => {
+    toast.warning(customMessage || OFFLINE_INTERNET_REQUIRED_MSG)
+  }
+
   return {
     isOnline,
     pendingCount,
@@ -90,6 +99,7 @@ export function useOfflineSync() {
     lastSyncAt,
     refreshPendingCount,
     syncNow,
-    initOfflineListeners
+    initOfflineListeners,
+    notifyOfflineRequired
   }
 }

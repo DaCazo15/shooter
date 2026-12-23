@@ -1,6 +1,9 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { AGENDA_ESTADOS, AGENDA_ETIQUETAS, AGENDA_PRIORIDADES } from './agendaConstants'
+import { useOfflineSync } from '../../../composables/useOfflineSync'
+
+const { isOnline } = useOfflineSync()
 
 const props = defineProps({
   tareas: { type: Array, default: () => [] },
@@ -150,11 +153,15 @@ const etiquetaMeta = (id) =>
       <button
         type="button"
         data-testid="agenda-record-btn"
+        :aria-disabled="!isOnline"
         @click="$emit('record-meeting')"
-        class="px-2.5 py-2 rounded-xl bg-brand-primary-soft hover:bg-brand-primary text-brand-primary hover:text-white text-xs font-bold transition flex items-center gap-1 shrink-0 cursor-pointer"
-        title="Grabar reunión (máx. 5 min) y sacar minuta"
+        class="px-2.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1 shrink-0 cursor-pointer"
+        :class="!isOnline
+          ? 'bg-zinc-200 text-zinc-400 border border-zinc-300 grayscale'
+          : 'bg-brand-primary-soft hover:bg-brand-primary text-brand-primary hover:text-white'"
+        :title="!isOnline ? 'Requiere conexión a internet' : 'Grabar reunión (máx. 5 min) y sacar minuta'"
       >
-        <i class="bi bi-mic-fill"></i>
+        <i :class="!isOnline ? 'bi bi-wifi-off' : 'bi bi-mic-fill'"></i>
         <span class="hidden sm:inline">Minuta</span>
       </button>
       <button

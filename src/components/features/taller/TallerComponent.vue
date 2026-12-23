@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../../stores/authStore'
 import { useCatalogo } from '../../../composables/useCatalogo'
 import { useTaller } from '../../../composables/useTaller'
+import { useOfflineSync } from '../../../composables/useOfflineSync'
 import { useToast } from '../../../composables/useToast'
 import { crearElementoBase, generarPlantillasTaller } from './tallerConstants'
 import TallerToolbar from './TallerToolbar.vue'
@@ -15,6 +16,7 @@ import TallerAssetModals from './TallerAssetModals.vue'
 const router = useRouter()
 const authStore = useAuthStore()
 const toast = useToast()
+const { isOnline, notifyOfflineRequired } = useOfflineSync()
 const { catalogo, iniciarEscuchaCatalogo, detenerEscucha: detenerCatalogo } = useCatalogo()
 const {
   cargarBorradorLocal,
@@ -115,6 +117,14 @@ const addElement = (tipo, overrides = {}) => {
   disenoActual.elementos.push(el)
   selectedId.value = el.id
   scrollAMesaTrabajo()
+}
+
+const handleOpenAssetModal = (mode) => {
+  if ((mode === 'stock' || mode === 'url') && !isOnline.value) {
+    notifyOfflineRequired()
+    return
+  }
+  assetModalMode.value = mode
 }
 
 const handleAddStroke = (points) => {
@@ -418,7 +428,7 @@ onBeforeUnmount(() => {
       :brush-color="brushColor"
       @close="sidebarHerramientasAbierto = false"
       @add-element="addElement"
-      @open-modal="assetModalMode = $event"
+      @open-modal="handleOpenAssetModal"
       @insert-product="insertProduct"
       @change-format="(fmt) => { pushHistory(); disenoActual.formato = fmt; scrollAMesaTrabajo() }"
       @change-background="({ color, gradiente }) => { pushHistory(); disenoActual.fondoColor = color; disenoActual.fondoGradiente = gradiente; scrollAMesaTrabajo() }"

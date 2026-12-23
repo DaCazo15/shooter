@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue'
 import { auditarRespuestaCalculadora } from '../services/calculadoraAiAuditor'
+import { useOfflineSync } from './useOfflineSync'
 import { reconstruirChatDesdeTurnos } from '../utils/calculadoraChatEngine'
 
 export const CALC_CHATS_STORAGE_KEY = 'wanter_calc_chats_v1'
@@ -289,6 +290,9 @@ export function useCalculadoraChats({ symbolRef, materialesRef } = {}) {
       })
 
       if (!resultado.valid) {
+        if (resultado.offlineBlocked) {
+          useOfflineSync().notifyOfflineRequired()
+        }
         errorAuditoria.value = resultado.feedback || 'Respuesta no válida para este paso.'
         return { ok: false, feedback: errorAuditoria.value }
       }
@@ -336,6 +340,9 @@ export function useCalculadoraChats({ symbolRef, materialesRef } = {}) {
       })
 
       if (!resultado.valid) {
+        if (resultado.offlineBlocked) {
+          useOfflineSync().notifyOfflineRequired()
+        }
         errorAuditoria.value = resultado.feedback || 'No se pudo validar el nuevo valor.'
         return { ok: false, feedback: errorAuditoria.value }
       }

@@ -1,6 +1,8 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
 import { DEFAULT_AVATAR_URL } from '../../../utils/constants'
+import { useOfflineSync } from '../../../composables/useOfflineSync'
 
 defineProps({
   user: {
@@ -10,11 +12,13 @@ defineProps({
 })
 
 const emit = defineEmits(['logout'])
+const router = useRouter()
+const { isOnline, notifyOfflineRequired } = useOfflineSync()
 
 const menuLinks = [
   { to: '/dashboard/perfil', icon: 'bi-person-gear', label: 'Configurar Perfil' },
   { to: '/dashboard/configuracion', icon: 'bi-gear', label: 'Configuración' },
-  { to: '/dashboard/builder', icon: 'bi-palette', label: 'Abrir CMD' }
+  { to: '/dashboard/builder', icon: 'bi-palette', label: 'Abrir CMD', requiresOnline: true }
 ]
 
 const menuAbierto = ref(false)
@@ -22,6 +26,15 @@ const dropdownRef = ref(null)
 
 const cerrarMenu = () => {
   menuAbierto.value = false
+}
+
+const handleMenuLinkClick = (item) => {
+  cerrarMenu()
+  if (item.requiresOnline && !isOnline.value) {
+    notifyOfflineRequired()
+    return
+  }
+  router.push(item.to)
 }
 
 const handleClickOutside = (event) => {
@@ -84,16 +97,21 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="py-1">
-        <router-link
+        <button
           v-for="item in menuLinks"
           :key="item.to"
-          :to="item.to"
-          @click="cerrarMenu"
-          class="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-brand-surface-alt hover:text-brand-primary transition"
+          type="button"
+          :aria-disabled="Boolean(item.requiresOnline && !isOnline)"
+          @click="handleMenuLinkClick(item)"
+          class="w-full text-left flex items-center gap-3 px-4 py-2.5 text-xs font-semibold transition cursor-pointer"
+          :class="item.requiresOnline && !isOnline
+            ? 'text-zinc-400 bg-zinc-50 grayscale'
+            : 'text-gray-700 hover:bg-brand-surface-alt hover:text-brand-primary'"
         >
-          <i :class="['bi text-sm text-brand-primary', item.icon]"></i>
-          <span>{{ item.label }}</span>
-        </router-link>
+          <i :class="['bi text-sm', item.requiresOnline && !isOnline ? 'text-zinc-400' : 'text-brand-primary', item.icon]"></i>
+          <span class="flex-1">{{ item.label }}</span>
+          <i v-if="item.requiresOnline && !isOnline" class="bi bi-wifi-off text-[11px]"></i>
+        </button>
       </div>
 
       <div class="border-t border-gray-100 pt-1 mt-1">

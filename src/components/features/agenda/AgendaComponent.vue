@@ -5,6 +5,7 @@ import { usePedidos } from '../../../composables/usePedidos'
 import { useNotificaciones } from '../../../composables/useNotificaciones'
 import { useToast } from '../../../composables/useToast'
 import { useAuthStore } from '../../../stores/authStore'
+import { useOfflineSync } from '../../../composables/useOfflineSync'
 import { generarMinutaPdf } from '../../../utils/minutaPdf'
 import AgendaCalendarGrid from './AgendaCalendarGrid.vue'
 import AgendaTodoList from './AgendaTodoList.vue'
@@ -13,6 +14,7 @@ import AgendaMeetingRecorderModal from './AgendaMeetingRecorderModal.vue'
 
 const authStore = useAuthStore()
 const toast = useToast()
+const { isOnline, notifyOfflineRequired } = useOfflineSync()
 const {
   tareas,
   stats,
@@ -43,6 +45,10 @@ const defaultModalDate = ref('')
 const defaultModalTime = ref('')
 
 const abrirGrabadora = () => {
+  if (!isOnline.value) {
+    notifyOfflineRequired()
+    return
+  }
   grabadoraAbierta.value = true
 }
 

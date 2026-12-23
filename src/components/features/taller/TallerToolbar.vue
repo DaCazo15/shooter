@@ -1,6 +1,9 @@
 <script setup>
 import { ref } from 'vue'
 import { FORMATOS_TALLER, FONDOS_TALLER, COLORES_RAPIDOS } from './tallerConstants'
+import { useOfflineSync } from '../../../composables/useOfflineSync'
+
+const { isOnline } = useOfflineSync()
 
 defineProps({
   open: { type: Boolean, default: false },
@@ -148,20 +151,30 @@ const onBrushRangeRelease = () => {
 
             <button
               type="button"
+              :aria-disabled="!isOnline"
               @click="pickAndClose('open-modal', 'url')"
-              class="p-2.5 rounded-2xl border border-brand-border hover:border-brand-primary hover:bg-brand-primary-soft/50 text-left transition cursor-pointer"
+              class="p-2.5 rounded-2xl border text-left transition cursor-pointer"
+              :class="!isOnline
+                ? 'bg-zinc-100 border-zinc-200 text-zinc-400 grayscale'
+                : 'border-brand-border hover:border-brand-primary hover:bg-brand-primary-soft/50'"
+              :title="!isOnline ? 'Requiere conexión a internet' : 'Insertar imagen por URL'"
             >
-              <i class="bi bi-link-45deg text-emerald-600 text-base block"></i>
-              <span class="text-xs font-bold text-brand-ink">Imagen URL</span>
+              <i :class="!isOnline ? 'bi bi-wifi-off text-zinc-400 text-base block' : 'bi bi-link-45deg text-emerald-600 text-base block'"></i>
+              <span class="text-xs font-bold" :class="!isOnline ? 'text-zinc-400' : 'text-brand-ink'">Imagen URL</span>
             </button>
 
             <button
               type="button"
+              :aria-disabled="!isOnline"
               @click="pickAndClose('open-modal', 'stock')"
-              class="p-2.5 rounded-2xl border border-brand-border hover:border-brand-primary hover:bg-brand-primary-soft/50 text-left transition cursor-pointer"
+              class="p-2.5 rounded-2xl border text-left transition cursor-pointer"
+              :class="!isOnline
+                ? 'bg-zinc-100 border-zinc-200 text-zinc-400 grayscale'
+                : 'border-brand-border hover:border-brand-primary hover:bg-brand-primary-soft/50'"
+              :title="!isOnline ? 'Requiere conexión a internet' : 'Banco de imágenes públicas'"
             >
-              <i class="bi bi-images text-brand-primary text-base block"></i>
-              <span class="text-xs font-bold text-brand-ink">Banco Fotos</span>
+              <i :class="!isOnline ? 'bi bi-wifi-off text-zinc-400 text-base block' : 'bi bi-images text-brand-primary text-base block'"></i>
+              <span class="text-xs font-bold" :class="!isOnline ? 'text-zinc-400' : 'text-brand-ink'">Banco Fotos</span>
             </button>
 
             <button

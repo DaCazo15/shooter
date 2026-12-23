@@ -1,4 +1,6 @@
 <script setup>
+const mascotCopilotImg = '/images/3d/mascot-copilot.jpg'
+
 defineProps({
   modoIa: {
     type: String,
@@ -13,7 +15,7 @@ defineEmits(['reset', 'close'])
   <div class="px-5 py-3.5 bg-white/90 backdrop-blur-md border-b border-brand-border flex items-center justify-between shrink-0">
     <div class="flex items-center gap-3">
       <div class="w-10 h-10 rounded-xl bg-brand-surface border border-brand-border p-0.5 flex items-center justify-center shadow-xs overflow-hidden">
-        <img src="/images/3d/mascot-copilot.jpg" alt="wanter AI" class="w-full h-full object-cover rounded-lg" />
+        <img :src="mascotCopilotImg" alt="wanter AI" class="w-full h-full object-cover rounded-lg" />
       </div>
       <div>
         <div class="flex items-center gap-2">

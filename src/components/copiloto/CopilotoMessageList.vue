@@ -14,6 +14,10 @@ const props = defineProps({
   mensajeCopiadoId: {
     type: String,
     default: null
+  },
+  offline: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -63,8 +67,12 @@ defineExpose({ scrollToBottom })
           v-for="sug in sugerencias"
           :key="sug"
           type="button"
+          :disabled="offline"
           @click="$emit('suggest', sug)"
-          class="w-full text-left px-3.5 py-2.5 rounded-xl bg-white border border-brand-border hover:border-brand-primary hover:bg-brand-primary-soft/40 text-[11px] font-semibold text-brand-ink transition flex items-center justify-between gap-2 cursor-pointer"
+          class="w-full text-left px-3.5 py-2.5 rounded-xl bg-white border border-brand-border text-[11px] font-semibold text-brand-ink transition flex items-center justify-between gap-2"
+          :class="offline
+            ? 'opacity-50 grayscale cursor-not-allowed'
+            : 'hover:border-brand-primary hover:bg-brand-primary-soft/40 cursor-pointer'"
         >
           <span>{{ sug }}</span>
           <i class="bi bi-arrow-right text-brand-primary shrink-0"></i>

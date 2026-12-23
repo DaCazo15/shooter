@@ -2,6 +2,7 @@
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore'
 import { useCmdStore } from '../../stores/cmdStore'
+import { useOfflineSync } from '../../composables/useOfflineSync'
 import { buildPublicStoreLinks, isWanterzHost } from '../../utils/subdomain'
 import NavbarLogo from './navbar/NavbarLogo.vue'
 import NavbarQuickActions from './navbar/NavbarQuickActions.vue'
@@ -11,6 +12,7 @@ import NavbarProfileDropdown from './navbar/NavbarProfileDropdown.vue'
 const router = useRouter()
 const authStore = useAuthStore()
 const cmdStore = useCmdStore()
+const { isOnline, notifyOfflineRequired } = useOfflineSync()
 
 const handleLogout = async () => {
   await authStore.logout()
@@ -18,11 +20,19 @@ const handleLogout = async () => {
 }
 
 const abrirWeb = () => {
+  if (!isOnline.value) {
+    notifyOfflineRequired()
+    return
+  }
   const links = buildPublicStoreLinks(cmdStore.tituloSitio || cmdStore.subdominio)
   window.open(isWanterzHost() ? links.webUrl : links.webPath, '_blank')
 }
 
 const abrirLinktree = () => {
+  if (!isOnline.value) {
+    notifyOfflineRequired()
+    return
+  }
   const links = buildPublicStoreLinks(cmdStore.tituloSitio || cmdStore.subdominio)
   window.open(isWanterzHost() ? links.linktreeUrl : links.linktreePath, '_blank')
 }
@@ -36,6 +46,7 @@ const abrirLinktree = () => {
 
         <div class="flex items-center gap-2.5 sm:gap-3">
           <NavbarQuickActions
+            :offline="!isOnline"
             @open-web="abrirWeb"
             @open-linktree="abrirLinktree"
           />

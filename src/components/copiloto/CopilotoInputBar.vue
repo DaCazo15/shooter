@@ -7,6 +7,10 @@ defineProps({
   disabled: {
     type: Boolean,
     default: false
+  },
+  offline: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -16,14 +20,19 @@ defineEmits(['update:modelValue', 'submit'])
 <template>
   <div class="p-4 bg-white border-t border-brand-border shrink-0">
     <form @submit.prevent="$emit('submit')" class="relative">
-      <div class="bg-brand-surface border border-brand-border rounded-2xl focus-within:ring-2 focus-within:ring-brand-primary focus-within:border-transparent transition-all shadow-xs flex items-center p-1.5 pr-2">
+      <div
+        class="border border-brand-border rounded-2xl transition-all shadow-xs flex items-center p-1.5 pr-2"
+        :class="offline
+          ? 'bg-zinc-100 opacity-60'
+          : 'bg-brand-surface focus-within:ring-2 focus-within:ring-brand-primary focus-within:border-transparent'"
+      >
         <input
           :value="modelValue"
           @input="$emit('update:modelValue', $event.target.value)"
           type="text"
-          placeholder="Hazle una consulta a wanter AI..."
+          :placeholder="offline ? 'Requiere conexión a internet...' : 'Hazle una consulta a wanter AI...'"
           :disabled="disabled"
-          class="w-full px-3 py-2 text-xs bg-transparent focus:outline-none placeholder-gray-400 font-medium"
+          class="w-full px-3 py-2 text-xs bg-transparent focus:outline-none placeholder-gray-400 font-medium disabled:cursor-not-allowed"
         />
         <button
           type="submit"

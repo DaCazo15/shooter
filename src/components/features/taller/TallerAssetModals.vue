@@ -2,6 +2,9 @@
 import { ref, watch } from 'vue'
 import { STICKERS_SVG } from './tallerConstants'
 import { buscarImagenesPublicas, generarQrConLogo } from '../../../composables/useTaller'
+import { useOfflineSync } from '../../../composables/useOfflineSync'
+
+const { isOnline, notifyOfflineRequired } = useOfflineSync()
 
 const props = defineProps({
   mode: { type: String, default: '' }, // 'url' | 'stock' | 'stickers' | 'qr' | ''
@@ -21,6 +24,10 @@ const qrLoading = ref(false)
 const qrError = ref('')
 
 const buscarStock = async () => {
+  if (!isOnline.value) {
+    notifyOfflineRequired()
+    return
+  }
   if (!stockQuery.value.trim()) return
   searchingStock.value = true
   stockError.value = ''
@@ -47,6 +54,10 @@ watch(
 )
 
 const submitUrl = () => {
+  if (!isOnline.value) {
+    notifyOfflineRequired()
+    return
+  }
   const clean = imageUrl.value.trim()
   if (!clean) return
   emit('insert-image-url', clean)
@@ -94,12 +105,17 @@ const submitQr = async () => {
 
       <!-- URL directa -->
       <form v-if="mode === 'url'" @submit.prevent="submitUrl" class="p-5 space-y-4">
-        <div>
+        <div v-if="!isOnline" class="px-3.5 py-2.5 rounded-xl bg-zinc-100 border border-zinc-300 text-zinc-700 text-[11px] font-semibold flex items-center gap-2">
+          <i class="bi bi-wifi-off text-zinc-500 text-sm shrink-0"></i>
+          <span>Sin conexión a internet. Esta herramienta quedó inhabilitada hasta reconectarte.</span>
+        </div>
+        <div :inert="!isOnline" :class="!isOnline ? 'opacity-50 grayscale pointer-events-none select-none' : ''">
           <label class="block text-xs font-bold text-gray-600 mb-1">URL de la imagen *</label>
           <input
             v-model="imageUrl"
             type="url"
             required
+            :disabled="!isOnline"
             placeholder="https://images.unsplash.com/..."
             class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
           />
@@ -108,7 +124,7 @@ const submitQr = async () => {
           </p>
         </div>
 
-        <div v-if="imageUrl" class="rounded-2xl border border-brand-border bg-brand-surface p-3 flex justify-center">
+        <div v-if="imageUrl && isOnline" class="rounded-2xl border border-brand-border bg-brand-surface p-3 flex justify-center">
           <img :src="imageUrl" alt="Vista previa" class="max-h-40 rounded-xl object-contain" />
         </div>
 
@@ -122,7 +138,8 @@ const submitQr = async () => {
           </button>
           <button
             type="submit"
-            class="px-5 py-2 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold cursor-pointer"
+            :disabled="!isOnline"
+            class="px-5 py-2 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold cursor-pointer disabled:bg-zinc-300 disabled:text-zinc-500 disabled:cursor-not-allowed"
           >
             Insertar en lienzo
           </button>
@@ -131,17 +148,22 @@ const submitQr = async () => {
 
       <!-- Banco Openverse -->
       <div v-else-if="mode === 'stock'" class="p-5 space-y-4">
-        <form @submit.prevent="buscarStock" class="flex gap-2">
+        <div v-if="!isOnline" class="px-3.5 py-2.5 rounded-xl bg-zinc-100 border border-zinc-300 text-zinc-700 text-[11px] font-semibold flex items-center gap-2">
+          <i class="bi bi-wifi-off text-zinc-500 text-sm shrink-0"></i>
+          <span>Sin conexión a internet. El banco de imágenes quedó inhabilitado hasta reconectarte.</span>
+        </div>
+        <form @submit.prevent="buscarStock" class="flex gap-2" :inert="!isOnline" :class="!isOnline ? 'opacity-50 grayscale pointer-events-none select-none' : ''">
           <input
             v-model="stockQuery"
             type="text"
+            :disabled="!isOnline"
             placeholder="Buscar fotos libres (gift, coffee, jewelry, flowers)..."
             class="flex-1 px-3.5 py-2 rounded-xl border border-brand-border text-xs font-semibold"
           />
           <button
             type="submit"
-            :disabled="searchingStock"
-            class="px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-bold cursor-pointer"
+            :disabled="searchingStock || !isOnline"
+            class="px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-bold cursor-pointer disabled:bg-zinc-300 disabled:text-zinc-500 disabled:cursor-not-allowed"
           >
             {{ searchingStock ? 'Buscando...' : 'Buscar' }}
           </button>

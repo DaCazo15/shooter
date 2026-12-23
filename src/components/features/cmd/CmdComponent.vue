@@ -5,6 +5,7 @@ import { useCmdStore } from '../../../stores/cmdStore'
 import { useAuthStore } from '../../../stores/authStore'
 import { useCatalogo } from '../../../composables/useCatalogo'
 import { useWhatsApp } from '../../../composables/useWhatsApp'
+import { useOfflineSync } from '../../../composables/useOfflineSync'
 import { useToast } from '../../../composables/useToast'
 import { resolverUid } from '../../../utils/resolverUid'
 import CmdVerificationGate from './CmdVerificationGate.vue'
@@ -17,6 +18,7 @@ const cmdStore = useCmdStore()
 const authStore = useAuthStore()
 const { catalogo, iniciarEscuchaCatalogo, detenerEscucha: detenerCatalogo } = useCatalogo()
 const { whatsappConfigurado } = useWhatsApp()
+const { isOnline, notifyOfflineRequired } = useOfflineSync()
 const toast = useToast()
 
 const seccionActiva = ref('hero')
@@ -88,7 +90,18 @@ watch(() => route.query?.tab, () => {
   sincronizarPestanaDesdeRuta()
 })
 
+watch(isOnline, (online) => {
+  if (!online) {
+    leftSidebarAbierto.value = false
+    rightInspectorAbierto.value = false
+  }
+})
+
 const handleGuardar = async () => {
+  if (!isOnline.value) {
+    notifyOfflineRequired()
+    return
+  }
   const uid = resolverUid(authStore.user?.uid)
   const cleanTitulo = (cmdStore.tituloSitio || '').trim()
   try {
@@ -126,15 +139,37 @@ const handleGuardar = async () => {
         <button
           type="button"
           @click="handleGuardar"
-          :disabled="cmdStore.guardando"
-          class="px-4 py-2 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          :disabled="cmdStore.guardando || !isOnline"
+          class="px-4 py-2 font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5"
+          :class="!isOnline
+            ? 'bg-zinc-300 text-zinc-500 cursor-not-allowed grayscale'
+            : 'bg-brand-primary hover:bg-brand-primary-hover text-white cursor-pointer disabled:opacity-50'"
         >
-          <i v-if="cmdStore.guardando" class="bi bi-arrow-repeat animate-spin"></i>
+          <i v-if="!isOnline" class="bi bi-wifi-off"></i>
+          <i v-else-if="cmdStore.guardando" class="bi bi-arrow-repeat animate-spin"></i>
           <i v-else class="bi bi-cloud-arrow-up-fill"></i>
-          <span>{{ cmdStore.guardando ? 'Guardando...' : 'Publicar Cambios' }}</span>
+          <span>{{ !isOnline ? 'Sin conexión' : cmdStore.guardando ? 'Guardando...' : 'Publicar Cambios' }}</span>
         </button>
       </div>
     </div>
+
+    <!-- Aviso si perdió internet estando dentro del Constructor -->
+    <div
+      v-if="!isOnline"
+      data-testid="cmd-offline-lock-banner"
+      class="p-3.5 bg-zinc-100 text-zinc-700 border border-zinc-300 rounded-2xl text-xs font-semibold flex items-center gap-2.5"
+    >
+      <i class="bi bi-wifi-off text-zinc-500 text-base shrink-0"></i>
+      <span>
+        Sin conexión a internet. Esta sección quedó inhabilitada; si sales de aquí no podrás volver a entrar hasta reconectarte.
+      </span>
+    </div>
+
+    <div
+      :inert="!isOnline"
+      class="space-y-4 transition-opacity"
+      :class="!isOnline ? 'pointer-events-none opacity-50 grayscale select-none' : ''"
+    >
 
     <!-- Confirmación -->
     <div v-if="guardadoExitoso" class="p-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold flex items-center gap-2">
@@ -213,5 +248,6 @@ const handleGuardar = async () => {
       @close="rightInspectorAbierto = false"
       @scroll-preview="scrollAPreview"
     />
+    </div>
   </div>
 </template>

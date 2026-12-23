@@ -73,6 +73,16 @@ export async function auditarRespuestaCalculadora({
   }
 
   if (useRemoteAi && localResult.needsAi) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return {
+        valid: false,
+        parsedData: null,
+        offlineBlocked: true,
+        feedback: 'Sin conexión a internet para interpretar texto libre con IA. Ingresa valores numéricos o usa las opciones rápidas.',
+        source: 'offline'
+      }
+    }
+
     const aiResult = await consultarAuditoriaRemota({
       step,
       userText,

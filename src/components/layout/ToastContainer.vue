@@ -6,6 +6,7 @@ const { toasts, dismissToast } = useToast()
 const iconClass = {
   success: 'bi-check-circle-fill text-emerald-500',
   error: 'bi-exclamation-circle-fill text-red-500',
+  warning: 'bi-wifi-off text-amber-500',
   info: 'bi-info-circle-fill text-brand-primary'
 }
 </script>

@@ -3,6 +3,8 @@ import { useAuthStore } from '../stores/authStore'
 import { getHostnameSubdomainInfo } from '../utils/subdomain'
 import { isChunkLoadError, recoverFromChunkError } from '../utils/chunkRecovery'
 import { setStatusBarAppearance } from '../utils/platform'
+import { isDeviceOffline } from '../utils/offlineSync'
+import { useOfflineSync } from '../composables/useOfflineSync'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -80,7 +82,7 @@ const router = createRouter({
           path: 'builder',
           name: 'dashboard-builder',
           component: () => import('../components/features/cmd/CmdComponent.vue'),
-          meta: { requiresAuth: true }
+          meta: { requiresAuth: true, requiresOnline: true }
         },
         {
           path: 'cmd',
@@ -185,7 +187,17 @@ router.beforeEach(async (to, from, next) => {
     }
   }
 
-  // 3. Rutas públicas (web, bio/linktree, not-found) se permiten libremente sin login
+  // 3. Secciones exclusivas de red o IA quedan clausuradas al perder conexión
+  if (to.matched.some(record => record.meta.requiresOnline) && isDeviceOffline()) {
+    const { notifyOfflineRequired } = useOfflineSync()
+    notifyOfflineRequired()
+    if (from.name && !from.matched.some(record => record.meta.requiresOnline)) {
+      return next(false)
+    }
+    return next({ name: 'dashboard-calculadora' })
+  }
+
+  // 4. Rutas públicas (web, bio/linktree, not-found) se permiten libremente sin login
   next()
 })
 

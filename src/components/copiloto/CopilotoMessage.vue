@@ -43,7 +43,7 @@ const formattedContent = computed(() => {
     <!-- Mensaje del Asistente -->
     <div v-else class="flex items-start gap-3 max-w-[95%]">
       <div class="w-7 h-7 rounded-lg bg-brand-surface border border-brand-border p-0.5 flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
-        <img src="/logo.png" alt="Wanter" class="w-full h-full object-contain" />
+        <img :src="'/logo.png'" alt="Wanter" class="w-full h-full object-contain" />
       </div>
 
       <div class="space-y-2 flex-1">
