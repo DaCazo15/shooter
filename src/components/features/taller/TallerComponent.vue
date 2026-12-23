@@ -220,11 +220,11 @@ const handleExport = async (tipo) => {
   exportando.value = true
   try {
     if (tipo === 'pdf') {
-      await exportarPdf(clone(disenoActual))
-      toast.success('Tarjeta exportada en PDF')
+      const res = await exportarPdf(clone(disenoActual))
+      toast.success(res?.method === 'android_downloads' ? `Guardado en ${res.location}` : 'Tarjeta exportada en PDF')
     } else {
-      await exportarPng(clone(disenoActual))
-      toast.success('Tarjeta descargada en PNG')
+      const res = await exportarPng(clone(disenoActual))
+      toast.success(res?.method === 'android_downloads' ? `Guardado en ${res.location}` : 'Tarjeta descargada en PNG')
     }
   } catch (err) {
     toast.error(err?.message || 'Error exportando tarjeta')

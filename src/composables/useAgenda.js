@@ -206,7 +206,7 @@ export function useAgenda() {
   const agregarTarea = async (payload) => {
     const uid = getUid()
     if (!uid) throw new Error('Usuario no autenticado')
-    const titulo = String(payload?.titulo || '').trim()
+    const titulo = String(payload?.titulo || '').trim().slice(0, 160)
     if (!titulo) throw new Error('El título de la tarea es obligatorio')
 
     const fecha = payload?.fecha || ''

@@ -298,6 +298,7 @@ describe('api/copilot (Cloudflare Workers AI)', () => {
     expect(spaRes.status).toBe(200)
     expect(assetsFetchMock).toHaveBeenCalledWith(spaReq)
     expect(spaRes.headers.get('content-security-policy')).toContain("default-src 'self'")
+    expect(spaRes.headers.get('content-security-policy')).toContain('https://static.cloudflareinsights.com')
     expect(spaRes.headers.get('strict-transport-security')).toContain('max-age=31536000')
     expect(spaRes.headers.get('x-content-type-options')).toBe('nosniff')
     expect(spaRes.headers.get('x-frame-options')).toBe('DENY')

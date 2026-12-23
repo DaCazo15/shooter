@@ -1,5 +1,6 @@
 import QRCode from 'qrcode'
 import { FORMATOS_TALLER, STICKERS_SVG } from '../components/features/taller/tallerConstants'
+import { dataUrlToBlob, exportBlobFile } from '../utils/fileExport'
 
 export const TALLER_DRAFT_KEY = 'wanter_taller_draft_v1'
 
@@ -331,11 +332,13 @@ export function useTaller() {
   const exportarPng = async (diseno) => {
     const dataUrl = await renderDisenoToDataUrl(diseno)
     if (!dataUrl) throw new Error('No se pudo renderizar la tarjeta')
-    const link = document.createElement('a')
-    link.download = `${safeSlug(diseno?.titulo)}.png`
-    link.href = dataUrl
-    link.click()
-    return dataUrl
+    const blob = dataUrlToBlob(dataUrl)
+    const fileName = `${safeSlug(diseno?.titulo)}.png`
+    const result = await exportBlobFile(blob, fileName, {
+      mimeType: 'image/png',
+      shareTitle: diseno?.titulo || 'Diseño Wanter'
+    })
+    return { dataUrl, ...result }
   }
 
   const exportarPdf = async (diseno) => {
@@ -350,8 +353,12 @@ export function useTaller() {
       format: [fmt.width, fmt.height]
     })
     pdf.addImage(dataUrl, 'PNG', 0, 0, fmt.width, fmt.height)
-    pdf.save(`${safeSlug(diseno?.titulo)}.pdf`)
-    return true
+    const pdfBlob = pdf.output('blob')
+    const fileName = `${safeSlug(diseno?.titulo)}.pdf`
+    return await exportBlobFile(pdfBlob, fileName, {
+      mimeType: 'application/pdf',
+      shareTitle: diseno?.titulo || 'Diseño Wanter PDF'
+    })
   }
 
   return {

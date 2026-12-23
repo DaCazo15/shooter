@@ -2,6 +2,7 @@
  * Genera el PDF descargable de una minuta de reunión con el logo de Wanter
  * estampado como marca de agua en la esquina inferior derecha de cada página.
  */
+import { exportBlobFile } from './fileExport'
 
 async function cargarLogoWatermarkBase64(logoUrl = '/logo.png', opacity = 0.16) {
   if (typeof window === 'undefined' || typeof document === 'undefined') return null
@@ -161,6 +162,11 @@ export async function generarMinutaPdf({
     .replace(/^-+|-+$/g, '')
     .slice(0, 40) || 'minuta'
 
-  doc.save(`wanter-minuta-${slug}.pdf`)
-  return `wanter-minuta-${slug}.pdf`
+  const fileName = `wanter-minuta-${slug}.pdf`
+  const pdfBlob = doc.output('blob')
+  await exportBlobFile(pdfBlob, fileName, {
+    mimeType: 'application/pdf',
+    shareTitle: titulo || 'Minuta Wanter'
+  })
+  return fileName
 }

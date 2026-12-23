@@ -7,11 +7,11 @@ const ipRateBuckets = new Map()
 
 const CSP_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
+  "script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' https://onrpcqrnxtflbbsfxkne.supabase.co wss://onrpcqrnxtflbbsfxkne.supabase.co https://api.openverse.org https://accounts.google.com https://wanterz.com https://*.wanterz.com blob:",
+  "connect-src 'self' https://onrpcqrnxtflbbsfxkne.supabase.co wss://onrpcqrnxtflbbsfxkne.supabase.co https://api.openverse.org https://accounts.google.com https://cloudflareinsights.com https://wanterz.com https://*.wanterz.com blob:",
   "media-src 'self' blob: data:",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",

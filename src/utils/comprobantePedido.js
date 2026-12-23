@@ -1,3 +1,5 @@
+import { exportBlobFile } from './fileExport'
+
 /**
  * Utilidades para generar comprobantes y cotizaciones (WhatsApp + Tarjeta PNG)
  */
@@ -222,10 +224,9 @@ export async function compartirODescargarComprobantePng(pedido, nombreMarca = 'W
     }
   }
 
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName
-  a.click()
-  URL.revokeObjectURL(url)
+  await exportBlobFile(blob, fileName, {
+    mimeType: 'image/png',
+    shareTitle: `Comprobante - ${nombreMarca}`,
+    shareText: generarTextoComprobantePedido(pedido, nombreMarca)
+  })
 }

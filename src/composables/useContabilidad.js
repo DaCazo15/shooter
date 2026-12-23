@@ -3,6 +3,7 @@ import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
 import { uniqueChannelName } from '../utils/realtime'
 import { calcularSaldoPendiente } from '../utils/comprobantePedido'
+import { exportBlobFile } from '../utils/fileExport'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -285,7 +286,7 @@ export function useContabilidad() {
       Estado: String(c.estado || '')
     }))
 
-    await writeXlsxFile([
+    const xlsxBlob = await writeXlsxFile([
       {
         sheet: 'Balance Mensual',
         objects: resumenRows,
@@ -326,7 +327,11 @@ export function useContabilidad() {
           { header: 'Estado', type: String, value: r => r.Estado, width: 12 }
         ]
       }
-    ]).toFile(`wanter-contabilidad-${balance.mes}.xlsx`)
+    ]).toBlob()
+    return await exportBlobFile(xlsxBlob, `wanter-contabilidad-${balance.mes}.xlsx`, {
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      shareTitle: `Contabilidad ${balance.mes}`
+    })
   }
 
   const exportarReporteMensualPdf = async ({ balance, businessName = 'Wanter', titulo = 'Estado de Resultados Mensual' }) => {
@@ -372,7 +377,10 @@ export function useContabilidad() {
       y += 5.5
     }
 
-    doc.save(`wanter-reporte-${balance.mes}.pdf`)
+    return await exportBlobFile(doc.output('blob'), `wanter-reporte-${balance.mes}.pdf`, {
+      mimeType: 'application/pdf',
+      shareTitle: titulo
+    })
   }
 
   const exportarCierreCajaPdf = async ({ movimientos = [], cuentas = [], businessName = 'Wanter' }) => {
@@ -409,7 +417,10 @@ export function useContabilidad() {
       y += 5.5
     })
 
-    doc.save(`wanter-cierre-caja-${hoy}.pdf`)
+    return await exportBlobFile(doc.output('blob'), `wanter-cierre-caja-${hoy}.pdf`, {
+      mimeType: 'application/pdf',
+      shareTitle: `Cierre de Caja (${hoy})`
+    })
   }
 
   return {

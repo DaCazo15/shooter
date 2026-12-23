@@ -33,7 +33,10 @@ const boardRef = ref(null)
 
 const submitQuick = () => {
   const titulo = quickTitle.value.trim()
-  if (!titulo) return
+  if (!titulo) {
+    emit('new-task')
+    return
+  }
   emit('quick-add', titulo)
   quickTitle.value = ''
 }
