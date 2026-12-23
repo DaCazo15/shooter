@@ -1,0 +1,17 @@
+{
+  "name": "Wanter — Business Suite & Builder",
+  "short_name": "Wanter",
+  "description": "Gestión comercial, taller, calculadora IA, caja multimoneda y constructor web para emprendedores.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F9F9F6",
+  "theme_color": "#18181B",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

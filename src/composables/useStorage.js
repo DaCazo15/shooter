@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
+import { isDeviceOffline, isNetworkError } from '../utils/offlineSync'
 
 const BUCKET = 'wanter-media'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -33,14 +34,17 @@ export function useStorage() {
     const safeExt = validarArchivoImagen(file)
     const uid = resolverUid()
 
-    if (!supabase || !UUID_REGEX.test(uid)) {
-      // Fallback local en modo demo usando Data URL
-      return await new Promise((resolve, reject) => {
+    const readAsDataUrl = () =>
+      new Promise((resolve, reject) => {
         const reader = new FileReader()
         reader.onload = () => resolve(String(reader.result || ''))
         reader.onerror = () => reject(new Error('No se pudo leer la imagen'))
         reader.readAsDataURL(file)
       })
+
+    if (!supabase || !UUID_REGEX.test(uid) || isDeviceOffline()) {
+      // Fallback local en modo demo o sin internet (se sube a wanter-media al sincronizar)
+      return await readAsDataUrl()
     }
 
     subiendo.value = true
@@ -59,6 +63,11 @@ export function useStorage() {
 
       const { data } = supabase.storage.from(BUCKET).getPublicUrl(filePath)
       return data?.publicUrl || ''
+    } catch (err) {
+      if (isNetworkError(err)) {
+        return await readAsDataUrl()
+      }
+      throw err
     } finally {
       subiendo.value = false
     }

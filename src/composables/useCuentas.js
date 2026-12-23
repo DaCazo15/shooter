@@ -2,6 +2,8 @@ import { ref, computed } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
 import { uniqueChannelName } from '../utils/realtime'
+import { generateOfflineUuid, writeCachedCollection } from '../utils/offlineSync'
+import { loadCollectionOfflineAware, mutateOfflineAware } from '../utils/offlineCollection'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -214,36 +216,51 @@ export function useCuentas() {
       cargando.value = false
       return
     }
-    const { data, error } = await supabase
-      .from('cuentas')
-      .select('*')
-      .eq('user_id', uid)
-      .order('created_at', { ascending: false })
-
-    if (error) {
-      console.error('Error cargando cuentas:', error.message)
-    } else {
-      cuentas.value = (data || []).map(mapRowToCuenta)
-      if (cuentas.value.length === 0) {
-        await asegurarCajaInicial(uid)
+    await loadCollectionOfflineAware({
+      uid,
+      collection: 'cuentas',
+      fetchFn: async () => {
+        const { data, error } = await supabase
+          .from('cuentas')
+          .select('*')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false })
+        if (error) throw error
+        return (data || []).map(mapRowToCuenta)
+      },
+      applyRows: (rows) => {
+        cuentas.value = rows.map(mapRowToCuenta)
       }
+    })
+    if (cuentas.value.length === 0) {
+      await asegurarCajaInicial(uid)
     }
     cargando.value = false
   }
 
   const fetchMovimientos = async (uid) => {
     if (!supabase || !UUID_REGEX.test(uid)) return
-    const { data, error } = await supabase
-      .from('movimientos_caja')
-      .select('*')
-      .eq('user_id', uid)
-      .order('fecha', { ascending: false })
-      .limit(200)
-
-    if (!error) {
-      movimientos.value = (data || []).map(mapRowToMovimiento)
-    }
+    await loadCollectionOfflineAware({
+      uid,
+      collection: 'movimientos_caja',
+      fetchFn: async () => {
+        const { data, error } = await supabase
+          .from('movimientos_caja')
+          .select('*')
+          .eq('user_id', uid)
+          .order('fecha', { ascending: false })
+          .limit(200)
+        if (error) throw error
+        return (data || []).map(mapRowToMovimiento)
+      },
+      applyRows: (rows) => {
+        movimientos.value = rows.map(mapRowToMovimiento)
+      }
+    })
   }
+
+  let cuentasSyncHandler = null
+  let movsSyncHandler = null
 
   const cargarCuentas = () => {
     const uid = getUid()
@@ -252,6 +269,10 @@ export function useCuentas() {
     if (cuentasChannel && supabase) {
       supabase.removeChannel(cuentasChannel)
       cuentasChannel = null
+    }
+    if (cuentasSyncHandler && typeof window !== 'undefined') {
+      window.removeEventListener('wanter:offline-synced', cuentasSyncHandler)
+      cuentasSyncHandler = null
     }
 
     cargando.value = true
@@ -266,12 +287,20 @@ export function useCuentas() {
           () => fetchCuentas(uid)
         )
         .subscribe()
+      if (typeof window !== 'undefined') {
+        cuentasSyncHandler = () => fetchCuentas(uid)
+        window.addEventListener('wanter:offline-synced', cuentasSyncHandler)
+      }
     }
 
     return () => {
       if (cuentasChannel && supabase) {
         supabase.removeChannel(cuentasChannel)
         cuentasChannel = null
+      }
+      if (cuentasSyncHandler && typeof window !== 'undefined') {
+        window.removeEventListener('wanter:offline-synced', cuentasSyncHandler)
+        cuentasSyncHandler = null
       }
     }
   }
@@ -283,6 +312,10 @@ export function useCuentas() {
     if (movsChannel && supabase) {
       supabase.removeChannel(movsChannel)
       movsChannel = null
+    }
+    if (movsSyncHandler && typeof window !== 'undefined') {
+      window.removeEventListener('wanter:offline-synced', movsSyncHandler)
+      movsSyncHandler = null
     }
 
     fetchMovimientos(uid)
@@ -296,12 +329,20 @@ export function useCuentas() {
           () => fetchMovimientos(uid)
         )
         .subscribe()
+      if (typeof window !== 'undefined') {
+        movsSyncHandler = () => fetchMovimientos(uid)
+        window.addEventListener('wanter:offline-synced', movsSyncHandler)
+      }
     }
 
     return () => {
       if (movsChannel && supabase) {
         supabase.removeChannel(movsChannel)
         movsChannel = null
+      }
+      if (movsSyncHandler && typeof window !== 'undefined') {
+        window.removeEventListener('wanter:offline-synced', movsSyncHandler)
+        movsSyncHandler = null
       }
     }
   }
@@ -317,57 +358,85 @@ export function useCuentas() {
     try {
       if (supabase && UUID_REGEX.test(uid) && (!id || !String(id).startsWith('local_'))) {
         if (id) {
-          let { data, error } = await supabase
-            .from('cuentas')
-            .update({ nombre, moneda, tipo_cuenta: tipoCuenta, saldo_inicial: saldoNum })
-            .eq('id', id)
-            .eq('user_id', uid)
-            .select()
-            .single()
-          if (error && String(error.message || '').includes('tipo_cuenta')) {
-            ;({ data, error } = await supabase
-              .from('cuentas')
-              .update({ nombre, moneda, saldo_inicial: saldoNum })
-              .eq('id', id)
-              .eq('user_id', uid)
-              .select()
-              .single())
-          }
-          if (error) throw error
+          const patch = { nombre, moneda, tipo_cuenta: tipoCuenta, saldo_inicial: saldoNum }
           guardarTipoCuentaLocal(id, tipoCuenta)
           const idx = cuentas.value.findIndex(c => c.id === id)
-          if (idx !== -1 && data) cuentas.value[idx] = mapRowToCuenta({ ...data, tipoCuenta })
+          const optimistic = idx !== -1
+            ? { ...cuentas.value[idx], nombre, moneda, tipoCuenta, saldoInicial: saldoNum }
+            : mapRowToCuenta({ id, ...patch })
+          if (idx !== -1) cuentas.value[idx] = optimistic
+
+          await mutateOfflineAware({
+            uid,
+            collection: 'cuentas',
+            op: 'update',
+            recordId: id,
+            payload: patch,
+            localRow: optimistic,
+            getSnapshot: () => cuentas.value,
+            onlineFn: async () => {
+              let { data, error } = await supabase
+                .from('cuentas')
+                .update(patch)
+                .eq('id', id)
+                .eq('user_id', uid)
+                .select()
+                .single()
+              if (error && String(error.message || '').includes('tipo_cuenta')) {
+                ;({ data, error } = await supabase
+                  .from('cuentas')
+                  .update({ nombre, moneda, saldo_inicial: saldoNum })
+                  .eq('id', id)
+                  .eq('user_id', uid)
+                  .select()
+                  .single())
+              }
+              if (error) throw error
+              const cIdx = cuentas.value.findIndex(c => c.id === id)
+              if (cIdx !== -1 && data) cuentas.value[cIdx] = mapRowToCuenta({ ...data, tipoCuenta })
+              return data
+            }
+          })
         } else {
-          let { data, error } = await supabase
-            .from('cuentas')
-            .insert({
-              user_id: uid,
-              nombre,
-              moneda,
-              tipo_cuenta: tipoCuenta,
-              saldo_inicial: saldoNum,
-              saldo_actual: saldoNum
-            })
-            .select()
-            .single()
-          if (error && String(error.message || '').includes('tipo_cuenta')) {
-            ;({ data, error } = await supabase
-              .from('cuentas')
-              .insert({
-                user_id: uid,
-                nombre,
-                moneda,
-                saldo_inicial: saldoNum,
-                saldo_actual: saldoNum
-              })
-              .select()
-              .single())
+          const newId = generateOfflineUuid()
+          const insertPayload = {
+            nombre,
+            moneda,
+            tipo_cuenta: tipoCuenta,
+            saldo_inicial: saldoNum,
+            saldo_actual: saldoNum
           }
-          if (error) throw error
-          if (data?.id) guardarTipoCuentaLocal(data.id, tipoCuenta)
-          if (data && !cuentas.value.some(c => c.id === data.id)) {
-            cuentas.value.unshift(mapRowToCuenta({ ...data, tipoCuenta }))
-          }
+          guardarTipoCuentaLocal(newId, tipoCuenta)
+          const optimistic = mapRowToCuenta({ id: newId, uid, ...insertPayload, tipoCuenta })
+          cuentas.value.unshift(optimistic)
+
+          await mutateOfflineAware({
+            uid,
+            collection: 'cuentas',
+            op: 'insert',
+            recordId: newId,
+            payload: insertPayload,
+            localRow: optimistic,
+            getSnapshot: () => cuentas.value,
+            onlineFn: async () => {
+              let { data, error } = await supabase
+                .from('cuentas')
+                .insert({ id: newId, user_id: uid, ...insertPayload })
+                .select()
+                .single()
+              if (error && String(error.message || '').includes('tipo_cuenta')) {
+                ;({ data, error } = await supabase
+                  .from('cuentas')
+                  .insert({ id: newId, user_id: uid, nombre, moneda, saldo_inicial: saldoNum, saldo_actual: saldoNum })
+                  .select()
+                  .single())
+              }
+              if (error) throw error
+              const cIdx = cuentas.value.findIndex(c => c.id === newId)
+              if (cIdx !== -1 && data) cuentas.value[cIdx] = mapRowToCuenta({ ...data, tipoCuenta })
+              return data
+            }
+          })
         }
       } else {
         if (id) {
@@ -450,20 +519,44 @@ export function useCuentas() {
     errorGuardado.value = null
     try {
       if (supabase && UUID_REGEX.test(uid) && !String(cuentaId).startsWith('local_')) {
-        // El trigger private.aplicar_movimiento_caja() actualiza saldo_actual atómicamente en Postgres
-        const { data, error } = await supabase
-          .from('movimientos_caja')
-          .insert({ user_id: uid, ...nuevoMovimiento })
-          .select()
-          .single()
-        if (error) throw error
+        const movId = generateOfflineUuid()
+        const optimisticMov = mapRowToMovimiento({ id: movId, ...nuevoMovimiento })
+        movimientos.value.unshift(optimisticMov)
 
         const idx = cuentas.value.findIndex(c => c.id === cuentaId)
         if (idx !== -1) {
           cuentas.value[idx].saldoActual = (cuentas.value[idx].saldoActual ?? 0) + delta
+          await writeCachedCollection(uid, 'cuentas', cuentas.value)
         }
-        if (data && !movimientos.value.some(m => m.id === data.id)) {
-          movimientos.value.unshift(mapRowToMovimiento(data))
+
+        try {
+          await mutateOfflineAware({
+            uid,
+            collection: 'movimientos_caja',
+            op: 'insert',
+            recordId: movId,
+            payload: nuevoMovimiento,
+            localRow: optimisticMov,
+            getSnapshot: () => movimientos.value,
+            onlineFn: async () => {
+              // El trigger private.aplicar_movimiento_caja() actualiza saldo_actual atómicamente en Postgres
+              const { data, error } = await supabase
+                .from('movimientos_caja')
+                .insert({ id: movId, user_id: uid, ...nuevoMovimiento })
+                .select()
+                .single()
+              if (error) throw error
+              const mIdx = movimientos.value.findIndex(m => m.id === movId)
+              if (mIdx !== -1 && data) movimientos.value[mIdx] = mapRowToMovimiento(data)
+              return data
+            }
+          })
+        } catch (err) {
+          movimientos.value = movimientos.value.filter(m => m.id !== movId)
+          if (idx !== -1) {
+            cuentas.value[idx].saldoActual = (cuentas.value[idx].saldoActual ?? 0) - delta
+          }
+          throw err
         }
       } else {
         const idx = cuentas.value.findIndex(c => c.id === cuentaId)
@@ -568,11 +661,20 @@ export function useCuentas() {
     const uid = getUid()
 
     try {
-      if (supabase && UUID_REGEX.test(uid) && !String(id).startsWith('local_')) {
-        const { error } = await supabase.from('cuentas').delete().eq('id', id).eq('user_id', uid)
-        if (error) throw error
-      }
       cuentas.value = cuentas.value.filter(c => c.id !== id)
+      if (supabase && UUID_REGEX.test(uid) && !String(id).startsWith('local_')) {
+        await mutateOfflineAware({
+          uid,
+          collection: 'cuentas',
+          op: 'delete',
+          recordId: id,
+          getSnapshot: () => cuentas.value,
+          onlineFn: async () => {
+            const { error } = await supabase.from('cuentas').delete().eq('id', id).eq('user_id', uid)
+            if (error) throw error
+          }
+        })
+      }
     } catch (error) {
       errorGuardado.value = error.message || 'Error al eliminar cuenta'
       throw error

@@ -2,6 +2,8 @@ import { ref, computed } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
 import { uniqueChannelName } from '../utils/realtime'
+import { generateOfflineUuid } from '../utils/offlineSync'
+import { loadCollectionOfflineAware, mutateOfflineAware } from '../utils/offlineCollection'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -144,19 +146,26 @@ export function useCatalogo(initialUid = null, options = {}) {
       return
     }
 
-    const { data, error } = await supabase
-      .from('catalogo')
-      .select('*')
-      .eq('user_id', uid)
-      .order('created_at', { ascending: false })
-
-    if (error) {
-      console.warn('Error cargando catálogo:', error.message)
-    } else {
-      catalogo.value = adjuntarChatLocal(data || [])
-    }
+    await loadCollectionOfflineAware({
+      uid,
+      collection: 'catalogo',
+      fetchFn: async () => {
+        const { data, error } = await supabase
+          .from('catalogo')
+          .select('*')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false })
+        if (error) throw error
+        return adjuntarChatLocal(data || [])
+      },
+      applyRows: (rows) => {
+        catalogo.value = adjuntarChatLocal(rows)
+      }
+    })
     cargando.value = false
   }
+
+  let syncHandler = null
 
   const iniciarEscuchaCatalogo = (customUid = null) => {
     detenerEscucha()
@@ -178,6 +187,11 @@ export function useCatalogo(initialUid = null, options = {}) {
           () => cargarCatalogo(uid)
         )
         .subscribe()
+
+      if (typeof window !== 'undefined') {
+        syncHandler = () => cargarCatalogo(uid)
+        window.addEventListener('wanter:offline-synced', syncHandler)
+      }
     }
   }
 
@@ -185,6 +199,10 @@ export function useCatalogo(initialUid = null, options = {}) {
     if (realtimeChannel && supabase) {
       supabase.removeChannel(realtimeChannel)
       realtimeChannel = null
+    }
+    if (syncHandler && typeof window !== 'undefined') {
+      window.removeEventListener('wanter:offline-synced', syncHandler)
+      syncHandler = null
     }
   }
 
@@ -209,24 +227,41 @@ export function useCatalogo(initialUid = null, options = {}) {
     const payload = calculoChat ? { ...basePayload, calculo_chat: calculoChat } : basePayload
 
     if (!esPublico && supabase && UUID_REGEX.test(uid)) {
-      let { data, error } = await supabase.from('catalogo').insert(payload).select().single()
-      if (error && (String(error.message || '').includes('calculo_chat') || String(error.message || '').includes('subcategoria'))) {
-        const fallbackPayload = { ...basePayload }
-        if (String(error.message || '').includes('subcategoria')) delete fallbackPayload.subcategoria
-        ;({ data, error } = await supabase.from('catalogo').insert(fallbackPayload).select().single())
-      }
-      if (error) {
-        errorGuardado.value = error.message
-        throw error
-      }
-      if (data?.id && calculoChat) {
-        guardarChatCatalogoLocal(data.id, calculoChat)
-      }
-      const hydrated = data ? { ...data, calculo_chat: data.calculo_chat || calculoChat || null } : data
-      if (hydrated && !catalogo.value.some(p => p.id === hydrated.id)) {
-        catalogo.value.unshift(hydrated)
-      }
-      return hydrated
+      const recordId = generateOfflineUuid()
+      const optimistic = { id: recordId, ...payload, created_at: new Date().toISOString() }
+      catalogo.value.unshift(optimistic)
+      if (calculoChat) guardarChatCatalogoLocal(recordId, calculoChat)
+
+      const { queued, result } = await mutateOfflineAware({
+        uid,
+        collection: 'catalogo',
+        op: 'insert',
+        recordId,
+        payload,
+        localRow: optimistic,
+        getSnapshot: () => catalogo.value,
+        onlineFn: async () => {
+          let { data, error } = await supabase
+            .from('catalogo')
+            .insert({ id: recordId, ...payload })
+            .select()
+            .single()
+          if (error && (String(error.message || '').includes('calculo_chat') || String(error.message || '').includes('subcategoria'))) {
+            const fallbackPayload = { id: recordId, ...basePayload }
+            if (String(error.message || '').includes('subcategoria')) delete fallbackPayload.subcategoria
+            ;({ data, error } = await supabase.from('catalogo').insert(fallbackPayload).select().single())
+          }
+          if (error) {
+            errorGuardado.value = error.message
+            throw error
+          }
+          const hydrated = data ? { ...data, calculo_chat: data.calculo_chat || calculoChat || null } : optimistic
+          const idx = catalogo.value.findIndex(p => p.id === recordId)
+          if (idx !== -1) catalogo.value[idx] = hydrated
+          return hydrated
+        }
+      })
+      return queued ? optimistic : result
     }
 
     const localItem = { id: `local_${Date.now()}`, ...payload }
@@ -266,35 +301,51 @@ export function useCatalogo(initialUid = null, options = {}) {
     }
 
     if (supabase && UUID_REGEX.test(uid) && !String(id).startsWith('local_')) {
-      let { data, error } = await supabase
-        .from('catalogo')
-        .update(payload)
-        .eq('id', id)
-        .eq('user_id', uid)
-        .select()
-        .single()
-      if (error && (String(error.message || '').includes('calculo_chat') || String(error.message || '').includes('subcategoria'))) {
-        const fallbackPayload = { ...basePayload }
-        if (String(error.message || '').includes('subcategoria')) delete fallbackPayload.subcategoria
-        ;({ data, error } = await supabase
-          .from('catalogo')
-          .update(fallbackPayload)
-          .eq('id', id)
-          .eq('user_id', uid)
-          .select()
-          .single())
-      }
-      if (error) {
-        errorGuardado.value = error.message
-        throw error
-      }
       const idx = catalogo.value.findIndex(p => p.id === id)
-      if (idx !== -1 && data) {
-        catalogo.value[idx] = {
-          ...data,
-          calculo_chat: data.calculo_chat || (calculoChat !== undefined ? calculoChat : catalogo.value[idx]?.calculo_chat || null)
+      const optimistic = idx !== -1 ? { ...catalogo.value[idx], ...payload } : { id, ...payload }
+      if (idx !== -1) catalogo.value[idx] = optimistic
+
+      await mutateOfflineAware({
+        uid,
+        collection: 'catalogo',
+        op: 'update',
+        recordId: id,
+        payload,
+        localRow: optimistic,
+        getSnapshot: () => catalogo.value,
+        onlineFn: async () => {
+          let { data, error } = await supabase
+            .from('catalogo')
+            .update(payload)
+            .eq('id', id)
+            .eq('user_id', uid)
+            .select()
+            .single()
+          if (error && (String(error.message || '').includes('calculo_chat') || String(error.message || '').includes('subcategoria'))) {
+            const fallbackPayload = { ...basePayload }
+            if (String(error.message || '').includes('subcategoria')) delete fallbackPayload.subcategoria
+            ;({ data, error } = await supabase
+              .from('catalogo')
+              .update(fallbackPayload)
+              .eq('id', id)
+              .eq('user_id', uid)
+              .select()
+              .single())
+          }
+          if (error) {
+            errorGuardado.value = error.message
+            throw error
+          }
+          const cIdx = catalogo.value.findIndex(p => p.id === id)
+          if (cIdx !== -1 && data) {
+            catalogo.value[cIdx] = {
+              ...data,
+              calculo_chat: data.calculo_chat || (calculoChat !== undefined ? calculoChat : catalogo.value[cIdx]?.calculo_chat || null)
+            }
+          }
+          return data
         }
-      }
+      })
     } else {
       const idx = catalogo.value.findIndex(p => p.id === id)
       if (idx !== -1) catalogo.value[idx] = { ...catalogo.value[idx], ...payload }
@@ -312,15 +363,24 @@ export function useCatalogo(initialUid = null, options = {}) {
   const eliminarProducto = async (id, customUid = null) => {
     errorGuardado.value = null
     const uid = getUid(customUid)
-    if (supabase && UUID_REGEX.test(uid) && !String(id).startsWith('local_')) {
-      const { error } = await supabase.from('catalogo').delete().eq('id', id).eq('user_id', uid)
-      if (error) {
-        errorGuardado.value = error.message
-        throw error
-      }
-    }
     catalogo.value = catalogo.value.filter(p => p.id !== id)
     guardarChatCatalogoLocal(id, null)
+    if (supabase && UUID_REGEX.test(uid) && !String(id).startsWith('local_')) {
+      await mutateOfflineAware({
+        uid,
+        collection: 'catalogo',
+        op: 'delete',
+        recordId: id,
+        getSnapshot: () => catalogo.value,
+        onlineFn: async () => {
+          const { error } = await supabase.from('catalogo').delete().eq('id', id).eq('user_id', uid)
+          if (error) {
+            errorGuardado.value = error.message
+            throw error
+          }
+        }
+      })
+    }
     if (DEMO_MODE) {
       guardarDemoCatalogo(leerDemoCatalogo().filter(p => p.id !== id))
     }

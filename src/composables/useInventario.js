@@ -2,6 +2,8 @@ import { ref } from 'vue'
 import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
 import { uniqueChannelName } from '../utils/realtime'
+import { generateOfflineUuid } from '../utils/offlineSync'
+import { loadCollectionOfflineAware, mutateOfflineAware } from '../utils/offlineCollection'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -32,24 +34,35 @@ export function useInventario(initialUid = null) {
       cargando.value = false
       return
     }
-    const { data, error } = await supabase
-      .from('inventario')
-      .select('*')
-      .eq('user_id', uid)
-      .order('created_at', { ascending: false })
-
-    if (error) {
-      console.warn('Error cargando inventario:', error.message)
-    } else {
-      materiales.value = (data || []).map(mapRowToMaterial)
-    }
+    await loadCollectionOfflineAware({
+      uid,
+      collection: 'inventario',
+      fetchFn: async () => {
+        const { data, error } = await supabase
+          .from('inventario')
+          .select('*')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false })
+        if (error) throw error
+        return (data || []).map(mapRowToMaterial)
+      },
+      applyRows: (rows) => {
+        materiales.value = rows.map(mapRowToMaterial)
+      }
+    })
     cargando.value = false
   }
+
+  let syncHandler = null
 
   const obtenerMateriales = (customUid = null) => {
     if (realtimeChannel && supabase) {
       supabase.removeChannel(realtimeChannel)
       realtimeChannel = null
+    }
+    if (syncHandler && typeof window !== 'undefined') {
+      window.removeEventListener('wanter:offline-synced', syncHandler)
+      syncHandler = null
     }
     cargando.value = true
     const uid = getUid(customUid)
@@ -69,12 +82,20 @@ export function useInventario(initialUid = null) {
           () => cargarMateriales(uid)
         )
         .subscribe()
+      if (typeof window !== 'undefined') {
+        syncHandler = () => cargarMateriales(uid)
+        window.addEventListener('wanter:offline-synced', syncHandler)
+      }
     }
 
     return () => {
       if (realtimeChannel && supabase) {
         supabase.removeChannel(realtimeChannel)
         realtimeChannel = null
+      }
+      if (syncHandler && typeof window !== 'undefined') {
+        window.removeEventListener('wanter:offline-synced', syncHandler)
+        syncHandler = null
       }
     }
   }
@@ -113,26 +134,58 @@ export function useInventario(initialUid = null) {
     try {
       if (supabase && UUID_REGEX.test(uid)) {
         if (materialEditar.value?.id && !String(materialEditar.value.id).startsWith('local_')) {
-          const { data, error } = await supabase
-            .from('inventario')
-            .update({ ...payload, updated_at: new Date().toISOString() })
-            .eq('id', materialEditar.value.id)
-            .eq('user_id', uid)
-            .select()
-            .single()
-          if (error) throw error
-          const idx = materiales.value.findIndex(m => m.id === materialEditar.value.id)
-          if (idx !== -1 && data) materiales.value[idx] = mapRowToMaterial(data)
+          const targetId = materialEditar.value.id
+          const optimistic = mapRowToMaterial({ id: targetId, ...payload })
+          const idx = materiales.value.findIndex(m => m.id === targetId)
+          if (idx !== -1) materiales.value[idx] = optimistic
+
+          await mutateOfflineAware({
+            uid,
+            collection: 'inventario',
+            op: 'update',
+            recordId: targetId,
+            payload: { ...payload, updated_at: new Date().toISOString() },
+            localRow: optimistic,
+            getSnapshot: () => materiales.value,
+            onlineFn: async () => {
+              const { data, error } = await supabase
+                .from('inventario')
+                .update({ ...payload, updated_at: new Date().toISOString() })
+                .eq('id', targetId)
+                .eq('user_id', uid)
+                .select()
+                .single()
+              if (error) throw error
+              const mIdx = materiales.value.findIndex(m => m.id === targetId)
+              if (mIdx !== -1 && data) materiales.value[mIdx] = mapRowToMaterial(data)
+              return data
+            }
+          })
         } else {
-          const { data, error } = await supabase
-            .from('inventario')
-            .insert({ user_id: uid, ...payload })
-            .select()
-            .single()
-          if (error) throw error
-          if (data && !materiales.value.some(m => m.id === data.id)) {
-            materiales.value.unshift(mapRowToMaterial(data))
-          }
+          const newId = generateOfflineUuid()
+          const optimistic = mapRowToMaterial({ id: newId, ...payload })
+          materiales.value.unshift(optimistic)
+
+          await mutateOfflineAware({
+            uid,
+            collection: 'inventario',
+            op: 'insert',
+            recordId: newId,
+            payload,
+            localRow: optimistic,
+            getSnapshot: () => materiales.value,
+            onlineFn: async () => {
+              const { data, error } = await supabase
+                .from('inventario')
+                .insert({ id: newId, user_id: uid, ...payload })
+                .select()
+                .single()
+              if (error) throw error
+              const mIdx = materiales.value.findIndex(m => m.id === newId)
+              if (mIdx !== -1 && data) materiales.value[mIdx] = mapRowToMaterial(data)
+              return data
+            }
+          })
         }
       } else {
         const localItem = mapRowToMaterial({
@@ -162,11 +215,20 @@ export function useInventario(initialUid = null) {
     const uid = getUid(customUid)
 
     try {
-      if (supabase && UUID_REGEX.test(uid) && !String(id).startsWith('local_')) {
-        const { error } = await supabase.from('inventario').delete().eq('id', id).eq('user_id', uid)
-        if (error) throw error
-      }
       materiales.value = materiales.value.filter(m => m.id !== id)
+      if (supabase && UUID_REGEX.test(uid) && !String(id).startsWith('local_')) {
+        await mutateOfflineAware({
+          uid,
+          collection: 'inventario',
+          op: 'delete',
+          recordId: id,
+          getSnapshot: () => materiales.value,
+          onlineFn: async () => {
+            const { error } = await supabase.from('inventario').delete().eq('id', id).eq('user_id', uid)
+            if (error) throw error
+          }
+        })
+      }
     } catch (error) {
       errorGuardado.value = error.message || 'Error al eliminar el material'
       throw error

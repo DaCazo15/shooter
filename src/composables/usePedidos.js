@@ -4,6 +4,8 @@ import { resolverUid } from '../utils/resolverUid'
 import { uniqueChannelName } from '../utils/realtime'
 import { calcularTotalAbonado, calcularSaldoPendiente } from '../utils/comprobantePedido'
 import { useNotificaciones } from './useNotificaciones'
+import { generateOfflineUuid } from '../utils/offlineSync'
+import { loadCollectionOfflineAware, mutateOfflineAware } from '../utils/offlineCollection'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -95,6 +97,8 @@ export function usePedidos() {
 
   const getUid = () => resolverUid()
 
+  let syncHandler = null
+
   const cargarPedidos = async (uid) => {
     if (!supabase || !UUID_REGEX.test(uid)) {
       if (DEMO_MODE) {
@@ -133,19 +137,24 @@ export function usePedidos() {
       return
     }
 
-    const { data, error } = await supabase
-      .from('pedidos')
-      .select('*')
-      .eq('user_id', uid)
-      .order('created_at', { ascending: false })
-
-    if (error) {
-      console.warn('Error cargando pedidos:', error.message)
-    } else {
-      pedidos.value = (data || []).map(mapRowToPedido)
-      sincronizarRecordatoriosPedidos(pedidos.value)
-      verificarRecordatoriosHoy({ pedidosList: pedidos.value })
-    }
+    await loadCollectionOfflineAware({
+      uid,
+      collection: 'pedidos',
+      fetchFn: async () => {
+        const { data, error } = await supabase
+          .from('pedidos')
+          .select('*')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false })
+        if (error) throw error
+        return (data || []).map(mapRowToPedido)
+      },
+      applyRows: (rows) => {
+        pedidos.value = rows.map(mapRowToPedido)
+      }
+    })
+    sincronizarRecordatoriosPedidos(pedidos.value)
+    verificarRecordatoriosHoy({ pedidosList: pedidos.value })
     cargando.value = false
   }
 
@@ -166,6 +175,10 @@ export function usePedidos() {
           () => cargarPedidos(uid)
         )
         .subscribe()
+      if (typeof window !== 'undefined') {
+        syncHandler = () => cargarPedidos(uid)
+        window.addEventListener('wanter:offline-synced', syncHandler)
+      }
     }
   }
 
@@ -173,6 +186,10 @@ export function usePedidos() {
     if (realtimeChannel && supabase) {
       supabase.removeChannel(realtimeChannel)
       realtimeChannel = null
+    }
+    if (syncHandler && typeof window !== 'undefined') {
+      window.removeEventListener('wanter:offline-synced', syncHandler)
+      syncHandler = null
     }
   }
 
@@ -217,16 +234,37 @@ export function usePedidos() {
 
     let pedidoCreado
     if (supabase && UUID_REGEX.test(uid)) {
-      const { data, error } = await supabase
-        .from('pedidos')
-        .insert({ user_id: uid, ...payload })
-        .select()
-        .single()
-      if (error) throw error
-      pedidoCreado = mapRowToPedido(data)
-      if (!pedidos.value.some(p => p.id === pedidoCreado.id)) {
-        pedidos.value.unshift(pedidoCreado)
-      }
+      const recordId = generateOfflineUuid()
+      const optimistic = mapRowToPedido({
+        id: recordId,
+        ...payload,
+        created_at: new Date().toISOString()
+      })
+      pedidos.value.unshift(optimistic)
+      pedidoCreado = optimistic
+
+      await mutateOfflineAware({
+        uid,
+        collection: 'pedidos',
+        op: 'insert',
+        recordId,
+        payload,
+        localRow: optimistic,
+        getSnapshot: () => pedidos.value,
+        onlineFn: async () => {
+          const { data, error } = await supabase
+            .from('pedidos')
+            .insert({ id: recordId, user_id: uid, ...payload })
+            .select()
+            .single()
+          if (error) throw error
+          const hydrated = mapRowToPedido(data)
+          const idx = pedidos.value.findIndex(p => p.id === recordId)
+          if (idx !== -1) pedidos.value[idx] = hydrated
+          pedidoCreado = hydrated
+          return hydrated
+        }
+      })
     } else {
       pedidoCreado = mapRowToPedido({
         id: `local_ped_${Date.now()}`,
@@ -271,17 +309,27 @@ export function usePedidos() {
     }
 
     const abonosActualizados = [...(pedido.abonos || []), nuevoAbono]
+    pedido.abonos = abonosActualizados
 
     if (supabase && UUID_REGEX.test(uid) && !String(pedidoId).startsWith('local_') && !String(pedidoId).startsWith('demo_')) {
-      const { error } = await supabase
-        .from('pedidos')
-        .update({ abonos: abonosActualizados })
-        .eq('id', pedidoId)
-        .eq('user_id', uid)
-      if (error) throw error
-      pedido.abonos = abonosActualizados
+      await mutateOfflineAware({
+        uid,
+        collection: 'pedidos',
+        op: 'update',
+        recordId: pedidoId,
+        payload: { abonos: abonosActualizados },
+        localRow: { ...pedido },
+        getSnapshot: () => pedidos.value,
+        onlineFn: async () => {
+          const { error } = await supabase
+            .from('pedidos')
+            .update({ abonos: abonosActualizados })
+            .eq('id', pedidoId)
+            .eq('user_id', uid)
+          if (error) throw error
+        }
+      })
     } else {
-      pedido.abonos = abonosActualizados
       syncDemoOrdersStorage(pedidos.value)
     }
 
@@ -300,17 +348,28 @@ export function usePedidos() {
     const uid = getUid()
     if (!uid) return
 
-    if (supabase && UUID_REGEX.test(uid) && !String(pedidoId).startsWith('local_') && !String(pedidoId).startsWith('demo_')) {
-      const { error } = await supabase
-        .from('pedidos')
-        .update({ estado_taller: estadoTaller })
-        .eq('id', pedidoId)
-        .eq('user_id', uid)
-      if (error) throw error
-    }
     const pedido = pedidos.value.find(p => p.id === pedidoId)
     if (pedido) pedido.estadoTaller = estadoTaller
-    if (!supabase || !UUID_REGEX.test(uid)) {
+
+    if (supabase && UUID_REGEX.test(uid) && !String(pedidoId).startsWith('local_') && !String(pedidoId).startsWith('demo_')) {
+      await mutateOfflineAware({
+        uid,
+        collection: 'pedidos',
+        op: 'update',
+        recordId: pedidoId,
+        payload: { estado_taller: estadoTaller },
+        localRow: pedido ? { ...pedido } : { id: pedidoId, estadoTaller },
+        getSnapshot: () => pedidos.value,
+        onlineFn: async () => {
+          const { error } = await supabase
+            .from('pedidos')
+            .update({ estado_taller: estadoTaller })
+            .eq('id', pedidoId)
+            .eq('user_id', uid)
+          if (error) throw error
+        }
+      })
+    } else {
       syncDemoOrdersStorage(pedidos.value)
     }
   }
@@ -320,13 +379,21 @@ export function usePedidos() {
     if (!uid || !confirm('¿Eliminar este pedido?')) return
 
     const pedido = pedidos.value.find(p => p.id === pedidoId)
+    pedidos.value = pedidos.value.filter(p => p.id !== pedidoId)
 
     if (supabase && UUID_REGEX.test(uid) && !String(pedidoId).startsWith('local_') && !String(pedidoId).startsWith('demo_')) {
-      const { error } = await supabase.from('pedidos').delete().eq('id', pedidoId).eq('user_id', uid)
-      if (error) throw error
-    }
-    pedidos.value = pedidos.value.filter(p => p.id !== pedidoId)
-    if (!supabase || !UUID_REGEX.test(uid)) {
+      await mutateOfflineAware({
+        uid,
+        collection: 'pedidos',
+        op: 'delete',
+        recordId: pedidoId,
+        getSnapshot: () => pedidos.value,
+        onlineFn: async () => {
+          const { error } = await supabase.from('pedidos').delete().eq('id', pedidoId).eq('user_id', uid)
+          if (error) throw error
+        }
+      })
+    } else {
       if (pedido?.stockReservado && pedido?.estadoTaller !== 'entregado') {
         ajustarStockDemoCatalogo(pedido.items, 1)
       }
@@ -338,15 +405,6 @@ export function usePedidos() {
     const uid = getUid()
     if (!uid) return
 
-    if (supabase && UUID_REGEX.test(uid) && !String(pedidoId).startsWith('local_') && !String(pedidoId).startsWith('demo_')) {
-      const { error } = await supabase
-        .from('pedidos')
-        .update({ por_confirmar: false, estado_taller: 'en_proceso' })
-        .eq('id', pedidoId)
-        .eq('user_id', uid)
-      if (error) throw error
-    }
-
     const pedido = pedidos.value.find(p => p.id === pedidoId)
     if (pedido) {
       pedido.porConfirmar = false
@@ -355,7 +413,25 @@ export function usePedidos() {
       }
     }
 
-    if (!supabase || !UUID_REGEX.test(uid)) {
+    if (supabase && UUID_REGEX.test(uid) && !String(pedidoId).startsWith('local_') && !String(pedidoId).startsWith('demo_')) {
+      await mutateOfflineAware({
+        uid,
+        collection: 'pedidos',
+        op: 'update',
+        recordId: pedidoId,
+        payload: { por_confirmar: false, estado_taller: 'en_proceso' },
+        localRow: pedido ? { ...pedido } : { id: pedidoId, porConfirmar: false, estadoTaller: 'en_proceso' },
+        getSnapshot: () => pedidos.value,
+        onlineFn: async () => {
+          const { error } = await supabase
+            .from('pedidos')
+            .update({ por_confirmar: false, estado_taller: 'en_proceso' })
+            .eq('id', pedidoId)
+            .eq('user_id', uid)
+          if (error) throw error
+        }
+      })
+    } else {
       const actualizados = leerPedidosWebDemo().map(p =>
         p.id === pedidoId
           ? { ...p, porConfirmar: false, estadoTaller: p.estadoTaller === 'pendiente' ? 'en_proceso' : p.estadoTaller }

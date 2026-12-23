@@ -3,6 +3,8 @@ import { supabase } from '../config/supabase'
 import { resolverUid } from '../utils/resolverUid'
 import { uniqueChannelName } from '../utils/realtime'
 import { useNotificaciones } from './useNotificaciones'
+import { generateOfflineUuid } from '../utils/offlineSync'
+import { loadCollectionOfflineAware, mutateOfflineAware } from '../utils/offlineCollection'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -161,20 +163,27 @@ export function useAgenda() {
       return
     }
 
-    const { data, error } = await supabase
-      .from('tareas_agenda')
-      .select('*')
-      .eq('user_id', uid)
-      .order('fecha', { ascending: true, nullsFirst: false })
-      .order('created_at', { ascending: false })
-
-    if (error) {
-      console.warn('Error cargando agenda:', error.message)
-    } else {
-      tareas.value = (data || []).map(mapRowToTarea)
-    }
+    await loadCollectionOfflineAware({
+      uid,
+      collection: 'tareas_agenda',
+      fetchFn: async () => {
+        const { data, error } = await supabase
+          .from('tareas_agenda')
+          .select('*')
+          .eq('user_id', uid)
+          .order('fecha', { ascending: true, nullsFirst: false })
+          .order('created_at', { ascending: false })
+        if (error) throw error
+        return (data || []).map(mapRowToTarea)
+      },
+      applyRows: (rows) => {
+        tareas.value = rows.map(mapRowToTarea)
+      }
+    })
     cargando.value = false
   }
+
+  let syncHandler = null
 
   const iniciarEscuchaAgenda = () => {
     detenerEscucha()
@@ -193,6 +202,10 @@ export function useAgenda() {
           () => cargarTareas(uid)
         )
         .subscribe()
+      if (typeof window !== 'undefined') {
+        syncHandler = () => cargarTareas(uid)
+        window.addEventListener('wanter:offline-synced', syncHandler)
+      }
     }
   }
 
@@ -200,6 +213,10 @@ export function useAgenda() {
     if (realtimeChannel && supabase) {
       supabase.removeChannel(realtimeChannel)
       realtimeChannel = null
+    }
+    if (syncHandler && typeof window !== 'undefined') {
+      window.removeEventListener('wanter:offline-synced', syncHandler)
+      syncHandler = null
     }
   }
 
@@ -243,31 +260,50 @@ export function useAgenda() {
       return localItem
     }
 
-    const { data, error } = await supabase
-      .from('tareas_agenda')
-      .insert({ user_id: uid, ...nueva })
-      .select()
-      .single()
+    const newId = generateOfflineUuid()
+    const optimistic = mapRowToTarea({
+      id: newId,
+      ...nueva,
+      created_at: new Date().toISOString()
+    })
+    tareas.value.unshift(optimistic)
 
-    if (error) throw error
-    const mapped = mapRowToTarea(data)
-    if (!tareas.value.some(t => t.id === mapped.id)) {
-      tareas.value.unshift(mapped)
-    }
+    await mutateOfflineAware({
+      uid,
+      collection: 'tareas_agenda',
+      op: 'insert',
+      recordId: newId,
+      payload: nueva,
+      localRow: optimistic,
+      getSnapshot: () => tareas.value,
+      onlineFn: async () => {
+        const { data, error } = await supabase
+          .from('tareas_agenda')
+          .insert({ id: newId, user_id: uid, ...nueva })
+          .select()
+          .single()
+        if (error) throw error
+        const mapped = mapRowToTarea(data)
+        const idx = tareas.value.findIndex(t => t.id === newId)
+        if (idx !== -1) tareas.value[idx] = mapped
+        return mapped
+      }
+    })
 
-    await programarRecordatorioAgenda(mapped)
+    const saved = tareas.value.find(t => t.id === newId) || optimistic
+    await programarRecordatorioAgenda(saved)
 
-    if (mapped.recordatorioAt) {
+    if (saved.recordatorioAt) {
       crearNotificacion({
         tipo: 'recordatorio',
-        titulo: `Recordatorio agendado: ${mapped.titulo}`,
-        mensaje: `Fecha: ${mapped.fecha}${mapped.hora ? ` · ${mapped.hora}` : ''}`,
+        titulo: `Recordatorio agendado: ${saved.titulo}`,
+        mensaje: `Fecha: ${saved.fecha}${saved.hora ? ` · ${saved.hora}` : ''}`,
         enlace: '/dashboard/agenda',
-        metadata: { tarea_id: mapped.id }
+        metadata: { tarea_id: saved.id }
       }).catch(() => {})
     }
 
-    return mapped
+    return saved
   }
 
   const actualizarTarea = async (id, cambios = {}) => {
@@ -314,24 +350,40 @@ export function useAgenda() {
       return actualizado
     }
 
-    const { data, error } = await supabase
-      .from('tareas_agenda')
-      .update(patchDb)
-      .eq('id', id)
-      .select()
-      .single()
-
-    if (error) throw error
-    const mapped = mapRowToTarea(data)
     const idx = tareas.value.findIndex(t => t.id === id)
-    if (idx !== -1) tareas.value[idx] = mapped
+    const optimistic = mapRowToTarea({ ...actual, ...patchDb, id })
+    if (idx !== -1) tareas.value[idx] = optimistic
 
-    if (mapped.recordatorioAt && mapped.estado !== 'completada') {
-      await programarRecordatorioAgenda(mapped)
+    await mutateOfflineAware({
+      uid,
+      collection: 'tareas_agenda',
+      op: 'update',
+      recordId: id,
+      payload: patchDb,
+      localRow: optimistic,
+      getSnapshot: () => tareas.value,
+      onlineFn: async () => {
+        const { data, error } = await supabase
+          .from('tareas_agenda')
+          .update(patchDb)
+          .eq('id', id)
+          .select()
+          .single()
+        if (error) throw error
+        const mapped = mapRowToTarea(data)
+        const tIdx = tareas.value.findIndex(t => t.id === id)
+        if (tIdx !== -1) tareas.value[tIdx] = mapped
+        return mapped
+      }
+    })
+
+    const saved = tareas.value.find(t => t.id === id) || optimistic
+    if (saved.recordatorioAt && saved.estado !== 'completada') {
+      await programarRecordatorioAgenda(saved)
     } else {
       await cancelarRecordatorioAgenda(id)
     }
-    return mapped
+    return saved
   }
 
   const cambiarEstadoTarea = async (id, estado) => {
@@ -369,8 +421,17 @@ export function useAgenda() {
     tareas.value = tareas.value.filter(t => t.id !== id)
 
     if (supabase && UUID_REGEX.test(uid) && !String(id).startsWith('demo_')) {
-      const { error } = await supabase.from('tareas_agenda').delete().eq('id', id)
-      if (error) throw error
+      await mutateOfflineAware({
+        uid,
+        collection: 'tareas_agenda',
+        op: 'delete',
+        recordId: id,
+        getSnapshot: () => tareas.value,
+        onlineFn: async () => {
+          const { error } = await supabase.from('tareas_agenda').delete().eq('id', id)
+          if (error) throw error
+        }
+      })
     }
   }
 

@@ -4,6 +4,8 @@ import { resolverUid } from '../utils/resolverUid'
 import { uniqueChannelName } from '../utils/realtime'
 import { calcularSaldoPendiente } from '../utils/comprobantePedido'
 import { exportBlobFile } from '../utils/fileExport'
+import { generateOfflineUuid } from '../utils/offlineSync'
+import { loadCollectionOfflineAware, mutateOfflineAware } from '../utils/offlineCollection'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -127,19 +129,26 @@ export function useContabilidad() {
       return
     }
 
-    const { data, error } = await supabase
-      .from('cuentas_por_pagar')
-      .select('*')
-      .eq('user_id', uid)
-      .order('fecha_vencimiento', { ascending: true, nullsFirst: false })
-
-    if (error) {
-      console.warn('Error cargando cuentas por pagar:', error.message)
-    } else {
-      cxpList.value = (data || []).map(mapRowToCxp)
-    }
+    await loadCollectionOfflineAware({
+      uid,
+      collection: 'cuentas_por_pagar',
+      fetchFn: async () => {
+        const { data, error } = await supabase
+          .from('cuentas_por_pagar')
+          .select('*')
+          .eq('user_id', uid)
+          .order('fecha_vencimiento', { ascending: true, nullsFirst: false })
+        if (error) throw error
+        return (data || []).map(mapRowToCxp)
+      },
+      applyRows: (rows) => {
+        cxpList.value = rows.map(mapRowToCxp)
+      }
+    })
     cargando.value = false
   }
+
+  let syncHandler = null
 
   const iniciarEscuchaCxp = () => {
     detenerEscuchaCxp()
@@ -157,6 +166,10 @@ export function useContabilidad() {
           () => cargarCxp(uid)
         )
         .subscribe()
+      if (typeof window !== 'undefined') {
+        syncHandler = () => cargarCxp(uid)
+        window.addEventListener('wanter:offline-synced', syncHandler)
+      }
     }
   }
 
@@ -164,6 +177,10 @@ export function useContabilidad() {
     if (realtimeChannel && supabase) {
       supabase.removeChannel(realtimeChannel)
       realtimeChannel = null
+    }
+    if (syncHandler && typeof window !== 'undefined') {
+      window.removeEventListener('wanter:offline-synced', syncHandler)
+      syncHandler = null
     }
   }
 
@@ -192,16 +209,32 @@ export function useContabilidad() {
       return local
     }
 
-    const { data, error } = await supabase
-      .from('cuentas_por_pagar')
-      .insert({ user_id: uid, ...payload })
-      .select()
-      .single()
+    const newId = generateOfflineUuid()
+    const optimistic = mapRowToCxp({ id: newId, ...payload })
+    cxpList.value.unshift(optimistic)
 
-    if (error) throw error
-    const mapped = mapRowToCxp(data)
-    if (!cxpList.value.some(c => c.id === mapped.id)) cxpList.value.unshift(mapped)
-    return mapped
+    await mutateOfflineAware({
+      uid,
+      collection: 'cuentas_por_pagar',
+      op: 'insert',
+      recordId: newId,
+      payload,
+      localRow: optimistic,
+      getSnapshot: () => cxpList.value,
+      onlineFn: async () => {
+        const { data, error } = await supabase
+          .from('cuentas_por_pagar')
+          .insert({ id: newId, user_id: uid, ...payload })
+          .select()
+          .single()
+        if (error) throw error
+        const mapped = mapRowToCxp(data)
+        const idx = cxpList.value.findIndex(c => c.id === newId)
+        if (idx !== -1) cxpList.value[idx] = mapped
+        return mapped
+      }
+    })
+    return cxpList.value.find(c => c.id === newId) || optimistic
   }
 
   const registrarAbonoCxp = async (id, montoAbono) => {
@@ -213,32 +246,53 @@ export function useContabilidad() {
 
     const nuevoPagado = Math.min(item.montoTotal, round2(item.montoPagado + abono))
     const nuevoEstado = nuevoPagado >= item.montoTotal ? 'pagada' : 'parcial'
+    item.montoPagado = nuevoPagado
+    item.estado = nuevoEstado
 
     if (!supabase || !UUID_REGEX.test(uid) || String(id).startsWith('demo_')) {
-      item.montoPagado = nuevoPagado
-      item.estado = nuevoEstado
       return item
     }
 
-    const { data, error } = await supabase
-      .from('cuentas_por_pagar')
-      .update({ monto_pagado: nuevoPagado, estado: nuevoEstado })
-      .eq('id', id)
-      .select()
-      .single()
-    if (error) throw error
-    const mapped = mapRowToCxp(data)
-    const idx = cxpList.value.findIndex(c => c.id === id)
-    if (idx !== -1) cxpList.value[idx] = mapped
-    return mapped
+    await mutateOfflineAware({
+      uid,
+      collection: 'cuentas_por_pagar',
+      op: 'update',
+      recordId: id,
+      payload: { monto_pagado: nuevoPagado, estado: nuevoEstado },
+      localRow: { ...item },
+      getSnapshot: () => cxpList.value,
+      onlineFn: async () => {
+        const { data, error } = await supabase
+          .from('cuentas_por_pagar')
+          .update({ monto_pagado: nuevoPagado, estado: nuevoEstado })
+          .eq('id', id)
+          .select()
+          .single()
+        if (error) throw error
+        const mapped = mapRowToCxp(data)
+        const idx = cxpList.value.findIndex(c => c.id === id)
+        if (idx !== -1) cxpList.value[idx] = mapped
+        return mapped
+      }
+    })
+    return cxpList.value.find(c => c.id === id) || item
   }
 
   const eliminarCxp = async (id) => {
     const uid = getUid()
     cxpList.value = cxpList.value.filter(c => c.id !== id)
     if (supabase && UUID_REGEX.test(uid) && !String(id).startsWith('demo_')) {
-      const { error } = await supabase.from('cuentas_por_pagar').delete().eq('id', id)
-      if (error) throw error
+      await mutateOfflineAware({
+        uid,
+        collection: 'cuentas_por_pagar',
+        op: 'delete',
+        recordId: id,
+        getSnapshot: () => cxpList.value,
+        onlineFn: async () => {
+          const { error } = await supabase.from('cuentas_por_pagar').delete().eq('id', id)
+          if (error) throw error
+        }
+      })
     }
   }
 

@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { supabase, isSupabaseConfigured } from '../config/supabase'
 import { isNativeMobile } from '../utils/platform'
 import { generarSubdominioEmpresa, sanitizeBusinessName } from '../utils/subdomain'
+import { isDeviceOffline } from '../utils/offlineSync'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || ''
@@ -156,11 +157,23 @@ export const useAuthStore = defineStore('auth', () => {
       }
 
       try {
+        const hasCachedLocalUser = Boolean(
+          user.value?.uid &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.value.uid) &&
+          typeof localStorage !== 'undefined' &&
+          Object.keys(localStorage).some((k) => k.startsWith('sb-') && k.endsWith('-auth-token'))
+        )
+
         const { data: { session } } = await supabase.auth.getSession()
         if (session?.user) {
           isAuthenticated.value = true
           onboardingCompletado.value = true
-          await cargarPerfilSupabase(session.user)
+          if (!isDeviceOffline()) {
+            await cargarPerfilSupabase(session.user)
+          }
+        } else if (isDeviceOffline() && hasCachedLocalUser) {
+          isAuthenticated.value = true
+          onboardingCompletado.value = true
         } else {
           isAuthenticated.value = false
           if (onboardingCompletado.value) {
@@ -172,15 +185,38 @@ export const useAuthStore = defineStore('auth', () => {
           if (nextSession?.user) {
             isAuthenticated.value = true
             onboardingCompletado.value = true
-            await cargarPerfilSupabase(nextSession.user)
-          } else {
+            if (!isDeviceOffline()) {
+              await cargarPerfilSupabase(nextSession.user)
+            }
+          } else if (!isDeviceOffline()) {
             isAuthenticated.value = false
             if (onboardingCompletado.value) {
               user.value = crearUsuarioVacio()
             }
           }
         })
+
+        if (typeof window !== 'undefined') {
+          window.addEventListener('wanter:network-restored', async () => {
+            try {
+              const { data: refreshed } = await supabase.auth.getSession()
+              if (refreshed?.session?.user) {
+                isAuthenticated.value = true
+                await cargarPerfilSupabase(refreshed.session.user)
+              } else {
+                isAuthenticated.value = false
+                if (onboardingCompletado.value) user.value = crearUsuarioVacio()
+              }
+            } catch {
+              // Silencioso
+            }
+          })
+        }
       } catch (err) {
+        if (isDeviceOffline() && user.value?.uid) {
+          isAuthenticated.value = true
+          onboardingCompletado.value = true
+        }
         console.warn('Error inicializando Supabase Auth:', err.message)
       } finally {
         authReady.value = true
