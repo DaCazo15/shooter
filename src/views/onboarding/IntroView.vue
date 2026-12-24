@@ -109,10 +109,9 @@ onBeforeUnmount(() => {
       <button
         type="button"
         @click="irAOnboarding"
-        class="w-full py-3.5 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-sm rounded-2xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
+        class="w-full py-3.5 bg-brand-primary hover:bg-brand-primary-hover text-white font-bold text-sm rounded-2xl shadow-lg transition flex items-center justify-center cursor-pointer"
       >
         <span>Comenzar</span>
-        <i class="bi bi-arrow-right"></i>
       </button>
 
       <button

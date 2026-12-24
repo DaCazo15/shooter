@@ -45,9 +45,8 @@ const volver = () => {
 
         <button
           @click="router.go(-1)"
-          class="px-6 py-2.5 bg-brand-surface hover:bg-brand-surface-alt text-gray-700 text-xs font-semibold rounded-xl border border-brand-border transition flex items-center justify-center gap-2"
+          class="px-6 py-2.5 bg-brand-surface hover:bg-brand-surface-alt text-gray-700 text-xs font-semibold rounded-xl border border-brand-border transition flex items-center justify-center"
         >
-          <i class="bi bi-arrow-left"></i>
           <span>Volver Atrás</span>
         </button>
       </div>

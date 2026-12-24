@@ -48,9 +48,8 @@ const seleccionarPlan = (plan) => {
           type="button"
           data-testid="suscripcion-back-btn"
           @click="volverAtras"
-          class="px-3 py-1.5 rounded-xl border border-brand-border bg-white hover:bg-brand-surface-alt text-xs font-bold text-brand-ink transition inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+          class="px-3 py-1.5 rounded-xl border border-brand-border bg-white hover:bg-brand-surface-alt text-xs font-bold text-brand-ink transition inline-flex items-center justify-center cursor-pointer shrink-0 whitespace-nowrap"
         >
-          <i class="bi bi-arrow-left"></i>
           <span>Volver</span>
         </button>
 
@@ -167,13 +166,12 @@ const seleccionarPlan = (plan) => {
             type="button"
             :data-testid="`select-plan-${plan.id}`"
             @click="seleccionarPlan(plan)"
-            class="w-full py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+            class="w-full py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer"
             :class="plan.destacado
               ? 'bg-brand-primary hover:bg-brand-primary-hover text-white shadow-xs'
               : 'bg-brand-ink hover:bg-zinc-800 text-white'"
           >
             <span>{{ plan.id === planActual.id ? 'Gestionar' : `Elegir ${plan.nombre}` }}</span>
-            <i class="bi bi-arrow-right"></i>
           </button>
         </article>
       </div>

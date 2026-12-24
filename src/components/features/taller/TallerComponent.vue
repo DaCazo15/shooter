@@ -263,9 +263,8 @@ onBeforeUnmount(() => {
           type="button"
           data-testid="taller-back-btn"
           @click="volverAlDashboard"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-brand-surface hover:bg-brand-surface-alt border border-brand-border text-xs font-extrabold text-brand-ink transition shrink-0 cursor-pointer"
+          class="inline-flex items-center justify-center px-3 py-2 rounded-2xl bg-brand-surface hover:bg-brand-surface-alt border border-brand-border text-xs font-extrabold text-brand-ink transition shrink-0 cursor-pointer"
         >
-          <i class="bi bi-arrow-left text-sm"></i>
           <span>Volver</span>
         </button>
 

@@ -40,7 +40,7 @@ defineEmits(['update:modelValue', 'submit'])
           class="w-8 h-8 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white transition disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center shadow-xs shrink-0"
           title="Enviar mensaje"
         >
-          <i class="bi bi-arrow-up text-sm font-bold"></i>
+          <i class="bi bi-send-fill text-xs"></i>
         </button>
       </div>
     </form>

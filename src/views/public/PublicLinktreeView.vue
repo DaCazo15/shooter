@@ -131,8 +131,6 @@ const getUrlDestino = (url) => {
             </div>
             <span class="text-xs font-bold text-left tracking-wide">{{ enlace.etiqueta || enlace.titulo || 'Enlace' }}</span>
           </div>
-
-          <i class="bi bi-arrow-up-right text-xs opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition"></i>
         </a>
 
         <!-- Botón Ver Web Principal -->

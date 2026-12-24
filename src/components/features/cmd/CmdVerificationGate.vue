@@ -153,7 +153,7 @@ const guardarYDesbloquear = async () => {
           :to="{ name: 'dashboard-perfil' }"
           class="text-xs font-bold text-gray-500 hover:text-brand-primary transition text-center sm:text-left"
         >
-          Completar en Mi Perfil completo →
+          Completar en Mi Perfil completo
         </router-link>
 
         <button

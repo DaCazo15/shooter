@@ -109,9 +109,8 @@ const parsearSegmentos = (texto = '') => {
         type="button"
         data-testid="calc-back-btn"
         @click="emit('volver')"
-        class="px-3 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shrink-0"
+        class="px-3 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold transition flex items-center justify-center cursor-pointer shrink-0"
       >
-        <i class="bi bi-arrow-left"></i>
         <span>Volver</span>
       </button>
 

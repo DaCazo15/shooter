@@ -47,9 +47,8 @@ const procesarPasoPasarela = () => {
           type="button"
           data-testid="pasarela-back-btn"
           @click="volverAPlanes"
-          class="px-3 py-1.5 rounded-xl border border-brand-border bg-white hover:bg-brand-surface-alt text-xs font-bold text-brand-ink transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          class="px-3 py-1.5 rounded-xl border border-brand-border bg-white hover:bg-brand-surface-alt text-xs font-bold text-brand-ink transition inline-flex items-center justify-center cursor-pointer whitespace-nowrap"
         >
-          <i class="bi bi-arrow-left"></i>
           <span>Volver a planes</span>
         </button>
 

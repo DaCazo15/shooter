@@ -46,7 +46,7 @@ const toggleAcordeon = (id) => {
             class="p-1.5 text-gray-400 hover:text-brand-primary disabled:opacity-20"
             title="Mover arriba"
           >
-            <i class="bi bi-arrow-up-circle text-base"></i>
+            <i class="bi bi-chevron-up text-sm"></i>
           </button>
           <button
             type="button"
@@ -55,7 +55,7 @@ const toggleAcordeon = (id) => {
             class="p-1.5 text-gray-400 hover:text-brand-primary disabled:opacity-20"
             title="Mover abajo"
           >
-            <i class="bi bi-arrow-down-circle text-base"></i>
+            <i class="bi bi-chevron-down text-sm"></i>
           </button>
           <button
             type="button"

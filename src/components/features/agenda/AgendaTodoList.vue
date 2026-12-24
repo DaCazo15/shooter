@@ -357,7 +357,7 @@ const etiquetaMeta = (id) =>
                   class="w-7 h-7 rounded-lg bg-white border border-brand-border text-xs text-gray-600 hover:text-brand-primary disabled:opacity-30 cursor-pointer flex items-center justify-center"
                   title="Mover a columna anterior"
                 >
-                  <i class="bi bi-arrow-left"></i>
+                  <i class="bi bi-chevron-left"></i>
                 </button>
                 <button
                   type="button"
@@ -366,7 +366,7 @@ const etiquetaMeta = (id) =>
                   class="w-7 h-7 rounded-lg bg-white border border-brand-border text-xs text-gray-600 hover:text-brand-primary disabled:opacity-30 cursor-pointer flex items-center justify-center"
                   title="Mover a siguiente columna"
                 >
-                  <i class="bi bi-arrow-right"></i>
+                  <i class="bi bi-chevron-right"></i>
                 </button>
               </div>
               <div class="flex items-center gap-2">

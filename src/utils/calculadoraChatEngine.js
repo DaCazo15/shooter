@@ -206,7 +206,7 @@ export function getPromptForStep(step, { productType = 'unico', draft = {}, symb
     case 'receta': {
       const ejemplo = productType === 'cocina' ? 'Pollo 4.50 paquete 1kg use 600gm' : 'Harina 1.50 paquete 1kg use 234gm'
       const chips = [
-        ...(recetaCount > 0 ? [{ label: 'Listo con receta →', value: 'Listo', primary: true, icon: 'bi-check2' }] : []),
+        ...(recetaCount > 0 ? [{ label: 'Listo con receta', value: 'Listo', primary: true, icon: 'bi-check2' }] : []),
         ...invChips,
         ...(recetaCount === 0 ? [{ label: 'Sin receta ($0)', value: 'Sin insumos' }] : [])
       ]
@@ -214,7 +214,7 @@ export function getPromptForStep(step, { productType = 'unico', draft = {}, symb
       const text =
         recetaCount === 0
           ? `Ahora agrega los **ingredientes de la receta** para **${draft.nombreProyecto}**.\nCompleta los campos guiados abajo o escríbelo así: \`${ejemplo}\` (acepta \`mg, gm, kg, lb\` y \`ml, l, gal\`).`
-          : `Llevas **${recetaCount} ${recetaCount === 1 ? 'ingrediente' : 'ingredientes'}** en la receta. Agrega otro o toca **Listo con receta →**:`
+          : `Llevas **${recetaCount} ${recetaCount === 1 ? 'ingrediente' : 'ingredientes'}** en la receta. Agrega otro o toca **Listo con receta**:`
 
       return {
         text,
@@ -225,7 +225,7 @@ export function getPromptForStep(step, { productType = 'unico', draft = {}, symb
 
     case 'empaque': {
       const chips = [
-        ...(empaqueCount > 0 ? [{ label: 'Listo con empaque →', value: 'Listo', primary: true, icon: 'bi-check2' }] : []),
+        ...(empaqueCount > 0 ? [{ label: 'Listo con empaque', value: 'Listo', primary: true, icon: 'bi-check2' }] : []),
         ...invChips,
         ...(empaqueCount === 0 ? [{ label: 'Sin empaque ($0)', value: 'Sin empaque' }] : [])
       ]
@@ -233,7 +233,7 @@ export function getPromptForStep(step, { productType = 'unico', draft = {}, symb
       const text =
         empaqueCount === 0
           ? `Ahora agrega los **materiales del empaque** para **${draft.nombreProyecto}**.\nCompleta los campos guiados abajo o escríbelo así: \`Lazo 5 paquete 20m use 15mm\` o \`Caja 1.80\` (acepta \`mm, cm, m, km\`).`
-          : `Llevas **${empaqueCount} ${empaqueCount === 1 ? 'material' : 'materiales'}** de empaque. Agrega otro o toca **Listo con empaque →**:`
+          : `Llevas **${empaqueCount} ${empaqueCount === 1 ? 'material' : 'materiales'}** de empaque. Agrega otro o toca **Listo con empaque**:`
 
       return {
         text,
@@ -244,7 +244,7 @@ export function getPromptForStep(step, { productType = 'unico', draft = {}, symb
 
     case 'insumo': {
       const chips = [
-        ...(itemsCount > 0 ? [{ label: 'Listo con insumos →', value: 'Listo', primary: true, icon: 'bi-check2' }] : []),
+        ...(itemsCount > 0 ? [{ label: 'Listo con insumos', value: 'Listo', primary: true, icon: 'bi-check2' }] : []),
         ...invChips,
         ...(itemsCount === 0 ? [{ label: 'Sin insumos ($0)', value: 'Sin insumos' }] : [])
       ]
@@ -252,7 +252,7 @@ export function getPromptForStep(step, { productType = 'unico', draft = {}, symb
       const text =
         itemsCount === 0
           ? `Ahora agrega los **materiales e insumos** para **${draft.nombreProyecto}**.\nCompleta los campos guiados abajo o escribe nombre y costo (ej: \`Lazo 5 paquete 20m use 15mm\` o \`Caja 1.80\`):`
-          : `Llevas **${itemsCount} ${itemsCount === 1 ? 'insumo' : 'insumos'}** cargados. Agrega otro o toca **Listo con insumos →**:`
+          : `Llevas **${itemsCount} ${itemsCount === 1 ? 'insumo' : 'insumos'}** cargados. Agrega otro o toca **Listo con insumos**:`
 
       return {
         text,

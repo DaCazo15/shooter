@@ -71,7 +71,7 @@ const documentos = [
     </div>
 
     <p class="text-[11px] text-gray-400 px-1">
-      Los textos legales públicos dirigidos a los compradores de tu tienda web se configuran directamente desde el módulo <strong>CMD Builder → Legal</strong>.
+      Los textos legales públicos dirigidos a los compradores de tu tienda web se configuran directamente desde el módulo <strong>CMD Builder &gt; Legal</strong>.
     </p>
   </div>
 </template>

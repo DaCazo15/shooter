@@ -267,7 +267,7 @@ const seleccionarSeccion = (id, previewMode = 'web') => {
                     class="p-1 text-gray-400 hover:text-brand-primary disabled:opacity-20 cursor-pointer"
                     title="Subir"
                   >
-                    <i class="bi bi-arrow-up-short text-base"></i>
+                    <i class="bi bi-chevron-up text-xs"></i>
                   </button>
                   <button
                     type="button"
@@ -276,7 +276,7 @@ const seleccionarSeccion = (id, previewMode = 'web') => {
                     class="p-1 text-gray-400 hover:text-brand-primary disabled:opacity-20 cursor-pointer"
                     title="Bajar"
                   >
-                    <i class="bi bi-arrow-down-short text-base"></i>
+                    <i class="bi bi-chevron-down text-xs"></i>
                   </button>
                 </div>
               </div>

@@ -75,7 +75,6 @@ defineExpose({ scrollToBottom })
             : 'hover:border-brand-primary hover:bg-brand-primary-soft/40 cursor-pointer'"
         >
           <span>{{ sug }}</span>
-          <i class="bi bi-arrow-right text-brand-primary shrink-0"></i>
         </button>
       </div>
     </div>
