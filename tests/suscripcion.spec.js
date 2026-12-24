@@ -112,11 +112,25 @@ describe('Menú de perfil, Suscripción y Pasarela Binance/OKX', () => {
     expect(wrapper.find('[data-testid="plan-card-personalizado"]').exists()).toBe(true)
 
     const pushSpy = vi.spyOn(router, 'push')
+    await wrapper.find('[data-testid="select-plan-basico"]').trigger('click')
+    expect(pushSpy).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="select-plan-basico"]').text()).toBe('Plan Actual')
+
     await wrapper.find('[data-testid="select-plan-medio"]').trigger('click')
     expect(pushSpy).toHaveBeenCalledWith({
       name: 'dashboard-suscripcion-pago',
       query: { plan: 'medio', ciclo: 'mensual' }
     })
+  })
+
+  it('redirige fuera de la pasarela si se intenta abrir el plan gratuito', async () => {
+    const replaceSpy = vi.spyOn(router, 'replace')
+    await router.push({ name: 'dashboard-suscripcion-pago', query: { plan: 'basico', ciclo: 'mensual' } })
+    mount(SuscripcionPasarelaComponent, {
+      global: { plugins: [router] }
+    })
+
+    expect(replaceSpy).toHaveBeenCalledWith({ name: 'dashboard-suscripcion' })
   })
 
   it('muestra métodos de pago Binance y OKX en la pasarela con botón volver a planes', async () => {

@@ -3,10 +3,12 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../../stores/authStore'
 import { useOfflineSync } from '../../../composables/useOfflineSync'
+import { useToast } from '../../../composables/useToast'
 import { SUSCRIPCION_PLANES, getPlanById } from './suscripcionPlanes'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const toast = useToast()
 const { isOnline, notifyOfflineRequired } = useOfflineSync()
 
 const ciclo = ref('mensual') // 'mensual' | 'anual'
@@ -30,6 +32,11 @@ const precioPlan = (plan) => {
 const seleccionarPlan = (plan) => {
   if (!isOnline.value) {
     notifyOfflineRequired()
+    return
+  }
+  if (plan.id === planActual.value.id) return
+  if (precioPlan(plan) === 0) {
+    toast.info('El Plan Básico es gratuito y no requiere pasarela de pago.')
     return
   }
   router.push({
@@ -165,13 +172,24 @@ const seleccionarPlan = (plan) => {
           <button
             type="button"
             :data-testid="`select-plan-${plan.id}`"
+            :disabled="plan.id === planActual.id"
             @click="seleccionarPlan(plan)"
-            class="w-full py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer"
-            :class="plan.destacado
-              ? 'bg-brand-primary hover:bg-brand-primary-hover text-white shadow-xs'
-              : 'bg-brand-ink hover:bg-zinc-800 text-white'"
+            class="w-full py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center"
+            :class="plan.id === planActual.id
+              ? 'bg-brand-surface-alt text-gray-500 border border-brand-border cursor-default'
+              : plan.destacado
+                ? 'bg-brand-primary hover:bg-brand-primary-hover text-white shadow-xs cursor-pointer'
+                : 'bg-brand-ink hover:bg-zinc-800 text-white cursor-pointer'"
           >
-            <span>{{ plan.id === planActual.id ? 'Gestionar' : `Elegir ${plan.nombre}` }}</span>
+            <span>
+              {{
+                plan.id === planActual.id
+                  ? 'Plan Actual'
+                  : precioPlan(plan) === 0
+                    ? 'Plan Gratuito'
+                    : `Elegir ${plan.nombre}`
+              }}
+            </span>
           </button>
         </article>
       </div>

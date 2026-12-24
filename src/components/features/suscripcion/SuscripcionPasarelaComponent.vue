@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../../stores/authStore'
 import { useOfflineSync } from '../../../composables/useOfflineSync'
@@ -16,6 +16,16 @@ const { isOnline, notifyOfflineRequired } = useOfflineSync()
 const plan = computed(() => getPlanById(String(route.query?.plan || 'medio')))
 const ciclo = computed(() => (String(route.query?.ciclo) === 'anual' ? 'anual' : 'mensual'))
 const montoUsd = computed(() => (ciclo.value === 'anual' ? plan.value.precioAnual : plan.value.precioMensual))
+
+watch(
+  montoUsd,
+  (monto) => {
+    if (monto <= 0) {
+      router.replace({ name: 'dashboard-suscripcion' })
+    }
+  },
+  { immediate: true }
+)
 
 const metodoSeleccionado = ref('binance_pay')
 
@@ -49,7 +59,7 @@ const procesarPasoPasarela = () => {
           @click="volverAPlanes"
           class="px-3 py-1.5 rounded-xl border border-brand-border bg-white hover:bg-brand-surface-alt text-xs font-bold text-brand-ink transition inline-flex items-center justify-center cursor-pointer whitespace-nowrap"
         >
-          <span>Volver a planes</span>
+          <span>Cancelar</span>
         </button>
 
         <span class="px-2.5 py-1 rounded-full bg-white border border-brand-border text-[11px] font-bold text-brand-ink whitespace-nowrap">
@@ -64,7 +74,7 @@ const procesarPasoPasarela = () => {
         </div>
 
         <span class="text-lg sm:text-xl font-extrabold text-brand-ink shrink-0">
-          {{ montoUsd === 0 ? 'Gratis' : `$${montoUsd} USD` }}
+          ${{ montoUsd }} USD
         </span>
       </div>
     </div>
@@ -142,10 +152,8 @@ const procesarPasoPasarela = () => {
         <div class="border-t border-brand-border pt-2.5 flex items-baseline justify-between">
           <span class="text-xs font-bold text-gray-600">Total</span>
           <div class="text-right">
-            <span class="text-xl font-extrabold text-brand-ink">
-              {{ montoUsd === 0 ? 'Gratis' : `$${montoUsd}` }}
-            </span>
-            <span v-if="montoUsd > 0" class="block text-[10px] text-gray-400">USD / USDT</span>
+            <span class="text-xl font-extrabold text-brand-ink">${{ montoUsd }}</span>
+            <span class="block text-[10px] text-gray-400">USD / USDT</span>
           </div>
         </div>
 
@@ -155,7 +163,7 @@ const procesarPasoPasarela = () => {
           @click="procesarPasoPasarela"
           class="w-full py-2.5 px-4 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold shadow-xs transition cursor-pointer"
         >
-          {{ montoUsd === 0 ? 'Mantener Plan Básico' : `Pagar con ${metodoActual.nombre}` }}
+          Pagar con {{ metodoActual.nombre }}
         </button>
       </aside>
     </div>
