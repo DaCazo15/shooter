@@ -8,7 +8,7 @@ import ConfiguracionCuentaTab from './ConfiguracionCuentaTab.vue'
 const tabs = [
   { id: 'general', label: 'General & App', icon: 'bi-sliders' },
   { id: 'seguridad', label: 'Seguridad', icon: 'bi-shield-lock-fill' },
-  { id: 'legal', label: 'Términos Wanter', icon: 'bi-file-earmark-text-fill' },
+  { id: 'legal', label: 'Términos', icon: 'bi-file-earmark-text-fill' },
   { id: 'cuenta', label: 'Cuenta', icon: 'bi-person-x-fill' }
 ]
 

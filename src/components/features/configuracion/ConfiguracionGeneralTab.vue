@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from 'vue'
 import { useNotificaciones } from '../../../composables/useNotificaciones'
 import { useOfflineSync } from '../../../composables/useOfflineSync'
 import { useToast } from '../../../composables/useToast'
-import { getPlatformName } from '../../../utils/platform'
 
 const toast = useToast()
 const {
@@ -23,7 +22,6 @@ const {
 } = useOfflineSync()
 
 const limpiandoCache = ref(false)
-const platform = getPlatformName()
 
 const ultimaSyncTexto = computed(() => {
   if (!lastSyncAt.value) return 'Sin sincronizaciones en esta sesión'
@@ -180,14 +178,9 @@ const handleClearCache = async () => {
     </div>
 
     <!-- Pie discreto de versión -->
-    <div class="md:col-span-2 px-4 py-3 rounded-2xl bg-white border border-brand-border flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
-      <div class="flex items-center gap-2 font-semibold text-brand-ink">
-        <i class="bi bi-app-indicator text-brand-primary"></i>
-        <span>Wanter Business Studio · v1.0</span>
-      </div>
-      <span class="text-[11px] uppercase tracking-wider font-semibold text-gray-400">
-        Entorno: {{ platform }}
-      </span>
+    <div class="md:col-span-2 px-4 py-3 rounded-2xl bg-white border border-brand-border flex items-center gap-2 text-xs font-semibold text-brand-ink">
+      <i class="bi bi-app-indicator text-brand-primary"></i>
+      <span>Wanter Business Studio · v1.0</span>
     </div>
   </div>
 </template>
