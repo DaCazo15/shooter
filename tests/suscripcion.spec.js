@@ -1,0 +1,137 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { nextTick } from 'vue'
+
+vi.mock('../src/config/supabase', () => ({
+  supabase: null,
+  isSupabaseConfigured: () => false
+}))
+
+vi.mock('../src/utils/platform', () => ({
+  isNativeMobile: () => false,
+  setStatusBarAppearance: () => {}
+}))
+
+vi.mock('../src/views/onboarding/IntroView.vue', () => ({ default: { template: '<div>Intro</div>' } }))
+vi.mock('../src/views/auth/LoginView.vue', () => ({ default: { template: '<div>Login</div>' } }))
+vi.mock('../src/views/dashboard/DashboardLayout.vue', () => ({
+  default: { template: '<div><router-view /></div>' }
+}))
+vi.mock('../src/components/features/pedidos/PedidosComponent.vue', () => ({
+  default: { template: '<div>Pedidos</div>' }
+}))
+vi.mock('../src/components/features/calculadora/CalculadoraComponent.vue', () => ({
+  default: { template: '<div>Calc</div>' }
+}))
+
+import router from '../src/router'
+import { useAuthStore } from '../src/stores/authStore'
+import { useToast } from '../src/composables/useToast'
+import { OFFLINE_INTERNET_REQUIRED_MSG, useOfflineSync } from '../src/composables/useOfflineSync'
+import NavbarProfileDropdown from '../src/components/layout/navbar/NavbarProfileDropdown.vue'
+import SuscripcionComponent from '../src/components/features/suscripcion/SuscripcionComponent.vue'
+import SuscripcionPasarelaComponent from '../src/components/features/suscripcion/SuscripcionPasarelaComponent.vue'
+
+describe('Menú de perfil, Suscripción y Pasarela Binance/OKX', () => {
+  const originalOnLineDescriptor = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine')
+
+  function setOnlineState(online) {
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      get: () => online
+    })
+    useOfflineSync().initOfflineListeners()
+    window.dispatchEvent(new Event(online ? 'online' : 'offline'))
+  }
+
+  beforeEach(async () => {
+    setActivePinia(createPinia())
+    if (typeof localStorage !== 'undefined') localStorage.clear()
+    const { toasts, dismissToast } = useToast()
+    for (const t of [...toasts.value]) dismissToast(t.id)
+    setOnlineState(true)
+
+    const authStore = useAuthStore()
+    authStore.user = {
+      uid: 'user-1',
+      email: 'owner@wanterz.com',
+      displayName: 'Ana',
+      businessName: 'Atelier Luna'
+    }
+    authStore.isAuthenticated = true
+    vi.spyOn(authStore, 'initAuth').mockResolvedValue()
+  })
+
+  afterEach(() => {
+    if (originalOnLineDescriptor) {
+      Object.defineProperty(Navigator.prototype, 'onLine', originalOnLineDescriptor)
+    } else {
+      delete navigator.onLine
+    }
+  })
+
+  it('muestra Configurar Cuenta, Suscripción y Configuración sin Abrir CMD y bloquea Suscripción offline', async () => {
+    await router.push({ name: 'dashboard-pedidos' })
+    const wrapper = mount(NavbarProfileDropdown, {
+      props: {
+        user: { displayName: 'Ana', businessName: 'Atelier Luna', email: 'owner@wanterz.com' }
+      },
+      global: { plugins: [router] }
+    })
+
+    await wrapper.find('button[aria-haspopup="menu"]').trigger('click')
+    const menuText = wrapper.find('[role="menu"]').text()
+    expect(menuText).toContain('Configurar Cuenta')
+    expect(menuText).toContain('Suscripción')
+    expect(menuText).toContain('Configuración')
+    expect(menuText).not.toContain('Abrir CMD')
+
+    setOnlineState(false)
+    await nextTick()
+
+    const subBtn = wrapper.findAll('[role="menu"] button').find((b) => b.text().includes('Suscripción'))
+    expect(subBtn).toBeTruthy()
+    expect(subBtn.classes()).toContain('grayscale')
+
+    await subBtn.trigger('click')
+    expect(router.currentRoute.value.name).toBe('dashboard-pedidos')
+    expect(useToast().toasts.value.some((t) => t.message === OFFLINE_INTERNET_REQUIRED_MSG)).toBe(true)
+  })
+
+  it('renderiza plan actual y los 3 planes en línea con navegación hacia la pasarela y botón volver', async () => {
+    await router.push({ name: 'dashboard-suscripcion' })
+    const wrapper = mount(SuscripcionComponent, {
+      global: { plugins: [router] }
+    })
+
+    expect(wrapper.find('[data-testid="suscripcion-back-btn"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="current-plan-card"]').text()).toContain('Plan Básico')
+    expect(wrapper.find('[data-testid="plan-card-basico"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="plan-card-medio"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="plan-card-personalizado"]').exists()).toBe(true)
+
+    const pushSpy = vi.spyOn(router, 'push')
+    await wrapper.find('[data-testid="select-plan-medio"]').trigger('click')
+    expect(pushSpy).toHaveBeenCalledWith({
+      name: 'dashboard-suscripcion-pago',
+      query: { plan: 'medio', ciclo: 'mensual' }
+    })
+  })
+
+  it('muestra métodos de pago Binance y OKX en la pasarela con botón volver a planes', async () => {
+    await router.push({ name: 'dashboard-suscripcion-pago', query: { plan: 'medio', ciclo: 'mensual' } })
+    const wrapper = mount(SuscripcionPasarelaComponent, {
+      global: { plugins: [router] }
+    })
+
+    expect(wrapper.find('[data-testid="pasarela-back-btn"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="payment-method-binance_pay"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="payment-method-okx_pay"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="payment-method-crypto_cards"]').text()).toContain('Visa o Mastercard')
+
+    const pushSpy = vi.spyOn(router, 'push')
+    await wrapper.find('[data-testid="pasarela-back-btn"]').trigger('click')
+    expect(pushSpy).toHaveBeenCalledWith({ name: 'dashboard-suscripcion' })
+  })
+})

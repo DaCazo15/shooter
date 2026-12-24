@@ -17,8 +17,8 @@ const { isOnline, notifyOfflineRequired } = useOfflineSync()
 
 const menuLinks = [
   { to: '/dashboard/perfil', icon: 'bi-person-gear', label: 'Configurar Cuenta' },
-  { to: '/dashboard/configuracion', icon: 'bi-gear', label: 'Configuración' },
-  { to: '/dashboard/builder', icon: 'bi-palette', label: 'Abrir CMD', requiresOnline: true }
+  { to: '/dashboard/suscripcion', icon: 'bi-gem', label: 'Suscripción', requiresOnline: true },
+  { to: '/dashboard/configuracion', icon: 'bi-gear', label: 'Configuración' }
 ]
 
 const menuAbierto = ref(false)

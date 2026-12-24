@@ -133,6 +133,18 @@ const router = createRouter({
           meta: { requiresAuth: true }
         },
         {
+          path: 'suscripcion',
+          name: 'dashboard-suscripcion',
+          component: () => import('../components/features/suscripcion/SuscripcionComponent.vue'),
+          meta: { requiresAuth: true, requiresOnline: true }
+        },
+        {
+          path: 'suscripcion/pago',
+          name: 'dashboard-suscripcion-pago',
+          component: () => import('../components/features/suscripcion/SuscripcionPasarelaComponent.vue'),
+          meta: { requiresAuth: true, requiresOnline: true }
+        },
+        {
           path: 'configuracion',
           name: 'dashboard-configuracion',
           component: () => import('../components/features/configuracion/ConfiguracionComponent.vue'),
