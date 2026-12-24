@@ -1,8 +1,9 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../../stores/authStore'
 import { useOfflineSync } from '../../../composables/useOfflineSync'
+import { useSuscripcion } from '../../../composables/useSuscripcion'
 import { useToast } from '../../../composables/useToast'
 import { PASARELA_METODOS, getPlanById } from './suscripcionPlanes'
 import PaymentBrandLogo from './PaymentBrandLogo.vue'
@@ -12,6 +13,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 const toast = useToast()
 const { isOnline, notifyOfflineRequired } = useOfflineSync()
+const { procesando, statusLoaded, providersConfigured, cargarEstadoSuscripcion, iniciarPago } = useSuscripcion()
 
 const plan = computed(() => getPlanById(String(route.query?.plan || 'medio')))
 const ciclo = computed(() => (String(route.query?.ciclo) === 'anual' ? 'anual' : 'mensual'))
@@ -27,24 +29,54 @@ watch(
   { immediate: true }
 )
 
+onMounted(() => {
+  if (isOnline.value && montoUsd.value > 0) {
+    cargarEstadoSuscripcion()
+  }
+})
+
 const metodoSeleccionado = ref('binance_pay')
 
 const metodoActual = computed(
   () => PASARELA_METODOS.find((m) => m.id === metodoSeleccionado.value) || PASARELA_METODOS[0]
 )
 
+const metodoListo = computed(() => {
+  if (metodoSeleccionado.value === 'visa') return Boolean(providersConfigured.value?.stripe)
+  if (metodoSeleccionado.value === 'okx_pay') return Boolean(providersConfigured.value?.okx_pay)
+  return Boolean(providersConfigured.value?.binance_pay)
+})
+
 const volverAPlanes = () => {
   router.push({ name: 'dashboard-suscripcion' })
 }
 
-const procesarPasoPasarela = () => {
+const procesarPasoPasarela = async () => {
   if (!isOnline.value) {
     notifyOfflineRequired()
     return
   }
-  toast.info(
-    `Pasarela lista para conectar con ${metodoActual.value.nombre}. Falta configurar las credenciales de comercio en el servidor para completar el cobro.`
-  )
+  if (procesando.value) return
+
+  const res = await iniciarPago({
+    planId: plan.value.id,
+    ciclo: ciclo.value,
+    metodoId: metodoSeleccionado.value
+  })
+
+  if (res?.ok && res.order?.checkoutUrl) {
+    window.location.assign(res.order.checkoutUrl)
+    return
+  }
+
+  if (res?.error === 'PROVIDER_NOT_CONFIGURED') {
+    toast.info(
+      `Faltan las claves de ${metodoActual.value.nombre} en Supabase (${(res.missingSecrets || []).join(', ')}).`
+    )
+    return
+  }
+
+  toast.error(res?.message || 'No se pudo generar la orden de pago.')
 }
 </script>
 
@@ -160,11 +192,16 @@ const procesarPasoPasarela = () => {
         <button
           type="button"
           data-testid="pasarela-submit-btn"
+          :disabled="procesando"
           @click="procesarPasoPasarela"
-          class="w-full py-2.5 px-4 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold shadow-xs transition cursor-pointer"
+          class="w-full py-2.5 px-4 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
         >
-          Pagar con {{ metodoActual.nombre }}
+          {{ procesando ? 'Generando orden...' : `Pagar con ${metodoActual.nombre}` }}
         </button>
+
+        <p v-if="statusLoaded && !metodoListo" class="text-[11px] text-amber-700 text-center">
+          Pendiente activar claves de {{ metodoActual.nombre }} en el servidor.
+        </p>
       </aside>
     </div>
   </div>

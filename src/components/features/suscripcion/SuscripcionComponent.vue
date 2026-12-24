@@ -1,20 +1,45 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../../stores/authStore'
 import { useOfflineSync } from '../../../composables/useOfflineSync'
+import { useSuscripcion } from '../../../composables/useSuscripcion'
 import { useToast } from '../../../composables/useToast'
 import { SUSCRIPCION_PLANES, getPlanById } from './suscripcionPlanes'
 
+const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const toast = useToast()
 const { isOnline, notifyOfflineRequired } = useOfflineSync()
+const { suscripcionActual, cargarEstadoSuscripcion } = useSuscripcion()
 
 const ciclo = ref('mensual') // 'mensual' | 'anual'
 
 const planActual = computed(() => {
-  return getPlanById(authStore.user?.planId || 'basico')
+  const activeId = suscripcionActual.value?.plan_id || authStore.user?.planId || 'basico'
+  return getPlanById(activeId)
+})
+
+const fechaVencimientoLabel = computed(() => {
+  const vence = suscripcionActual.value?.vence_at || authStore.user?.planExpiresAt
+  if (!vence) return ''
+  try {
+    return new Date(vence).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
+  } catch {
+    return ''
+  }
+})
+
+onMounted(async () => {
+  if (route.query?.pago === 'ok') {
+    toast.success('Pago recibido. Tu suscripción se actualizará al confirmarse en el servidor.')
+  } else if (route.query?.pago === 'cancelado') {
+    toast.info('Pago cancelado. Tu plan actual sigue intacto.')
+  }
+  if (isOnline.value) {
+    await cargarEstadoSuscripcion()
+  }
 })
 
 const volverAtras = () => {
@@ -115,6 +140,9 @@ const seleccionarPlan = (plan) => {
               <span class="text-[11px] text-gray-400 truncate">{{ authStore.user?.businessName || 'Mi Negocio' }}</span>
             </div>
             <h2 class="text-base sm:text-lg font-extrabold font-serif-title">Plan {{ planActual.nombre }}</h2>
+            <p v-if="fechaVencimientoLabel" class="text-[11px] text-emerald-300 mt-0.5">
+              Vigente hasta {{ fechaVencimientoLabel }}
+            </p>
           </div>
 
           <span class="text-lg font-extrabold shrink-0">

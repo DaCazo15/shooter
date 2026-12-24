@@ -24,7 +24,9 @@ const crearUsuarioVacio = () => ({
   currencySymbol: '$',
   avatarUrl: '',
   instagram: '',
-  whatsapp: ''
+  whatsapp: '',
+  planId: 'basico',
+  planExpiresAt: null
 })
 
 export function esTelefonoValido(phone = '') {
@@ -55,7 +57,11 @@ function mapPerfilRowToUser(row = {}, fallback = {}) {
     currencySymbol: row.currency_symbol || fallback.currencySymbol || '$',
     avatarUrl: row.avatar_url || '',
     instagram: row.instagram || '',
-    whatsapp: row.whatsapp || ''
+    whatsapp: row.whatsapp || '',
+    planId: ['basico', 'medio', 'personalizado'].includes(row.plan_id)
+      ? row.plan_id
+      : fallback.planId || 'basico',
+    planExpiresAt: row.plan_expires_at || fallback.planExpiresAt || null
   }
 }
 
