@@ -235,6 +235,53 @@ async function removeOutboxItem(id) {
   )
 }
 
+export async function clearUserOfflineData(uid, { includeOutbox = false } = {}) {
+  if (!uid) return
+  if (typeof localStorage !== 'undefined') {
+    const prefix = `${LS_CACHE_PREFIX}${uid}:`
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith(prefix)) {
+        localStorage.removeItem(k)
+      }
+    }
+    if (includeOutbox) {
+      const remaining = readLsJson(LS_OUTBOX_KEY, []).filter((item) => item?.uid !== uid)
+      writeLsJson(LS_OUTBOX_KEY, remaining)
+    }
+  }
+  const db = await openDb()
+  if (db) {
+    await new Promise((resolve) => {
+      const stores = includeOutbox ? [CACHE_STORE, OUTBOX_STORE] : [CACHE_STORE]
+      const tx = db.transaction(stores, 'readwrite')
+      const cacheStore = tx.objectStore(CACHE_STORE)
+      const cacheCursorReq = cacheStore.openCursor()
+      cacheCursorReq.onsuccess = (ev) => {
+        const cursor = ev.target.result
+        if (!cursor) return
+        if (String(cursor.key || '').startsWith(`${uid}:`)) {
+          cursor.delete()
+        }
+        cursor.continue()
+      }
+      if (includeOutbox) {
+        const outboxStore = tx.objectStore(OUTBOX_STORE)
+        const outboxCursorReq = outboxStore.openCursor()
+        outboxCursorReq.onsuccess = (ev) => {
+          const cursor = ev.target.result
+          if (!cursor) return
+          if (cursor.value?.uid === uid) {
+            cursor.delete()
+          }
+          cursor.continue()
+        }
+      }
+      tx.oncomplete = () => resolve(true)
+      tx.onerror = () => resolve(false)
+    })
+  }
+}
+
 export async function clearOfflineDataForTests() {
   if (typeof localStorage !== 'undefined') {
     for (const k of Object.keys(localStorage)) {

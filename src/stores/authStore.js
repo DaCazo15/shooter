@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import { supabase, isSupabaseConfigured } from '../config/supabase'
 import { isNativeMobile } from '../utils/platform'
 import { generarSubdominioEmpresa, sanitizeBusinessName } from '../utils/subdomain'
-import { isDeviceOffline } from '../utils/offlineSync'
+import { isDeviceOffline, clearUserOfflineData } from '../utils/offlineSync'
 
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || ''
@@ -552,6 +552,72 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  const logoutAllDevices = async () => {
+    isLoading.value = true
+    errorMessage.value = ''
+    infoMessage.value = ''
+    try {
+      if (isSupabaseConfigured() && supabase) {
+        await registrarAuditoria('logout_all_devices', 'info', {})
+        const { error } = await supabase.auth.signOut({ scope: 'global' })
+        if (error) throw error
+      }
+      isAuthenticated.value = false
+      user.value = crearUsuarioVacio()
+      return true
+    } catch (err) {
+      errorMessage.value = traducirErrorAuth(err)
+      return false
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  const deleteAccount = async (confirmation = 'ELIMINAR') => {
+    if (isDeviceOffline()) {
+      throw new Error('El dispositivo actualmente no tiene conexión a internet. Por favor, revisa las conexiones de Wi-Fi.')
+    }
+    const cleanConf = String(confirmation || '').trim().toUpperCase()
+    if (cleanConf !== 'ELIMINAR') {
+      throw new Error('Escribe ELIMINAR para confirmar la eliminación permanente de tu cuenta.')
+    }
+
+    isLoading.value = true
+    errorMessage.value = ''
+    infoMessage.value = ''
+    const currentUid = user.value?.uid || ''
+
+    try {
+      if (isSupabaseConfigured() && supabase) {
+        const { data, error } = await supabase.functions.invoke('delete-account', {
+          body: { confirmation: cleanConf }
+        })
+        if (error) {
+          throw new Error(error.message || 'No se pudo eliminar la cuenta en el servidor.')
+        }
+        if (data && data.ok === false) {
+          throw new Error(data.message || 'No se pudo eliminar la cuenta.')
+        }
+        await supabase.auth.signOut().catch(() => {})
+      } else if (!DEMO_MODE) {
+        throw new Error('Supabase no está configurado correctamente.')
+      }
+
+      if (currentUid) {
+        await clearUserOfflineData(currentUid, { includeOutbox: true }).catch(() => {})
+      }
+      isAuthenticated.value = false
+      onboardingCompletado.value = false
+      user.value = crearUsuarioVacio()
+      return true
+    } catch (err) {
+      errorMessage.value = traducirErrorAuth(err)
+      throw err
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   return {
     user,
     isAuthenticated,
@@ -570,6 +636,8 @@ export const useAuthStore = defineStore('auth', () => {
     checkGoogleProvider,
     loginWithGoogle,
     logout,
+    logoutAllDevices,
+    deleteAccount,
     updateProfile,
     requestPasswordReset,
     updatePassword

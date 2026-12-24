@@ -16,7 +16,7 @@ const router = useRouter()
 const { isOnline, notifyOfflineRequired } = useOfflineSync()
 
 const menuLinks = [
-  { to: '/dashboard/perfil', icon: 'bi-person-gear', label: 'Configurar Perfil' },
+  { to: '/dashboard/perfil', icon: 'bi-person-gear', label: 'Configurar Cuenta' },
   { to: '/dashboard/configuracion', icon: 'bi-gear', label: 'Configuración' },
   { to: '/dashboard/builder', icon: 'bi-palette', label: 'Abrir CMD', requiresOnline: true }
 ]

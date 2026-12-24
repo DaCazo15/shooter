@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { resolverUid } from '../utils/resolverUid'
-import { isDeviceOffline, processOutboxQueue, readOutboxItems } from '../utils/offlineSync'
+import { clearUserOfflineData, isDeviceOffline, processOutboxQueue, readOutboxItems } from '../utils/offlineSync'
 import { useToast } from './useToast'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -92,6 +92,18 @@ export function useOfflineSync() {
     toast.warning(customMessage || OFFLINE_INTERNET_REQUIRED_MSG)
   }
 
+  const clearLocalCache = async ({ includeOutbox = false, customUid = null } = {}) => {
+    const uid = resolverUid(customUid)
+    if (!uid || !UUID_REGEX.test(uid)) return { ok: false, reason: 'invalid_uid' }
+    await refreshPendingCount(uid)
+    if (!includeOutbox && pendingCount.value > 0) {
+      return { ok: false, reason: 'pending_outbox' }
+    }
+    await clearUserOfflineData(uid, { includeOutbox })
+    await refreshPendingCount(uid)
+    return { ok: true }
+  }
+
   return {
     isOnline,
     pendingCount,
@@ -100,6 +112,7 @@ export function useOfflineSync() {
     refreshPendingCount,
     syncNow,
     initOfflineListeners,
-    notifyOfflineRequired
+    notifyOfflineRequired,
+    clearLocalCache
   }
 }
