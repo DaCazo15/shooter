@@ -126,9 +126,10 @@ describe('Menú de perfil, Suscripción y Pasarela Binance/OKX', () => {
     })
 
     expect(wrapper.find('[data-testid="pasarela-back-btn"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="payment-method-binance_pay"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="payment-method-okx_pay"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="payment-method-crypto_cards"]').text()).toContain('Visa o Mastercard')
+    expect(wrapper.find('[data-testid="payment-method-binance_pay"]').text()).toContain('Binance Pay')
+    expect(wrapper.find('[data-testid="payment-method-okx_pay"]').text()).toContain('OKX Pay')
+    expect(wrapper.find('[data-testid="payment-method-visa"]').text()).toContain('Visa')
+    expect(wrapper.findAll('svg').length).toBe(3)
 
     const pushSpy = vi.spyOn(router, 'push')
     await wrapper.find('[data-testid="pasarela-back-btn"]').trigger('click')

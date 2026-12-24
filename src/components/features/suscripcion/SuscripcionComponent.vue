@@ -40,135 +40,123 @@ const seleccionarPlan = (plan) => {
 </script>
 
 <template>
-  <div class="max-w-5xl mx-auto space-y-5">
-    <!-- Cabecera con botón volver -->
-    <div class="bg-white p-5 rounded-2xl border border-brand-border shadow-xs flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
+  <div class="max-w-5xl mx-auto space-y-4">
+    <!-- Barra superior limpia sin contenedor pesado -->
+    <div class="flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
         <button
           type="button"
           data-testid="suscripcion-back-btn"
           @click="volverAtras"
-          class="px-3.5 py-2 rounded-xl border border-brand-border bg-brand-surface hover:bg-brand-surface-alt text-xs font-bold text-brand-ink transition flex items-center gap-1.5 cursor-pointer shrink-0"
+          class="px-3 py-1.5 rounded-xl border border-brand-border bg-white hover:bg-brand-surface-alt text-xs font-bold text-brand-ink transition inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
         >
           <i class="bi bi-arrow-left"></i>
           <span>Volver</span>
         </button>
 
-        <div>
-          <h1 class="text-xl sm:text-2xl font-bold font-serif-title text-brand-ink">Suscripción &amp; Planes</h1>
-          <p class="text-xs text-gray-500">Consulta tu plan actual o selecciona un nivel para tu negocio</p>
+        <div class="inline-flex rounded-xl bg-white border border-brand-border p-0.5 text-[11px] font-bold">
+          <button
+            type="button"
+            @click="ciclo = 'mensual'"
+            class="px-2.5 py-1 rounded-lg transition cursor-pointer"
+            :class="ciclo === 'mensual' ? 'bg-brand-ink text-white' : 'text-gray-600'"
+          >
+            Mensual
+          </button>
+          <button
+            type="button"
+            @click="ciclo = 'anual'"
+            class="px-2.5 py-1 rounded-lg transition cursor-pointer"
+            :class="ciclo === 'anual' ? 'bg-brand-ink text-white' : 'text-gray-600'"
+          >
+            Anual -20%
+          </button>
         </div>
       </div>
 
-      <!-- Selector de ciclo -->
-      <div class="inline-flex rounded-xl bg-brand-surface border border-brand-border p-1 text-xs font-bold">
-        <button
-          type="button"
-          @click="ciclo = 'mensual'"
-          class="px-3 py-1.5 rounded-lg transition cursor-pointer"
-          :class="ciclo === 'mensual' ? 'bg-brand-ink text-white' : 'text-gray-600'"
-        >
-          Mensual
-        </button>
-        <button
-          type="button"
-          @click="ciclo = 'anual'"
-          class="px-3 py-1.5 rounded-lg transition cursor-pointer"
-          :class="ciclo === 'anual' ? 'bg-brand-ink text-white' : 'text-gray-600'"
-        >
-          Anual (-20%)
-        </button>
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold font-serif-title text-brand-ink">Suscripción</h1>
+        <p class="text-xs text-gray-500">Consulta tu plan activo o elige otro nivel para tu comercio</p>
       </div>
     </div>
 
     <div
       v-if="!isOnline"
       data-testid="suscripcion-offline-banner"
-      class="p-3.5 bg-zinc-100 text-zinc-700 border border-zinc-300 rounded-2xl text-xs font-semibold flex items-center gap-2.5"
+      class="p-3 bg-zinc-100 text-zinc-700 border border-zinc-300 rounded-2xl text-xs font-semibold flex items-center gap-2"
     >
       <i class="bi bi-wifi-off text-zinc-500 text-base shrink-0"></i>
-      <span>
-        Sin conexión a internet. La gestión de suscripción quedó inhabilitada; si sales de aquí quedará clausurada hasta reconectarte.
-      </span>
+      <span>Sin conexión a internet. La gestión de suscripción quedó inhabilitada hasta reconectarte.</span>
     </div>
 
     <div
       :inert="!isOnline"
       :class="!isOnline ? 'pointer-events-none opacity-55 grayscale select-none' : ''"
-      class="space-y-5"
+      class="space-y-4"
     >
-      <!-- Plan actual del comercio -->
+      <!-- Resumen compacto del plan actual -->
       <div
         data-testid="current-plan-card"
-        class="bg-brand-ink text-brand-surface p-5 sm:p-6 rounded-2xl border border-brand-ink-soft shadow-sm space-y-4"
+        class="bg-brand-ink text-brand-surface p-4 rounded-2xl border border-brand-ink-soft shadow-xs space-y-2.5"
       >
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold mb-2">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              Plan Actual Activo
-            </span>
-            <h2 class="text-lg sm:text-xl font-extrabold font-serif-title">
-              Plan {{ planActual.nombre }}
-            </h2>
-            <p class="text-xs text-gray-300 mt-0.5">{{ planActual.descripcion }}</p>
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-0.5">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                Activo
+              </span>
+              <span class="text-[11px] text-gray-400 truncate">{{ authStore.user?.businessName || 'Mi Negocio' }}</span>
+            </div>
+            <h2 class="text-base sm:text-lg font-extrabold font-serif-title">Plan {{ planActual.nombre }}</h2>
           </div>
 
-          <div class="text-left sm:text-right">
-            <p class="text-2xl font-extrabold">
-              {{ planActual.precioMensual === 0 ? 'Gratis' : `$${planActual.precioMensual}/mes` }}
-            </p>
-            <p class="text-[11px] text-gray-400">Comercio: {{ authStore.user?.businessName || 'Mi Negocio' }}</p>
-          </div>
+          <span class="text-lg font-extrabold shrink-0">
+            {{ planActual.precioMensual === 0 ? 'Gratis' : `$${planActual.precioMensual}/mes` }}
+          </span>
         </div>
 
-        <div class="border-t border-brand-ink-soft pt-3">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-brand-primary-light mb-2">
-            Lo que incluye tu plan actual
-          </p>
-          <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-gray-200">
-            <li v-for="item in planActual.incluye" :key="item" class="flex items-start gap-2">
-              <i class="bi bi-check-circle-fill text-emerald-400 mt-0.5 shrink-0"></i>
-              <span>{{ item }}</span>
-            </li>
-          </ul>
-        </div>
+        <ul class="flex flex-wrap gap-x-4 gap-y-1 pt-2 border-t border-brand-ink-soft text-[11px] text-gray-300">
+          <li v-for="item in planActual.incluye" :key="item" class="inline-flex items-center gap-1.5">
+            <i class="bi bi-check-circle-fill text-emerald-400 shrink-0"></i>
+            <span>{{ item }}</span>
+          </li>
+        </ul>
       </div>
 
-      <!-- 3 planes en línea: Básico, Medio, Personalizado -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+      <!-- Los 3 planes en línea horizontal (carrusel compacto en móvil, 3 columnas en escritorio) -->
+      <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:pb-0">
         <article
           v-for="plan in SUSCRIPCION_PLANES"
           :key="plan.id"
           :data-testid="`plan-card-${plan.id}`"
-          class="bg-white p-5 rounded-2xl border shadow-xs flex flex-col justify-between gap-4 transition"
-          :class="plan.destacado ? 'border-brand-primary ring-2 ring-brand-primary/15' : 'border-brand-border'"
+          class="w-[78%] min-w-[235px] max-w-[270px] shrink-0 snap-center md:w-auto md:min-w-0 md:max-w-none bg-white p-4 rounded-2xl border shadow-xs flex flex-col justify-between gap-3.5 transition"
+          :class="plan.destacado ? 'border-brand-primary ring-1 ring-brand-primary/25' : 'border-brand-border'"
         >
-          <div class="space-y-3">
+          <div class="space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-base font-extrabold font-serif-title text-brand-ink">{{ plan.nombre }}</span>
               <span
-                class="px-2.5 py-0.5 rounded-full text-[10px] font-bold"
+                class="px-2 py-0.5 rounded-full text-[10px] font-bold"
                 :class="plan.destacado ? 'bg-brand-primary text-white' : 'bg-brand-surface-alt text-gray-600'"
               >
-                {{ plan.id === planActual.id ? 'Activo' : plan.badge }}
+                {{ plan.id === planActual.id ? 'Actual' : plan.badge }}
               </span>
             </div>
 
-            <div>
-              <div class="flex items-baseline gap-1">
-                <span class="text-2xl font-extrabold text-brand-ink">
-                  {{ precioPlan(plan) === 0 ? '$0' : `$${precioPlan(plan)}` }}
-                </span>
-                <span class="text-xs text-gray-500">
-                  {{ precioPlan(plan) === 0 ? '/ siempre' : ciclo === 'anual' ? 'USD / año' : 'USD / mes' }}
-                </span>
-              </div>
-              <p class="text-xs text-gray-500 mt-1 leading-relaxed">{{ plan.descripcion }}</p>
+            <div class="flex items-baseline gap-1">
+              <span class="text-2xl font-extrabold text-brand-ink">
+                {{ precioPlan(plan) === 0 ? '$0' : `$${precioPlan(plan)}` }}
+              </span>
+              <span class="text-[11px] text-gray-500">
+                {{ precioPlan(plan) === 0 ? '/ siempre' : ciclo === 'anual' ? 'USD / año' : 'USD / mes' }}
+              </span>
             </div>
 
-            <ul class="space-y-2 pt-2 border-t border-brand-surface text-xs text-gray-700">
-              <li v-for="feat in plan.incluye" :key="feat" class="flex items-start gap-2">
+            <p class="text-[11px] text-gray-500 leading-snug">{{ plan.descripcion }}</p>
+
+            <ul class="space-y-1.5 pt-2 border-t border-brand-surface text-[11px] text-gray-700">
+              <li v-for="feat in plan.incluye" :key="feat" class="flex items-start gap-1.5">
                 <i class="bi bi-check2 text-brand-primary font-bold mt-0.5 shrink-0"></i>
                 <span>{{ feat }}</span>
               </li>
@@ -179,12 +167,12 @@ const seleccionarPlan = (plan) => {
             type="button"
             :data-testid="`select-plan-${plan.id}`"
             @click="seleccionarPlan(plan)"
-            class="w-full py-2.5 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+            class="w-full py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
             :class="plan.destacado
               ? 'bg-brand-primary hover:bg-brand-primary-hover text-white shadow-xs'
               : 'bg-brand-ink hover:bg-zinc-800 text-white'"
           >
-            <span>{{ plan.id === planActual.id ? 'Gestionar plan' : `Elegir ${plan.nombre}` }}</span>
+            <span>{{ plan.id === planActual.id ? 'Gestionar' : `Elegir ${plan.nombre}` }}</span>
             <i class="bi bi-arrow-right"></i>
           </button>
         </article>
