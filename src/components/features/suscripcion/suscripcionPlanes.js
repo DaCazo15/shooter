@@ -48,25 +48,44 @@ export const SUSCRIPCION_PLANES = [
 
 export const PASARELA_METODOS = [
   {
+    id: 'pago_movil',
+    brand: 'pago_movil',
+    modo: 'manual',
+    proveedor: 'Pago Móvil',
+    nombre: 'Pago Móvil',
+    subtitulo: 'Cédula y teléfono · Envía capture y referencia'
+  },
+  {
+    id: 'transferencia',
+    brand: 'transferencia',
+    modo: 'manual',
+    proveedor: 'Transferencia Bancaria',
+    nombre: 'Transferencia Bancaria',
+    subtitulo: 'Número de cuenta · Capture y referencia'
+  },
+  {
     id: 'binance_pay',
     brand: 'binance',
+    modo: 'manual',
     proveedor: 'Binance Pay',
     nombre: 'Binance Pay',
-    subtitulo: 'Pago rápido en USDT desde la app o QR'
+    subtitulo: 'USDT · Pay ID / QR y comprobante'
   },
   {
     id: 'okx_pay',
     brand: 'okx',
+    modo: 'manual',
     proveedor: 'OKX Pay',
     nombre: 'OKX Pay',
-    subtitulo: 'Billetera OKX · Pago directo en USDT'
+    subtitulo: 'USDT · Billetera OKX / UID y referencia'
   },
   {
     id: 'visa',
     brand: 'visa',
+    modo: 'gateway',
     proveedor: 'Visa',
     nombre: 'Visa',
-    subtitulo: 'Tarjeta Binance, OKX, débito o crédito'
+    subtitulo: 'Tarjeta internacional · Stripe Checkout'
   }
 ]
 

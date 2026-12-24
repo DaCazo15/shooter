@@ -293,15 +293,24 @@ Deno.serve(async (req: Request) => {
   const readiness = getProviderReadiness()
 
   if (action === 'status') {
-    const [{ data: subRow }, { data: pagosRows }] = await Promise.all([
+    const [{ data: subRow }, { data: pagosRows }, { data: cobroRows }] = await Promise.all([
       userClient.from('suscripciones').select('*').eq('user_id', user.id).maybeSingle(),
       userClient
         .from('pagos_suscripcion')
-        .select('id, plan_id, ciclo, proveedor, monto_usd, moneda, estado, referencia_externa, checkout_url, qr_url, pagado_at, created_at')
+        .select('id, plan_id, ciclo, proveedor, monto_usd, moneda, estado, referencia_externa, numero_referencia, comprobante_url, datos_verificados_auto, verificacion_detalle, checkout_url, qr_url, pagado_at, created_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
-        .limit(5)
+        .limit(5),
+      userClient
+        .from('config_cobro_plataforma')
+        .select('proveedor, titulo, titular, cedula_rif, telefono, banco, numero_cuenta, identificador_crypto, red_crypto, instrucciones')
+        .eq('activo', true)
     ])
+
+    const configCobro: Record<string, Record<string, unknown>> = {}
+    for (const row of cobroRows || []) {
+      configCobro[row.proveedor] = row
+    }
 
     return jsonResponse(
       {
@@ -315,8 +324,116 @@ Deno.serve(async (req: Request) => {
           vence_at: null
         },
         recentPayments: pagosRows || [],
+        configCobro,
         providersConfigured: readiness,
         webhookEndpoint: `${supabaseUrl}/functions/v1/subscription-webhook`
+      },
+      200,
+      origin
+    )
+  }
+
+  if (action === 'submit_manual_proof') {
+    const resolvedPlan = resolveAuthoritativePlan(body?.planId, body?.ciclo)
+    if (!resolvedPlan) {
+      return jsonResponse(
+        { ok: false, error: 'INVALID_PLAN', message: 'Solo los planes Medio y Personalizado aceptan comprobante.' },
+        400,
+        origin
+      )
+    }
+
+    const proveedor = String(body?.proveedor || '').toLowerCase()
+    const allowedManual = new Set(['pago_movil', 'transferencia', 'binance_pay', 'okx_pay'])
+    if (!allowedManual.has(proveedor)) {
+      return jsonResponse({ ok: false, error: 'INVALID_PROVIDER', message: 'Método manual no válido.' }, 400, origin)
+    }
+
+    const numeroReferencia = String(body?.numeroReferencia || '').trim().slice(0, 64)
+    if (numeroReferencia.length < 4) {
+      return jsonResponse(
+        { ok: false, error: 'INVALID_REFERENCE', message: 'Ingresa un número de referencia válido (mínimo 4 caracteres).' },
+        400,
+        origin
+      )
+    }
+
+    const comprobantePath = String(body?.comprobantePath || '').trim().slice(0, 260)
+    if (!comprobantePath || !comprobantePath.startsWith(`${user.id}/`)) {
+      return jsonResponse(
+        { ok: false, error: 'INVALID_PROOF', message: 'Adjunta la captura o comprobante del pago.' },
+        400,
+        origin
+      )
+    }
+
+    const { data: existingRef } = await adminClient
+      .from('pagos_suscripcion')
+      .select('id, estado')
+      .eq('proveedor', proveedor)
+      .ilike('numero_referencia', numeroReferencia)
+      .in('estado', ['en_verificacion', 'pagado'])
+      .maybeSingle()
+
+    if (existingRef?.id) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'DUPLICATE_REFERENCE',
+          message: 'Ese número de referencia ya fue enviado anteriormente para verificación.'
+        },
+        409,
+        origin
+      )
+    }
+
+    const verificacion = body?.verificacion && typeof body.verificacion === 'object' ? body.verificacion : {}
+    const datosVerificadosAuto = Boolean(verificacion?.datosVerificadosAuto)
+    const moneda = proveedor === 'binance_pay' || proveedor === 'okx_pay' ? 'USDT' : 'VES'
+    const referencia = generateTradeReference(proveedor)
+
+    const { error: insertErr } = await adminClient.from('pagos_suscripcion').insert({
+      user_id: user.id,
+      plan_id: resolvedPlan.planId,
+      ciclo: resolvedPlan.ciclo,
+      proveedor,
+      monto_usd: resolvedPlan.montoUsd,
+      moneda,
+      estado: 'en_verificacion',
+      referencia_externa: referencia,
+      numero_referencia: numeroReferencia,
+      comprobante_url: comprobantePath,
+      datos_verificados_auto: datosVerificadosAuto,
+      verificacion_detalle: {
+        fechaHoyOk: Boolean(verificacion?.fechaHoyOk),
+        receptorOk: Boolean(verificacion?.receptorOk),
+        referenciaOk: Boolean(verificacion?.referenciaOk),
+        ocrAvailable: Boolean(body?.ocrAvailable),
+        enviadoEn: new Date().toISOString()
+      },
+      payload_resumen: {
+        tipoFlujo: 'comprobante_y_referencia',
+        numeroReferencia
+      }
+    })
+
+    if (insertErr) {
+      return jsonResponse({ ok: false, error: 'DB_INSERT_FAILED', detail: insertErr.message }, 500, origin)
+    }
+
+    return jsonResponse(
+      {
+        ok: true,
+        payment: {
+          referenciaExterna: referencia,
+          numeroReferencia,
+          proveedor,
+          planId: resolvedPlan.planId,
+          ciclo: resolvedPlan.ciclo,
+          montoUsd: resolvedPlan.montoUsd,
+          estado: 'en_verificacion',
+          datosVerificadosAuto
+        }
       },
       200,
       origin

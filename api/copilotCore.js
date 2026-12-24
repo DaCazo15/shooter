@@ -2,6 +2,93 @@ export const DEFAULT_CLOUDFLARE_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast'
 const AI_TIMEOUT_MS = 25000
 const MAX_HISTORY_MESSAGES = 10
 const MAX_MESSAGE_CHARS = 2000
+const VISION_MODEL = '@cf/meta/llama-3.2-11b-vision-instruct'
+
+function onlyDigits(value = '') {
+  return String(value || '').replace(/\D/g, '')
+}
+
+function buildDateVariants(isoDate = '') {
+  const clean = String(isoDate || '').trim().slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return []
+  const [yyyy, mm, dd] = clean.split('-')
+  const yy = yyyy.slice(-2)
+  return [
+    clean,
+    `${dd}/${mm}/${yyyy}`,
+    `${dd}-${mm}-${yyyy}`,
+    `${dd}/${mm}/${yy}`,
+    `${dd}-${mm}-${yy}`
+  ]
+}
+
+export function evaluateReceiptExtraction(extracted = {}, expected = {}) {
+  const fullText = [
+    extracted?.textoDetectado,
+    extracted?.fechaComprobante,
+    extracted?.referenciaDetectada,
+    extracted?.cedulaDetectada,
+    extracted?.telefonoDetectado,
+    extracted?.cuentaDetectada,
+    extracted?.montoDetectado
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const lowerText = fullText.toLowerCase()
+  const digitText = onlyDigits(fullText)
+
+  const dateVariants = buildDateVariants(expected?.fechaHoyIso)
+  const fechaHoyOk =
+    dateVariants.length > 0 && dateVariants.some((v) => lowerText.includes(v.toLowerCase()))
+
+  const receiverChecks = []
+
+  if (expected?.cedula) {
+    const cedulaDigits = onlyDigits(expected.cedula)
+    if (cedulaDigits.length >= 5) {
+      receiverChecks.push({ field: 'cedula', ok: digitText.includes(cedulaDigits) })
+    }
+  }
+
+  if (expected?.telefono) {
+    const telDigits = onlyDigits(expected.telefono)
+    const telTail = telDigits.slice(-10)
+    if (telTail.length >= 7) {
+      receiverChecks.push({ field: 'telefono', ok: digitText.includes(telTail) || digitText.includes(telDigits.slice(-7)) })
+    }
+  }
+
+  if (expected?.numeroCuenta) {
+    const ctaDigits = onlyDigits(expected.numeroCuenta)
+    if (ctaDigits.length >= 4) {
+      const tail4 = ctaDigits.slice(-4)
+      receiverChecks.push({ field: 'numeroCuenta', ok: digitText.includes(ctaDigits) || digitText.includes(tail4) })
+    }
+  }
+
+  if (expected?.identificadorCrypto) {
+    const idClean = String(expected.identificadorCrypto).trim().toLowerCase()
+    if (idClean.length >= 3) {
+      receiverChecks.push({ field: 'identificadorCrypto', ok: lowerText.includes(idClean) })
+    }
+  }
+
+  const receptorOk = receiverChecks.length > 0 && receiverChecks.every((c) => c.ok)
+
+  const refClean = String(expected?.referencia || '').trim().replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
+  const refTail = refClean.length > 6 ? refClean.slice(-6) : refClean
+  const refOk = Boolean(refTail && lowerText.replace(/[^a-z0-9]/g, '').includes(refTail))
+
+  return {
+    datosVerificadosAuto: Boolean(fechaHoyOk && receptorOk),
+    fechaHoyOk,
+    receptorOk,
+    referenciaOk: refOk,
+    fechaDetectada: String(extracted?.fechaComprobante || '').slice(0, 40),
+    referenciaDetectada: String(extracted?.referenciaDetectada || '').slice(0, 60),
+    checks: receiverChecks
+  }
+}
 
 const ALLOWED_ORIGINS = new Set([
   'https://wanterz.com',
@@ -161,6 +248,50 @@ async function invokeCloudflareBindingWhisper(aiBinding, audioBase64) {
   return { text, model: '@cf/openai/whisper', provider: 'cloudflare-ai' }
 }
 
+async function invokeCloudflareVisionReceipt(aiBinding, imageBase64, expected = {}, runtimeEnv = {}) {
+  const cleanImage = imageBase64.startsWith('data:image/')
+    ? imageBase64
+    : `data:image/jpeg;base64,${imageBase64}`
+  const prompt = [
+    'Analiza este comprobante de pago bancario o cripto y devuelve ÚNICAMENTE un JSON válido (sin markdown):',
+    '{"textoDetectado":string,"fechaComprobante":string,"referenciaDetectada":string,"cedulaDetectada":string,"telefonoDetectado":string,"cuentaDetectada":string,"montoDetectado":string}',
+    `Fecha esperada de hoy: ${String(expected?.fechaHoyIso || '').slice(0, 10)}.`
+  ].join('\n')
+
+  const model = runtimeEnv.CLOUDFLARE_VISION_MODEL || VISION_MODEL
+  let rawReply = ''
+
+  if (aiBinding && typeof aiBinding.run === 'function') {
+    const data = await aiBinding.run(model, {
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: prompt },
+            { type: 'image_url', image_url: { url: cleanImage } }
+          ]
+        }
+      ],
+      max_tokens: 450
+    })
+    rawReply = String(data?.response || data?.choices?.[0]?.message?.content || '').trim()
+  }
+
+  let parsed = {}
+  try {
+    const cleaned = rawReply.replace(/```json|```/gi, '').trim()
+    const match = cleaned.match(/\{[\s\S]*\}/)
+    if (match) parsed = JSON.parse(match[0])
+  } catch {
+    parsed = {}
+  }
+
+  return {
+    ocrAvailable: Boolean(rawReply),
+    verification: evaluateReceiptExtraction(parsed, expected)
+  }
+}
+
 async function invokeCloudflareRestAI(systemPrompt, messages, runtimeEnv) {
   const accountId = runtimeEnv.CLOUDFLARE_ACCOUNT_ID || ''
   const apiToken = runtimeEnv.CLOUDFLARE_API_TOKEN || ''
@@ -257,6 +388,43 @@ export async function handleCopilotPost(request, runtimeEnv = {}) {
     }
 
     const body = await request.json().catch(() => ({}))
+
+    if (body?.mode === 'verify_receipt') {
+      const imageBase64 = typeof body?.imageBase64 === 'string' ? body.imageBase64.trim() : ''
+      if (!imageBase64 || imageBase64.length > 6_000_000) {
+        return {
+          outcome: 'invalid_input',
+          mode,
+          response: Response.json(
+            { error: 'INVALID_IMAGE', message: 'Comprobante vacío o demasiado pesado (máx 4 MB).' },
+            { status: 400, headers: corsHeaders }
+          )
+        }
+      }
+      mode = 'cloudflare_vision_receipt'
+      try {
+        const visionRes = await invokeCloudflareVisionReceipt(runtimeEnv.AI, imageBase64, body?.expected || {}, runtimeEnv)
+        return {
+          outcome: 'success',
+          mode,
+          response: Response.json({ ok: true, ...visionRes }, { status: 200, headers: corsHeaders })
+        }
+      } catch (visionErr) {
+        console.warn('Vision OCR no disponible, pasando a revisión en panel:', visionErr?.message || visionErr)
+        return {
+          outcome: 'success',
+          mode,
+          response: Response.json(
+            {
+              ok: true,
+              ocrAvailable: false,
+              verification: evaluateReceiptExtraction({}, body?.expected || {})
+            },
+            { status: 200, headers: corsHeaders }
+          )
+        }
+      }
+    }
 
     if (body?.mode === 'transcribe_audio') {
       const audioBase64 = typeof body?.audioBase64 === 'string' ? body.audioBase64.trim() : ''

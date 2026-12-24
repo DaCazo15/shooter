@@ -10,6 +10,7 @@ import {
   verifyStripeWebhookSignature
 } from '../supabase/functions/_shared/billingCore.ts'
 import { mapMetodoToBackendProvider } from '../src/composables/useSuscripcion.js'
+import { evaluateReceiptExtraction } from '../api/copilotCore.js'
 
 describe('billingCore (Binance Pay, OKX Pay y Stripe Visa)', () => {
   it('calcula precios autoritativos solo para planes pagos y bloquea plan gratuito o inválido', () => {
@@ -79,6 +80,41 @@ describe('billingCore (Binance Pay, OKX Pay y Stripe Visa)', () => {
     expect(await verifyStripeWebhookSignature(rawBody, header, secret, nowSec + 10)).toBe(true)
     expect(await verifyStripeWebhookSignature(rawBody + ' ', header, secret, nowSec + 10)).toBe(false)
     expect(await verifyStripeWebhookSignature(rawBody, header, secret, nowSec + 400)).toBe(false)
+  })
+
+  it('evalúa datos del receptor, fecha de hoy y referencia en comprobantes OCR', () => {
+    const okResult = evaluateReceiptExtraction(
+      {
+        textoDetectado: 'Pago Móvil BDV Fecha 24/12/2026 Cedula V-24567890 Tel 0414-1234567 Ref 88392011',
+        fechaComprobante: '24/12/2026',
+        referenciaDetectada: '88392011'
+      },
+      {
+        fechaHoyIso: '2026-12-24',
+        cedula: 'V-24.567.890',
+        telefono: '04141234567',
+        referencia: '88392011'
+      }
+    )
+    expect(okResult.datosVerificadosAuto).toBe(true)
+    expect(okResult.fechaHoyOk).toBe(true)
+    expect(okResult.receptorOk).toBe(true)
+    expect(okResult.referenciaOk).toBe(true)
+
+    const wrongDateResult = evaluateReceiptExtraction(
+      {
+        textoDetectado: 'Pago Móvil BDV Fecha 20/12/2026 Cedula 24567890 Tel 04141234567 Ref 88392011',
+        fechaComprobante: '20/12/2026'
+      },
+      {
+        fechaHoyIso: '2026-12-24',
+        cedula: '24567890',
+        telefono: '04141234567',
+        referencia: '88392011'
+      }
+    )
+    expect(wrongDateResult.datosVerificadosAuto).toBe(false)
+    expect(wrongDateResult.fechaHoyOk).toBe(false)
   })
 
   it('verifica firmas RSA-SHA256 de webhooks Binance Pay y rechaza payloads manipulados', async () => {

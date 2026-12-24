@@ -47,7 +47,16 @@ export function sanitizeReturnUrl(rawUrl: unknown): string {
 }
 
 export function generateTradeReference(provider: string): string {
-  const prefix = provider === 'binance_pay' ? 'wntbp' : provider === 'okx_pay' ? 'wntok' : 'wntst'
+  const prefix =
+    provider === 'binance_pay'
+      ? 'wntbp'
+      : provider === 'okx_pay'
+        ? 'wntok'
+        : provider === 'pago_movil'
+          ? 'wntpm'
+          : provider === 'transferencia'
+            ? 'wnttr'
+            : 'wntst'
   const bytes = new Uint8Array(12)
   crypto.getRandomValues(bytes)
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')

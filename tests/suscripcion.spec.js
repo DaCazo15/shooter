@@ -133,17 +133,38 @@ describe('Menú de perfil, Suscripción y Pasarela Binance/OKX', () => {
     expect(replaceSpy).toHaveBeenCalledWith({ name: 'dashboard-suscripcion' })
   })
 
-  it('muestra métodos de pago Binance y OKX en la pasarela con botón volver a planes', async () => {
+  it('muestra selector personalizado limitado a 3 filas con scroll y formulario de comprobante + referencia', async () => {
     await router.push({ name: 'dashboard-suscripcion-pago', query: { plan: 'medio', ciclo: 'mensual' } })
     const wrapper = mount(SuscripcionPasarelaComponent, {
       global: { plugins: [router] }
     })
 
     expect(wrapper.find('[data-testid="pasarela-back-btn"]').exists()).toBe(true)
+    const trigger = wrapper.find('[data-testid="payment-method-select-trigger"]')
+    expect(trigger.exists()).toBe(true)
+    expect(trigger.text()).toContain('Pago Móvil')
+
+    await trigger.trigger('click')
+    const listbox = wrapper.find('[data-testid="payment-method-listbox"]')
+    expect(listbox.exists()).toBe(true)
+    expect(listbox.classes()).toContain('max-h-[192px]')
+    expect(listbox.classes()).toContain('overflow-y-auto')
+
+    expect(wrapper.find('[data-testid="payment-method-pago_movil"]').text()).toContain('Pago Móvil')
+    expect(wrapper.find('[data-testid="payment-method-transferencia"]').text()).toContain('Transferencia Bancaria')
     expect(wrapper.find('[data-testid="payment-method-binance_pay"]').text()).toContain('Binance Pay')
     expect(wrapper.find('[data-testid="payment-method-okx_pay"]').text()).toContain('OKX Pay')
     expect(wrapper.find('[data-testid="payment-method-visa"]').text()).toContain('Visa')
-    expect(wrapper.findAll('svg').length).toBe(3)
+
+    // El flujo manual muestra inputs de referencia y capture
+    expect(wrapper.find('[data-testid="pasarela-referencia-input"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="pasarela-comprobante-input"]').exists()).toBe(true)
+
+    // Al elegir Visa oculta el formulario de comprobante manual
+    await wrapper.find('[data-testid="payment-method-visa"]').trigger('click')
+    expect(wrapper.find('[data-testid="payment-method-listbox"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="pasarela-referencia-input"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="pasarela-submit-btn"]').text()).toContain('Pagar con Visa')
 
     const pushSpy = vi.spyOn(router, 'push')
     await wrapper.find('[data-testid="pasarela-back-btn"]').trigger('click')

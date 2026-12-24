@@ -12,7 +12,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 const toast = useToast()
 const { isOnline, notifyOfflineRequired } = useOfflineSync()
-const { suscripcionActual, cargarEstadoSuscripcion } = useSuscripcion()
+const { suscripcionActual, pagosRecientes, cargarEstadoSuscripcion } = useSuscripcion()
 
 const ciclo = ref('mensual') // 'mensual' | 'anual'
 
@@ -20,6 +20,10 @@ const planActual = computed(() => {
   const activeId = suscripcionActual.value?.plan_id || authStore.user?.planId || 'basico'
   return getPlanById(activeId)
 })
+
+const pagoEnVerificacion = computed(() =>
+  pagosRecientes.value.find((p) => p?.estado === 'en_verificacion') || null
+)
 
 const fechaVencimientoLabel = computed(() => {
   const vence = suscripcionActual.value?.vence_at || authStore.user?.planExpiresAt
@@ -156,6 +160,26 @@ const seleccionarPlan = (plan) => {
             <span>{{ item }}</span>
           </li>
         </ul>
+      </div>
+
+      <!-- Aviso si hay pago esperando confirmación del número de referencia -->
+      <div
+        v-if="pagoEnVerificacion"
+        data-testid="pago-en-verificacion-banner"
+        class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs flex flex-wrap items-center justify-between gap-2"
+      >
+        <div class="flex items-center gap-2 text-amber-900">
+          <i class="bi bi-clock-history text-amber-700 shrink-0"></i>
+          <span>
+            Pago en verificación (Ref. <strong>{{ pagoEnVerificacion.numero_referencia || pagoEnVerificacion.referencia_externa }}</strong>). Espera la validación de tu referencia para activar el Plan {{ pagoEnVerificacion.plan_id }}.
+          </span>
+        </div>
+        <span
+          v-if="pagoEnVerificacion.datos_verificados_auto"
+          class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0"
+        >
+          Datos validados
+        </span>
       </div>
 
       <!-- Los 3 planes en línea horizontal (carrusel compacto en móvil, 3 columnas en escritorio) -->
