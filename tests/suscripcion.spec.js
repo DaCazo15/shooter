@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { nextTick } from 'vue'
 
 vi.mock('../src/config/supabase', () => ({
   supabase: null,
@@ -28,7 +27,7 @@ vi.mock('../src/components/features/calculadora/CalculadoraComponent.vue', () =>
 import router from '../src/router'
 import { useAuthStore } from '../src/stores/authStore'
 import { useToast } from '../src/composables/useToast'
-import { OFFLINE_INTERNET_REQUIRED_MSG, useOfflineSync } from '../src/composables/useOfflineSync'
+import { useOfflineSync } from '../src/composables/useOfflineSync'
 import NavbarProfileDropdown from '../src/components/layout/navbar/NavbarProfileDropdown.vue'
 import SuscripcionComponent from '../src/components/features/suscripcion/SuscripcionComponent.vue'
 import SuscripcionPasarelaComponent from '../src/components/features/suscripcion/SuscripcionPasarelaComponent.vue'
@@ -71,7 +70,7 @@ describe('Menú de perfil, Suscripción y Pasarela Binance/OKX', () => {
     }
   })
 
-  it('muestra Configurar Cuenta, Suscripción y Configuración sin Abrir CMD y bloquea Suscripción offline', async () => {
+  it('muestra Configurar Cuenta y Configuración manteniendo Suscripción y Abrir CMD ocultos en el menú', async () => {
     await router.push({ name: 'dashboard-pedidos' })
     const wrapper = mount(NavbarProfileDropdown, {
       props: {
@@ -83,20 +82,10 @@ describe('Menú de perfil, Suscripción y Pasarela Binance/OKX', () => {
     await wrapper.find('button[aria-haspopup="menu"]').trigger('click')
     const menuText = wrapper.find('[role="menu"]').text()
     expect(menuText).toContain('Configurar Cuenta')
-    expect(menuText).toContain('Suscripción')
     expect(menuText).toContain('Configuración')
+    expect(menuText).not.toContain('Suscripción')
+    expect(menuText).not.toContain('Membresía')
     expect(menuText).not.toContain('Abrir CMD')
-
-    setOnlineState(false)
-    await nextTick()
-
-    const subBtn = wrapper.findAll('[role="menu"] button').find((b) => b.text().includes('Suscripción'))
-    expect(subBtn).toBeTruthy()
-    expect(subBtn.classes()).toContain('grayscale')
-
-    await subBtn.trigger('click')
-    expect(router.currentRoute.value.name).toBe('dashboard-pedidos')
-    expect(useToast().toasts.value.some((t) => t.message === OFFLINE_INTERNET_REQUIRED_MSG)).toBe(true)
   })
 
   it('renderiza plan actual y los 3 planes en línea con navegación hacia la pasarela y botón volver', async () => {

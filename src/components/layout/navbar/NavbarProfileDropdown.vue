@@ -17,7 +17,7 @@ const { isOnline, notifyOfflineRequired } = useOfflineSync()
 
 const menuLinks = [
   { to: '/dashboard/perfil', icon: 'bi-person-gear', label: 'Configurar Cuenta' },
-  { to: '/dashboard/suscripcion', icon: 'bi-gem', label: 'Suscripción', requiresOnline: true },
+  // Suscripción oculta temporalmente hasta finalizar configuración de pagos
   { to: '/dashboard/configuracion', icon: 'bi-gear', label: 'Configuración' }
 ]
 
